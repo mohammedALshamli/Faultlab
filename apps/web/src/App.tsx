@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Activity,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   ChevronsUpDown,
   Coins,
+  FlaskConical,
   FolderGit2,
   Globe,
   HelpCircle,
@@ -15,6 +17,8 @@ import {
   MoreHorizontal,
   Play,
   Plus,
+  Rocket,
+  Server,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -26,13 +30,29 @@ import type {
   AssuranceRun,
   NormalizedFinding,
   Project,
+  RepurposedDevice,
   UserMode,
 } from '@faultlab/contracts';
-import { api, type CostAdvisorResponse, type ReadyResponse } from './api';
+import { api, type ReadyResponse } from './api';
 import { MonochromeAreaChart, RadialTickGauge, SegmentedBarMeter } from './components/Charts';
+import { TestingBenchmarkView } from './components/TestingBenchmarkView';
+import { InteractiveLabView } from './components/InteractiveLabView';
+import { EstimationEngineView } from './components/EstimationEngineView';
+import { DeployIntelligenceView } from './components/DeployIntelligenceView';
+import { RepurposedDevicesView } from './components/RepurposedDevicesView';
+import { SecurityCenterView } from './components/SecurityCenterView';
 import { translations, type Locale } from './i18n';
 
-type NavSection = 'dashboard' | 'projects' | 'findings' | 'approvals' | 'advisor';
+type NavSection =
+  | 'dashboard'
+  | 'testing'
+  | 'interactive'
+  | 'advisor'
+  | 'deploy'
+  | 'devices'
+  | 'findings'
+  | 'approvals'
+  | 'projects';
 
 interface TelemetryTick {
   cpu_pct: number;
@@ -41,14 +61,6 @@ interface TelemetryTick {
   log_line: string;
   timestamp: string;
 }
-
-const severityStyles: Record<string, string> = {
-  CRITICAL: 'border-rose-500/40 bg-rose-500/10 text-rose-400',
-  HIGH: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
-  MEDIUM: 'border-zinc-700 bg-zinc-800/80 text-zinc-200',
-  LOW: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
-  INFO: 'border-zinc-800 bg-zinc-900 text-zinc-400',
-};
 
 export function App() {
   const [locale, setLocale] = useState<Locale>('en');
@@ -62,21 +74,13 @@ export function App() {
   const [findings, setFindings] = useState<NormalizedFinding[]>([]);
   const [severityFilter, setSeverityFilter] = useState<string>('ALL');
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
+  const [devices, setDevices] = useState<RepurposedDevice[]>([]);
   const [telemetry, setTelemetry] = useState<TelemetryTick | null>(null);
   const [telemetrySeries, setTelemetrySeries] = useState<number[]>([64, 69, 66, 74, 72, 79, 81, 86, 89]);
 
   const [newProjName, setNewProjName] = useState('');
   const [newProjRepo, setNewProjRepo] = useState('');
   const [decisionReason, setDecisionReason] = useState('');
-
-  // Cost advisor state
-  const [profile, setProfile] = useState<'single_vps' | 'multi_vps' | 'managed_cloud'>('single_vps');
-  const [monthlyUsers, setMonthlyUsers] = useState(5000);
-  const [storageGb, setStorageGb] = useState(100);
-  const [egressGb, setEgressGb] = useState(400);
-  const [fxRateType, setFxRateType] = useState<'OFFICIAL' | 'MARKET' | 'CUSTOM'>('OFFICIAL');
-  const [customLydRate, setCustomLydRate] = useState(6.25);
-  const [costResult, setCostResult] = useState<CostAdvisorResponse | null>(null);
 
   const t = translations[locale];
   const isRtl = locale === 'ar';
@@ -88,16 +92,18 @@ export function App() {
 
   const loadAll = async () => {
     try {
-      const [h, p, r, a] = await Promise.all([
+      const [h, p, r, a, d] = await Promise.all([
         api.healthReady(),
         api.listProjects(),
         api.listRuns(),
         api.listApprovals(),
+        api.listRepurposedDevices(),
       ]);
       setHealth(h);
       setProjects(p);
       setRuns(r);
       setApprovals(a);
+      setDevices(d);
       if (r.length > 0 && !r.some((x) => x.id === selectedRunId)) {
         setSelectedRunId(r[0].id);
       }
@@ -133,11 +139,6 @@ export function App() {
     return () => es.close();
   }, [selectedRunId]);
 
-  useEffect(() => {
-    if (activeNav !== 'advisor' || costResult) return;
-    void handleCalculateCost();
-  }, [activeNav]);
-
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProjName.trim()) return;
@@ -164,22 +165,6 @@ export function App() {
     await loadAll();
   };
 
-  const handleCalculateCost = async () => {
-    try {
-      const res = await api.estimateCost({
-        profile,
-        monthly_users: monthlyUsers,
-        storage_gb: storageGb,
-        egress_gb: egressGb,
-        fx_rate_type: fxRateType,
-        custom_lyd_rate: fxRateType === 'CUSTOM' ? customLydRate : undefined,
-      });
-      setCostResult(res);
-    } catch {
-      // handled silently
-    }
-  };
-
   const selectedRun = runs.find((r) => r.id === selectedRunId) ?? runs[0];
   const latestApproval = approvals[0];
   const totalStages = selectedRun?.stages.length ?? 5;
@@ -188,10 +173,14 @@ export function App() {
 
   const navItems: Array<{ key: NavSection; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { key: 'dashboard', label: t.nav.dashboard, icon: LayoutGrid },
-    { key: 'projects', label: t.nav.projects, icon: FolderGit2 },
+    { key: 'testing', label: t.nav.testing, icon: FlaskConical },
+    { key: 'interactive', label: t.nav.interactive, icon: Activity },
+    { key: 'advisor', label: t.nav.advisor, icon: Coins },
+    { key: 'deploy', label: t.nav.deploy, icon: Rocket },
+    { key: 'devices', label: t.nav.devices, icon: Server },
     { key: 'findings', label: t.nav.findings, icon: ShieldAlert },
     { key: 'approvals', label: t.nav.approvals, icon: ShieldCheck },
-    { key: 'advisor', label: t.nav.advisor, icon: Coins },
+    { key: 'projects', label: t.nav.projects, icon: FolderGit2 },
   ];
 
   return (
@@ -201,28 +190,38 @@ export function App() {
         <aside className="flex w-60 shrink-0 flex-col justify-between border-e border-zinc-800/80 bg-[#0d0d0f] px-3.5 py-4">
           <div className="space-y-4">
             {/* Brand */}
-            <div className="flex items-center gap-2.5 px-2 pt-1">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-100 text-[#09090b]">
-                <ShieldCheck className="h-4 w-4" />
+            <div className="flex items-center justify-between px-2 pt-1">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-100 text-[#09090b]">
+                  <ShieldCheck className="h-4 w-4" />
+                </div>
+                <span className="text-sm font-semibold tracking-tight text-white">{t.brand}</span>
               </div>
-              <span className="text-sm font-semibold tracking-tight text-white">{t.brand}</span>
+              <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">
+                OSS
+              </span>
             </div>
 
             {/* Workspace Switcher */}
             <div className="flex items-center justify-between rounded-lg border border-zinc-800/80 bg-[#121215] px-2.5 py-2">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <span
-                  className={`h-4 w-4 rounded-full ${
+                  className={`h-3.5 w-3.5 shrink-0 rounded-full ${
                     health ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]' : 'bg-rose-500'
                   }`}
                 />
-                <span className="truncate text-xs font-medium text-zinc-200">{t.orgName}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-zinc-200">{t.orgName}</p>
+                  <p className="truncate text-[10px] text-zinc-500">
+                    {health?.offline_lightweight_mode ? 'Offline Ready' : 'Connected'} • OSS
+                  </p>
+                </div>
               </div>
-              <ChevronsUpDown className="h-3.5 w-3.5 text-zinc-500" />
+              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
             </div>
 
             {/* Navigation */}
-            <div className="space-y-1 pt-1">
+            <div className="space-y-0.5 pt-1">
               <p className="px-2 pb-1 text-[11px] font-medium text-zinc-500">{t.platform}</p>
               {navItems.map(({ key, label, icon: Icon }) => {
                 const active = activeNav === key;
@@ -238,7 +237,7 @@ export function App() {
                     }`}
                   >
                     <Icon className={`h-4 w-4 ${active ? 'text-white' : 'text-zinc-500'}`} />
-                    <span>{label}</span>
+                    <span className="truncate">{label}</span>
                   </button>
                 );
               })}
@@ -246,19 +245,21 @@ export function App() {
           </div>
 
           {/* Bottom Sidebar Stack */}
-          <div className="space-y-3 pt-6">
+          <div className="space-y-3 pt-4">
             <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                {t.updateTag}
+                10-WEEK LAUNCH
               </p>
-              <p className="mt-1 text-xs font-semibold text-zinc-200">{t.whatsNew}</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-500">{t.whatsNewDesc}</p>
+              <p className="mt-1 text-xs font-semibold text-zinc-200">Build. Test. Prove. Deploy.</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-500">
+                Dec 28, 2026 → Mar 1, 2027 • Mohammed (DevOps/Sec) & Hamsha (QA)
+              </p>
               <button
                 type="button"
-                onClick={() => setActiveNav('projects')}
+                onClick={() => setActiveNav('interactive')}
                 className="mt-2 text-[11px] font-medium text-zinc-300 underline decoration-zinc-700 underline-offset-4 hover:text-white"
               >
-                {t.learnMore}
+                Open Scale Lab
               </button>
             </div>
 
@@ -267,7 +268,7 @@ export function App() {
                 href="/api/v1/openapi.json"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-zinc-900 hover:text-zinc-300"
+                className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-zinc-900 hover:text-zinc-300"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
                 <span>{t.helpCenter}</span>
@@ -276,14 +277,13 @@ export function App() {
                 href="/metrics"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-zinc-900 hover:text-zinc-300"
+                className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-zinc-900 hover:text-zinc-300"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>{t.documentation}</span>
               </a>
             </div>
 
-            {/* User Footer */}
             <div className="flex items-center justify-between border-t border-zinc-800/80 pt-3 px-1">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-xs font-semibold text-zinc-200">
@@ -310,16 +310,11 @@ export function App() {
             </h1>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#121215] px-3 py-1.5 text-xs text-zinc-300">
-                <span>{t.last30Days}</span>
-              </div>
-
-              <div className="hidden items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#121215] px-3 py-1.5 text-xs text-zinc-400 sm:flex">
+              <div className="hidden items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#121215] px-3 py-1.5 text-xs text-zinc-400 md:flex">
                 <Calendar className="h-3.5 w-3.5 text-zinc-500" />
-                <bdi dir="ltr">L1 Local Compose</bdi>
+                <bdi dir="ltr">Zero Rewrite • Minimal Cost</bdi>
               </div>
 
-              {/* Guided / Expert Toggle */}
               <button
                 type="button"
                 onClick={() => setMode((m) => (m === 'guided' ? 'expert' : 'guided'))}
@@ -329,7 +324,6 @@ export function App() {
                 <span>{mode === 'guided' ? t.guidedMode : t.expertMode}</span>
               </button>
 
-              {/* EN / AR RTL Switch */}
               <button
                 type="button"
                 onClick={() => setLocale((prev) => (prev === 'en' ? 'ar' : 'en'))}
@@ -350,12 +344,10 @@ export function App() {
             </div>
           </header>
 
-          {/* DASHBOARD VIEW (Matches Reference Obsidian Bento Grid) */}
+          {/* DASHBOARD VIEW */}
           {activeNav === 'dashboard' && (
             <div className="grid flex-1 lg:grid-cols-12">
-              {/* Left 8 Columns */}
               <div className="flex flex-col border-e border-zinc-800/80 lg:col-span-8">
-                {/* Top 3 KPI Cells */}
                 <div className="grid border-b border-zinc-800/80 sm:grid-cols-3">
                   <div className="border-b border-zinc-800/80 p-6 sm:border-b-0 sm:border-e">
                     <p className="text-xs text-zinc-500">{t.kpi1Label}</p>
@@ -364,37 +356,36 @@ export function App() {
                     </p>
                     <p className="mt-1.5 flex items-center gap-1 text-[11px] text-zinc-400">
                       <ArrowUpRight className="h-3.5 w-3.5 text-emerald-400" />
-                      <span className="text-emerald-400 font-medium">4.2%</span>
+                      <span className="font-medium text-emerald-400">4.2%</span>
                       <span className="text-zinc-500">{t.kpi1Delta.replace('4.2% ', '')}</span>
                     </p>
                   </div>
 
                   <div className="border-b border-zinc-800/80 p-6 sm:border-b-0 sm:border-e">
-                    <p className="text-xs text-zinc-500">{t.kpi2Label}</p>
+                    <p className="text-xs text-zinc-500">Cost / 10k req (Minimal Cost)</p>
                     <p className="mt-2 text-2xl font-semibold tracking-tight text-white">
-                      <bdi dir="ltr">{runs.length}</bdi>
+                      <bdi dir="ltr">$0.021</bdi>
                     </p>
                     <p className="mt-1.5 flex items-center gap-1 text-[11px] text-zinc-400">
-                      <ArrowUpRight className="h-3.5 w-3.5 text-emerald-400" />
-                      <span className="text-emerald-400 font-medium">12.4%</span>
-                      <span className="text-zinc-500">{t.kpi2Delta.replace('12.4% ', '')}</span>
+                      <ArrowDownRight className="h-3.5 w-3.5 text-emerald-400" />
+                      <span className="font-medium text-emerald-400">34%</span>
+                      <span className="text-zinc-500">RAM waste reducible</span>
                     </p>
                   </div>
 
                   <div className="p-6">
-                    <p className="text-xs text-zinc-500">{t.kpi3Label}</p>
+                    <p className="text-xs text-zinc-500">Repurposed Zero-Port Nodes</p>
                     <p className="mt-2 text-2xl font-semibold tracking-tight text-white">
-                      <bdi dir="ltr">48.2s</bdi>
+                      <bdi dir="ltr">{devices.length}</bdi>
                     </p>
                     <p className="mt-1.5 flex items-center gap-1 text-[11px] text-zinc-400">
-                      <ArrowDownRight className="h-3.5 w-3.5 text-rose-400" />
-                      <span className="text-rose-400 font-medium">1.3%</span>
-                      <span className="text-zinc-500">{t.kpi3Delta.replace('1.3% ', '')}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-emerald-400" />
+                      <span className="font-medium text-emerald-400">0 ports</span>
+                      <span className="text-zinc-500">Tailscale / CF Tunnel</span>
                     </p>
                   </div>
                 </div>
 
-                {/* Middle Hero Area Chart */}
                 <div className="border-b border-zinc-800/80 p-6">
                   <div className="flex flex-wrap items-end justify-between gap-2 pb-4">
                     <div>
@@ -405,7 +396,7 @@ export function App() {
                     </div>
                     <p className="flex items-center gap-1.5 text-xs text-zinc-400">
                       <ArrowUpRight className="h-3.5 w-3.5 text-emerald-400" />
-                      <span className="text-emerald-400 font-medium">SSE</span>
+                      <span className="font-medium text-emerald-400">MEASURED</span>
                       <span>{t.heroDelta}</span>
                     </p>
                   </div>
@@ -419,7 +410,6 @@ export function App() {
                   />
                 </div>
 
-                {/* Bottom 2-Column Insights & Budget Strip */}
                 <div className="grid flex-1 sm:grid-cols-2">
                   <div className="flex flex-col justify-between border-b border-zinc-800/80 p-6 sm:border-b-0 sm:border-e">
                     <div className="flex items-center justify-between">
@@ -429,10 +419,10 @@ export function App() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => setActiveNav('findings')}
+                        onClick={() => setActiveNav('testing')}
                         className="rounded-md border border-zinc-800 bg-[#121215] px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-900"
                       >
-                        {t.askAi}
+                        Inspect Demo Pilot
                       </button>
                     </div>
                     <p className="mt-5 text-lg leading-snug text-zinc-400">
@@ -455,9 +445,9 @@ export function App() {
                     </div>
 
                     <p className="mt-2 text-2xl font-semibold tracking-tight text-white">
-                      <bdi dir="ltr">$42.50</bdi>{' '}
+                      <bdi dir="ltr">$6.00</bdi>{' '}
                       <span className="text-xs font-normal text-zinc-500">
-                        <bdi dir="ltr">/ 206.13 LYD</bdi>
+                        <bdi dir="ltr">/ 29.10 LYD (Lowest Passing VPS)</bdi>
                       </span>
                     </p>
 
@@ -491,9 +481,7 @@ export function App() {
                 </div>
               </div>
 
-              {/* Right 4 Columns Rail */}
               <div className="flex flex-col lg:col-span-4">
-                {/* Top Radial Gauge */}
                 <div className="border-b border-zinc-800/80 p-6">
                   <RadialTickGauge
                     percentage={stageCoveragePct || 78}
@@ -522,7 +510,6 @@ export function App() {
                   </button>
                 </div>
 
-                {/* Middle Segmented Bar Meter */}
                 <div className="border-b border-zinc-800/80 p-6">
                   <p className="text-xs text-zinc-500">{t.activeStages}</p>
                   <div className="mt-1 flex items-baseline justify-between">
@@ -535,22 +522,9 @@ export function App() {
                       <bdi dir="ltr">{stageCoveragePct}%</bdi>
                     </span>
                   </div>
-
                   <SegmentedBarMeter percentage={stageCoveragePct} />
-
-                  <div className="mt-3 flex items-center gap-4 text-[11px] text-zinc-500">
-                    <span className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
-                      {t.passed}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-zinc-800" />
-                      {t.pending}
-                    </span>
-                  </div>
                 </div>
 
-                {/* Bottom Metadata Card (Latest Approval Gate) */}
                 <div className="flex flex-1 flex-col justify-between p-6">
                   <div>
                     <p className="text-xs font-medium text-zinc-400">{t.latestGate}</p>
@@ -601,6 +575,96 @@ export function App() {
             </div>
           )}
 
+          {/* ALL MODULAR VIEWS */}
+          {activeNav === 'testing' && <TestingBenchmarkView locale={locale} projects={projects} />}
+          {activeNav === 'interactive' && <InteractiveLabView locale={locale} runId={selectedRunId} />}
+          {activeNav === 'advisor' && <EstimationEngineView locale={locale} />}
+          {activeNav === 'deploy' && <DeployIntelligenceView locale={locale} projects={projects} />}
+          {activeNav === 'devices' && (
+            <RepurposedDevicesView locale={locale} devices={devices} onRefresh={loadAll} />
+          )}
+          {activeNav === 'findings' && (
+            <SecurityCenterView
+              locale={locale}
+              runId={selectedRunId}
+              findings={findings}
+              severityFilter={severityFilter}
+              onSeverityChange={setSeverityFilter}
+            />
+          )}
+
+          {/* APPROVALS VIEW */}
+          {activeNav === 'approvals' && (
+            <div className="p-7">
+              <div className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
+                <h2 className="text-sm font-semibold text-white">{t.approvalsTitle}</h2>
+                {approvals.length === 0 ? (
+                  <p className="text-xs text-zinc-500">{t.noApprovals}</p>
+                ) : (
+                  <div className="space-y-3">
+                    {approvals.map((apr) => (
+                      <div key={apr.id} className="space-y-3 rounded-lg border border-zinc-800/80 bg-[#0c0c0e] p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-zinc-200">
+                              <bdi dir="ltr">{apr.action_type}</bdi>
+                            </span>
+                            <span className="text-sm font-medium text-white">{apr.project_name}</span>
+                          </div>
+                          <span className="rounded border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-[11px] text-zinc-300">
+                            <bdi dir="ltr">{apr.status}</bdi>
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-300">{isRtl ? apr.summary_ar : apr.summary_en}</p>
+                        <div className="flex flex-wrap gap-4 text-[11px] text-zinc-500">
+                          <span>
+                            Plan SHA-256: <bdi dir="ltr" className="text-zinc-300">{apr.plan_sha256.slice(0, 18)}…</bdi>
+                          </span>
+                          <span>
+                            Cost:{' '}
+                            <bdi dir="ltr" className="font-medium text-white">
+                              ${apr.estimated_cost_usd} / {apr.estimated_cost_lyd} LYD
+                            </bdi>
+                          </span>
+                        </div>
+                        {apr.status === 'PENDING' ? (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <input
+                              value={decisionReason}
+                              onChange={(e) => setDecisionReason(e.target.value)}
+                              placeholder={t.decisionReasonPlaceholder}
+                              className="min-w-[240px] flex-1 rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-1.5 text-xs text-white placeholder-zinc-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleApproval(apr.id, 'approve')}
+                              className="flex items-center gap-1 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-[#09090b] hover:bg-white"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>{t.approve}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleApproval(apr.id, 'reject')}
+                              className="flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              <span>{t.reject}</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-zinc-500">
+                            Decided by <bdi dir="ltr">{apr.decided_by}</bdi>: {apr.decision_reason}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* PROJECTS & RUNS VIEW */}
           {activeNav === 'projects' && (
             <div className="grid flex-1 gap-6 p-7 lg:grid-cols-3">
@@ -613,14 +677,14 @@ export function App() {
                     value={newProjName}
                     onChange={(e) => setNewProjName(e.target.value)}
                     placeholder={t.projectName}
-                    className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-zinc-600 focus:outline-none"
+                    className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white placeholder-zinc-500"
                   />
                   <input
                     value={newProjRepo}
                     onChange={(e) => setNewProjRepo(e.target.value)}
                     placeholder={t.repoUrl}
                     dir="ltr"
-                    className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-zinc-600 focus:outline-none"
+                    className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white placeholder-zinc-500"
                   />
                   <button
                     type="submit"
@@ -729,296 +793,6 @@ export function App() {
                   </pre>
                 )}
               </section>
-            </div>
-          )}
-
-          {/* FINDINGS VIEW */}
-          {activeNav === 'findings' && (
-            <div className="p-7">
-              <div className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-sm font-semibold text-white">{t.findingsTitle}</h2>
-                  <div className="flex flex-wrap gap-1.5">
-                    {['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((sev) => (
-                      <button
-                        key={sev}
-                        type="button"
-                        onClick={() => setSeverityFilter(sev)}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
-                          severityFilter === sev
-                            ? 'bg-zinc-100 text-[#09090b]'
-                            : 'border border-zinc-800 bg-[#0c0c0e] text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        {sev === 'ALL' ? t.allSeverities : sev}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {findings.map((f) => (
-                    <article
-                      key={f.finding_id}
-                      className="space-y-2.5 rounded-lg border border-zinc-800/80 bg-[#0c0c0e] p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
-                              severityStyles[f.severity] ?? severityStyles.INFO
-                            }`}
-                          >
-                            <bdi dir="ltr">{f.severity}</bdi>
-                          </span>
-                          <span className="rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-300">
-                            <bdi dir="ltr">
-                              {f.source_tool.name} • {f.rule_id}
-                            </bdi>
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-zinc-500">
-                          <bdi dir="ltr">
-                            {f.component.path}
-                            {f.component.line_start ? `:${f.component.line_start}` : ''}
-                          </bdi>
-                        </span>
-                      </div>
-
-                      <h3 className="text-sm font-medium text-white">
-                        {isRtl ? f.title_ar : f.title_en}
-                      </h3>
-
-                      <pre
-                        dir="ltr"
-                        className="overflow-x-auto rounded-md border border-zinc-800/70 bg-[#09090b] px-3 py-2 text-[11px] text-zinc-300"
-                      >
-                        {f.evidence.excerpt_redacted}
-                      </pre>
-
-                      <p className="text-xs text-zinc-400">
-                        <strong className="text-zinc-200">{t.remediation}: </strong>
-                        {isRtl ? f.remediation_ar : f.remediation_en}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* APPROVALS VIEW */}
-          {activeNav === 'approvals' && (
-            <div className="p-7">
-              <div className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
-                <h2 className="text-sm font-semibold text-white">{t.approvalsTitle}</h2>
-                {approvals.length === 0 ? (
-                  <p className="text-xs text-zinc-500">{t.noApprovals}</p>
-                ) : (
-                  <div className="space-y-3">
-                    {approvals.map((apr) => (
-                      <div
-                        key={apr.id}
-                        className="space-y-3 rounded-lg border border-zinc-800/80 bg-[#0c0c0e] p-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-zinc-200">
-                              <bdi dir="ltr">{apr.action_type}</bdi>
-                            </span>
-                            <span className="text-sm font-medium text-white">{apr.project_name}</span>
-                          </div>
-                          <span className="rounded border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-[11px] text-zinc-300">
-                            <bdi dir="ltr">{apr.status}</bdi>
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-zinc-300">{isRtl ? apr.summary_ar : apr.summary_en}</p>
-
-                        <div className="flex flex-wrap gap-4 text-[11px] text-zinc-500">
-                          <span>
-                            Plan SHA-256: <bdi dir="ltr" className="text-zinc-300">{apr.plan_sha256.slice(0, 18)}…</bdi>
-                          </span>
-                          <span>
-                            Cost:{' '}
-                            <bdi dir="ltr" className="text-white font-medium">
-                              ${apr.estimated_cost_usd} / {apr.estimated_cost_lyd} LYD
-                            </bdi>
-                          </span>
-                        </div>
-
-                        {apr.status === 'PENDING' ? (
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <input
-                              value={decisionReason}
-                              onChange={(e) => setDecisionReason(e.target.value)}
-                              placeholder={t.decisionReasonPlaceholder}
-                              className="min-w-[240px] flex-1 rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-1.5 text-xs text-white placeholder-zinc-500"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleApproval(apr.id, 'approve')}
-                              className="flex items-center gap-1 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-[#09090b] hover:bg-white"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>{t.approve}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleApproval(apr.id, 'reject')}
-                              className="flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              <span>{t.reject}</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <p className="text-xs text-zinc-500">
-                            Decided by <bdi dir="ltr">{apr.decided_by}</bdi>: {apr.decision_reason}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* COST ADVISOR VIEW */}
-          {activeNav === 'advisor' && (
-            <div className="grid gap-6 p-7 lg:grid-cols-2">
-              <div className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
-                <h2 className="text-sm font-semibold text-white">{t.advisorTitle}</h2>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="space-y-1 text-xs text-zinc-400">
-                    <span>{t.profile}</span>
-                    <select
-                      value={profile}
-                      onChange={(e) => setProfile(e.target.value as typeof profile)}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white"
-                    >
-                      <option value="single_vps">Single VPS (Docker Compose)</option>
-                      <option value="multi_vps">Multi-VPS (HA + Ansible)</option>
-                      <option value="managed_cloud">Managed Cloud (AWS / EKS)</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1 text-xs text-zinc-400">
-                    <span>{t.monthlyUsers}</span>
-                    <input
-                      type="number"
-                      value={monthlyUsers}
-                      onChange={(e) => setMonthlyUsers(Number(e.target.value))}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs text-zinc-400">
-                    <span>{t.storageGb}</span>
-                    <input
-                      type="number"
-                      value={storageGb}
-                      onChange={(e) => setStorageGb(Number(e.target.value))}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs text-zinc-400">
-                    <span>{t.egressGb}</span>
-                    <input
-                      type="number"
-                      value={egressGb}
-                      onChange={(e) => setEgressGb(Number(e.target.value))}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs text-zinc-400">
-                    <span>{t.fxRateType}</span>
-                    <select
-                      value={fxRateType}
-                      onChange={(e) => setFxRateType(e.target.value as typeof fxRateType)}
-                      className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white"
-                    >
-                      <option value="OFFICIAL">CBL Official (4.85 LYD)</option>
-                      <option value="MARKET">Market Reference (6.40 LYD)</option>
-                      <option value="CUSTOM">Custom Override</option>
-                    </select>
-                  </label>
-                  {fxRateType === 'CUSTOM' && (
-                    <label className="space-y-1 text-xs text-zinc-400">
-                      <span>{t.customRate}</span>
-                      <input
-                        type="number"
-                        step="0.05"
-                        value={customLydRate}
-                        onChange={(e) => setCustomLydRate(Number(e.target.value))}
-                        className="w-full rounded-lg border border-zinc-800 bg-[#09090b] px-3 py-2 text-xs text-white"
-                      />
-                    </label>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCalculateCost}
-                  className="w-full rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-[#09090b] hover:bg-white"
-                >
-                  {t.calculate}
-                </button>
-              </div>
-
-              <div className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#111114] p-5">
-                {costResult ? (
-                  <>
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
-                      <span>
-                        FX: <bdi dir="ltr">1 USD = {costResult.fx.usd_to_lyd} LYD ({costResult.fx.rate_type})</bdi>
-                      </span>
-                      <span>
-                        Date: <bdi dir="ltr">{costResult.fx.effective_date}</bdi>
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3">
-                      {(['low', 'typical', 'high'] as const).map((tier) => (
-                        <div key={tier} className="rounded-lg border border-zinc-800 bg-[#0c0c0e] p-3.5 text-center">
-                          <p className="text-[11px] text-zinc-500">{t.scenarios[tier]}</p>
-                          <p className="mt-1 text-lg font-semibold text-white">
-                            <bdi dir="ltr">${costResult.scenarios[tier].usd}</bdi>
-                          </p>
-                          <p className="text-xs text-emerald-400">
-                            <bdi dir="ltr">{costResult.scenarios[tier].lyd} LYD</bdi>
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="space-y-2 pt-2">
-                      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                        {t.storageComparison}
-                      </h3>
-                      {costResult.object_storage_comparison.map((s) => (
-                        <div
-                          key={s.provider}
-                          className="flex items-center justify-between rounded-lg border border-zinc-800 bg-[#0c0c0e] px-3.5 py-2.5 text-xs"
-                        >
-                          <div>
-                            <p className="font-medium text-white">
-                              <bdi dir="ltr">{s.provider}</bdi>
-                            </p>
-                            <p className="text-[11px] text-zinc-500">{s.egress_note}</p>
-                          </div>
-                          <div className="text-end">
-                            <p className="font-semibold text-white">
-                              <bdi dir="ltr">${s.monthly_usd}/mo</bdi>
-                            </p>
-                            <p className="text-[11px] text-emerald-400">
-                              <bdi dir="ltr">{s.monthly_lyd} LYD</bdi>
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-xs text-zinc-500">Click Calculate to generate USD / LYD estimates.</p>
-                )}
-              </div>
             </div>
           )}
         </div>

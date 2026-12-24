@@ -8,11 +8,11 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build --workspace=@faultlab/contracts && npm run build --workspace=@faultlab/api && npm run build --workspace=@faultlab/web",
+    "build": "npm run build --workspace=@faultlab/contracts && npm run build --workspace=@faultlab/api && npm run build --workspace=@faultlab/runner && npm run build --workspace=@faultlab/web",
     "dev:api": "npm run dev --workspace=@faultlab/api",
     "dev:web": "npm run dev --workspace=@faultlab/web",
     "test": "npm run test --workspace=@faultlab/api && npm run test --workspace=@faultlab/web",
-    "typecheck": "npm run typecheck --workspace=@faultlab/contracts && npm run typecheck --workspace=@faultlab/api && npm run typecheck --workspace=@faultlab/web"
+    "typecheck": "npm run typecheck --workspace=@faultlab/contracts && npm run typecheck --workspace=@faultlab/api && npm run typecheck --workspace=@faultlab/runner && npm run typecheck --workspace=@faultlab/web"
   },
   "engines": {
     "node": ">=22.0.0"

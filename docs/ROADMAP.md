@@ -4,7 +4,30 @@
 
 ---
 
-## 1. Visual Delivery Roadmap
+## 1. Visual Delivery Roadmap & 10-Week Open-Source Launch Plan
+
+> **Launch Target:** **10-week open-source execution sprint** starting **Monday, 28 December 2026**, shipping **one module per week**, targeting public open-source launch on **1 March 2027**, validated against a dedicated real pilot project.  
+> **Team Ownership & Governance:**  
+> - **Mohammed** leads **DevOps, Infrastructure, Cloud, and Security**.  
+> - **Hamsha** leads **QA, Testing, Benchmarking, and Report Evidence**.  
+> - **Weekly Cadence:** 1 shippable module per week + **mutual-review gates** (DevOps/Security ↔ QA sign-off) + **weekly CV evidence artifacts** (reproducible demos, metrics, and reports).
+
+### 1.1 Ten-Week Launch Schedule (28 Dec 2026 → 1 Mar 2027)
+
+| Week | Dates | Primary Module / Milestone | Lead Owner | Mutual-Review Gate & Weekly Evidence |
+|---|---|---|---|---|
+| **W1** | Dec 28 – Jan 3 | Control Plane Foundation, Docker Compose Stack, GitHub Intake & Offline Lightweight Mode | Mohammed + Hamsha | Green CI (Jest + Mocha/Chai), clean GitHub repo intake, local PG/Redis/MinIO stack |
+| **W2** | Jan 4 – Jan 10 | Static Code, Secrets, Supply Chain (Semgrep, Gitleaks, Trivy, SBOM, Checkov) & AI Provenance | Mohammed | Seeded secrets/CVEs/IaC defects caught 100% inside isolated rootless sandbox |
+| **W3** | Jan 11 – Jan 17 | Independent QA, API (`Postman/Newman`), Browser (`Playwright/Cypress`), DB Query & Migration Harness | Hamsha | Broken auth, bad DDL, slow/N+1 queries & UI/UX "Anti-AI" audit verified with screenshots |
+| **W4** | Jan 18 – Jan 24 | Minimal-Cost Engine: Per-Test CPU/RAM Metering, Load (`k6`), Waste Detection & CI Cost Gates | Hamsha + Mohammed | Cost-per-request, Budget/Recommended/Growth VPS sizing, Run vs. Prod USD/LYD + Team Size |
+| **W5** | Jan 25 – Jan 31 | Observability Evidence (Prometheus, Grafana, Loki), Request Timing Waterfall & Incident Timeline | Mohammed | Correlated metrics/logs/traces + DNS/TLS/server waterfall captured on every run |
+| **W6** | Feb 1 – Feb 7 | Deployment Intelligence: Free Hosting Advisor (Firebase/Vercel/Cloudflare), Dokploy Adapter & Dev Branch | Mohammed | Zero-rewrite Compose/Dockerfile + 1-approval Dokploy deploy stopping before paid steps |
+| **W7** | Feb 8 – Feb 14 | Repurposed Device Server (Linux/Windows/Android Agent) + Backup Advisor (R2/B2/S3 Tested Restore) | Mohammed + Hamsha | QR/code pairing, zero-port Tailscale/CF Tunnel, disk health gate, verified SHA-256 restore |
+| **W8** | Feb 15 – Feb 21 | Interactive Layer: Scale Lab (DB→Cache→LB→Queue), Run Replay & Visual Fault Catalog | Hamsha + Mohammed | Interactive breakpoint ramp + synchronized topology/sequence replay + unified fault injection |
+| **W9** | Feb 22 – Feb 28 | Specialist Security & Regional Readiness: FortiGate, AI/MCP, IAM/Keycloak, NISSA/CBL, EN/AR Reports & Firebase Notification Lab | Mohammed + Hamsha | Validated bilingual EN/AR RTL PDF reports with NISSA/CBL mapping & FCM test delivery |
+| **W10** | Mar 1, 2027 | **Real Pilot Validation & Open-Source Public Launch** | Mohammed + Hamsha | Full end-to-end Assurance Report on the pilot app + public OSS release + 10-week CV evidence pack |
+
+### 1.2 Long-Term Multi-Cloud & Hardware Evolution
 
 ```mermaid
 flowchart LR
@@ -12,9 +35,9 @@ flowchart LR
     P1["Phase 1 / MVP A (W4-W8): Core Assurance, Metering, SBOM, DB Harness & EN/AR Reports"]
     P2["Phase 2 / MVP B (W9-W13): Independent QA, L1 Compose Deploy, Guided/Expert & USD/LYD Cost"]
     P3["Phase 3 / MVP C (W14-W18): L2/L3 IaC + Checkov, K8s/Swarm, OTel/Loki & Backup RTO/RPO"]
-    P4["Phase 4 / MVP D (W19-W24): L4 Real VPS/Multi-VPS, Ansible/CIS, Vault/Falco, MCP & FortiGate"]
-    P5["Phase 5 / Expansion 1 (W25-W32): AWS Adapter + EKS Stack, VMware Migration & Win/ARM/BareMetal"]
-    P6["Phase 6 / Expansion 2 (W33-W42): Azure, GCP, Alibaba Cloud, Automated DR & Cross-Cloud"]
+    P4["Phase 4 / MVP D (W19-W24): L4 Real VPS/Multi-VPS, Repurposed Devices, Ansible/CIS, Vault/Falco, MCP & FortiGate"]
+    P5["Phase 5 / Expansion 1 (W25-W32): AWS Adapter + EKS Stack, VMware Migration, Redfish 3D Rack & Win/ARM/BareMetal"]
+    P6["Phase 6 / Expansion 2 (W33-W42): Azure, GCP, Alibaba Cloud, Automated DR & Future ML"]
 
     P0 --> P1 --> P2 --> P3 --> P4 --> P5 --> P6
 ```
@@ -93,6 +116,7 @@ flowchart LR
   - **AI Agent & MCP Security Module (19.4):** MCP server/tool inventory, connector least-privilege audit, direct/indirect prompt-injection, exfiltration & confused-deputy scenario test suite with explicit residual-risk disclosures.
   - **FortiGate Firewall Config Analyzer (19.5):** Version-aware read-only parser flagging any-to-any, shadowed/unused rules, management-plane exposure, and traffic-matching simulation.
   - **Cloud Network Security Module (19.12):** Static VPC/VLAN/SG/ACL/VPN/DNS/TLS chain auditing + strictly authorized active connectivity checks.
+  - **Repurposed Device Server Module (19.16):** Zero-command QR/code pairing for old Linux, Windows, and Android devices; hardware & SMART disk health assessment; honest role recommendation (`file_storage`, `backup_target`, `small_app_host`, `monitoring_node`); automated service user, container/process CPU/RAM caps, encrypted storage, and zero-port Tailscale/Cloudflare Tunnel setup gated by one explicit user approval, disk health checks, off-device second-copy safety rules, and a dashboard Tested Restore workflow.
 - **Exit Evidence:** An approved multi-VPS deployment executes end-to-end with zero orphaned resources, Vault rotates credentials mid-test without downtime, Falco alerts correlate onto the Incident Timeline, and FortiGate + MCP test fixtures produce accurate `confirmed`/`likely` findings.
 
 ---
@@ -200,3 +224,22 @@ This table provides concrete, opinionated engineering resolutions for every open
 | **#40** | Isolating observability overhead in benchmarks? | Deploy collectors in dedicated namespaces/cgroups, meter collector CPU/RAM independently (`subject_type = 'OBSERVABILITY_SIDECAR'`), and report net app resource usage. |
 | **#41** | Initial Alibaba Cloud regions & parity gaps? | Start with `eu-central-1` (Frankfurt), `me-east-1` (Dubai), `ap-southeast-1` (Singapore) for ECS/VPC/OSS/ACR/ACK; expose explicit capability manifest showing gaps vs AWS. |
 | **#42** | Benchmark workload governance? | Pin upstream commits for `GoogleCloudPlatform/microservices-demo` (Apache-2.0) and `open-telemetry/opentelemetry-demo` (Apache-2.0) in `tests/benchmarks/manifest.json`; verify licenses and reset synthetic state every run; drop unverified forks unless audited. |
+| **#43** | Repurposed Device Server safety & platform honesty? | Linux is first-class (rootless Docker + LUKS); old Windows uses WSL2 or native service; Android runs lightweight services only (**no native Docker**, explicit battery/thermal/flash-wear notices). Enforce 0 open internet ports (Tailscale / Cloudflare Tunnel), block failing disks (`422`) from data roles, require/recommend a second off-device copy, and execute only after one explicit approval stopping before any paid step. |
+| **#44** | Early Python/FastAPI + Celery stack vs. Node.js 22 TS + BullMQ Control Plane? | Standardize the Control Plane API on **Node.js 22 LTS + TypeScript + BullMQ** (already implemented in Phase 0, sharing Zod contracts with React TS) while supporting **Python (`Pytest`, `Checkov`, LLM/ML analysis workers)**, **Postman/Newman**, **Playwright**, **AWS SAM**, and **Dokploy** natively inside Execution Plane runners & adapters. |
+
+---
+
+## 7. Implementation Gap Tracker (What's Built vs. What's Missing)
+
+Use this live master tracker to work through every missing capability across the 10-week launch plan (**28 Dec 2026 → 1 Mar 2027**, **Mohammed** = DevOps/Infra/Cloud/Security, **Hamsha** = QA):
+
+| Pillar | Capability | Owner | Current Status | Next Action to Close Gap |
+|---|---|---|---|---|
+| **Core Platform** | Monorepo, Control Plane API, Shared Contracts, Obsidian EN/AR Dashboard, `docker-compose.yml` + PG 16 SQL + Hardened Dockerfiles + CI + Offline Lightweight Mode | Both | **Built (Live)** | Wire Drizzle/pg driver in API to persist directly to Postgres when `OFFLINE_MODE=false` |
+| **Testing** | Virtual System Design (`+ PIC`), "How It Works", Auto Repo Docs, DB Query Testing (`EXPLAIN ANALYZE`), UI/UX "Anti-AI" Craft Audit (`+ PIC`), Minimal-Cost Metrics | Hamsha | **Built (API + UI)** | Connect `apps/runner` to live GitHub clone + Playwright/Semgrep/Trivy/k6 container execution |
+| **Estimating** | Full Estimation Engine: Free Hosting Advisor (Firebase/Vercel/Cloudflare), Budget/Recommended/Growth Server Specs, Run vs. Production (USD/LYD), Team Number Estimation, R2/B2/S3 Backup Advisor | Mohammed | **Built (API + UI)** | Calibrate pricing tables monthly & tie directly to live `k6` run outputs |
+| **Deploying** | Zero-Rewrite `Dockerfile`/Compose Synthesizer, Dokploy Adapter (1 Approval + Stop Before Paid + Live Verify), `dev` Branch Preview, Custom VPS, K8s, AWS Sim (`LocalStack`/`AWS SAM`), Firebase Notification Lab | Mohammed | **Built (API + UI)** | Connect Dokploy REST token & real FCM service-account key for live external dispatch |
+| **Deploying** | **Repurposed Device Server** (Linux/Windows/Android, QR Pairing, Disk Health Gate, 2nd-Copy Rule, Tested Restore) | Both | **Built (API + UI)** | Package standalone Go/Node installer binaries for old Linux/Windows/Android hardware |
+| **Interactive** | **Scale Lab** (DB→Cache→LB→Queue), **Request Timing Waterfall**, **Run Replay** (Topology+Sequence+Inspector), **Unified Visual Fault Catalog**, **Redfish BMC Rack Preview** | Both | **Built (API + UI)** | Feed live `k6` & OpenTelemetry trace exports directly into replay frames |
+| **Security & Regional** | FortiGate Policy/VPN Static Parser, AI/MCP & Code Provenance Auditor, IAM/Keycloak & Cloud Network Review, NISSA/CBL Mapping, Bilingual EN/AR Assurance Report Export | Mohammed + Hamsha | **Built (API + UI)** | Add headless Chromium EN/AR RTL PDF generator alongside JSON report export |
+| **Pilot & Launch** | **Pilot Project** End-to-End Run + Open-Source Public Launch (`1 Mar 2027`) | Both | **Seeded / Ready for W10** | Run live isolated scanner containers against a real pilot repo & publish CV evidence pack |

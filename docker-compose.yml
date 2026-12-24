@@ -1,0 +1,103 @@
+# FaultLab Segmented Local Stack (Control Plane cp_net vs. Isolated Execution Plane exec_net)
+# Note: For zero-dependency Offline Lightweight Mode, run `npm run dev:api` & `npm run dev:web` directly.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: faultlab
+      POSTGRES_PASSWORD: faultlab_dev_change_me
+      POSTGRES_DB: faultlab
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./apps/api/db/migrations:/docker-entrypoint-initdb.d:ro
+    networks: [cp_net]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faultlab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [cp_net]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: faultlab
+      MINIO_ROOT_PASSWORD: faultlab_dev_change_me
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    networks: [cp_net]
+    mem_limit: 256m
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "4000"
+      CORS_ORIGIN: "http://localhost:8080"
+      OFFLINE_MODE: "false"
+      DATABASE_URL: "postgres://faultlab:faultlab_dev_change_me@postgres:5432/faultlab"
+      REDIS_URL: "redis://redis:6379"
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [cp_net]
+    mem_limit: 384m
+    cpus: "1.0"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on: [api]
+    networks: [cp_net]
+    mem_limit: 128m
+
+  runner:
+    build:
+      context: .
+      dockerfile: apps/runner/Dockerfile
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks: [exec_net]
+    mem_limit: 512m
+    cpus: "1.0"
+
+networks:
+  cp_net:
+    driver: bridge
+  exec_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  pg_data:
+  minio_data:

@@ -1,0 +1,35 @@
+name: FaultLab CI — Lint, Typecheck, QA & Build
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Build shared contracts
+        run: npm run build --workspace=@faultlab/contracts
+
+      - name: Typecheck all packages
+        run: npm run typecheck && npm run typecheck --workspace=@faultlab/runner
+
+      - name: Run Backend API tests (Mocha/Chai + Supertest)
+        run: npm run test --workspace=@faultlab/api
+
+      - name: Run Frontend UI & RTL tests (Jest + React Testing Library)
+        run: npm run test --workspace=@faultlab/web
+
+      - name: Production build (contracts, api, web, runner)
+        run: npm run build && npm run build --workspace=@faultlab/runner

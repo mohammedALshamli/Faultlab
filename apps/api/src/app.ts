@@ -5,16 +5,43 @@ import { pinoHttp } from 'pino-http';
 import client from 'prom-client';
 import {
   ApprovalDecisionInputSchema,
-  CostAdvisorInputSchema,
+  ApproveDeviceDeployInputSchema,
+  CreateDeploymentPlanInputSchema,
   CreateProjectInputSchema,
   CreateRunInputSchema,
+  EstimationInputSchema,
+  FaultInjectionInputSchema,
+  FirebaseNotificationTestInputSchema,
+  FortiGateAnalyzeInputSchema,
+  McpAuditInputSchema,
+  PairDeviceInputSchema,
+  ScaleLabInputSchema,
 } from '@faultlab/contracts';
 import { ControlPlaneStore } from './store.js';
+import { RepurposedDeviceStore } from './repurposedDevices.js';
+import { buildRepoAnalysis } from './analysisEngine.js';
+import { buildFullEstimation } from './estimationEngine.js';
+import { DeploymentIntelligenceStore } from './deploymentEngine.js';
+import {
+  buildRequestWaterfall,
+  buildRunReplay,
+  evaluateScaleLab,
+  FAULT_CATALOG,
+  getRedfishBmcRackPreview,
+  injectFault,
+} from './interactiveEngine.js';
+import {
+  analyzeFortiGateConfig,
+  auditMcpAndAiProvenance,
+  getSecurityGovernanceOverview,
+} from './securityAnalyzers.js';
 import { openApiSpec } from './openapi.js';
 
 export function createApp(options?: { loggerLevel?: string }) {
   const app = express();
   const store = new ControlPlaneStore();
+  const deviceStore = new RepurposedDeviceStore();
+  const deployStore = new DeploymentIntelligenceStore(store.fx);
 
   const logger = pino({
     level: options?.loggerLevel ?? process.env.LOG_LEVEL ?? 'info',
@@ -77,7 +104,10 @@ export function createApp(options?: { loggerLevel?: string }) {
   app.get('/health/ready', (_req, res) => {
     res.json({
       status: 'ready',
-      mode: 'phase0-local-memory',
+      mode: process.env.OFFLINE_MODE === 'false' ? 'connected-postgres-redis' : 'offline-lightweight-local',
+      offline_lightweight_mode: process.env.OFFLINE_MODE !== 'false',
+      pilot_project: 'Demo Pilot App',
+      launch_target: '2027-03-01',
       planes: {
         control_plane: 'up',
         execution_contract: 'v1.0.0 (linux/amd64, linux/arm64, windows/amd64, bare_metal)',
@@ -252,73 +282,267 @@ export function createApp(options?: { loggerLevel?: string }) {
     res.json({ data: updated });
   });
 
-  // --- USD / LYD Cost & Object Storage Advisor ---
+  // --- Estimation Engine v2 (Free Hosting + Capacity Specs + Run vs Prod + Team Size + R2/B2/S3) ---
 
   app.post('/api/v1/advisor/cost', (req, res, next) => {
-    const parsed = CostAdvisorInputSchema.safeParse(req.body);
+    const parsed = EstimationInputSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       return next({
         status: 400,
-        title: 'Invalid cost advisor input',
+        title: 'Invalid estimation input',
         detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
       });
     }
+    res.json({ data: buildFullEstimation(parsed.data, store.fx) });
+  });
 
-    const { profile, monthly_users, storage_gb, egress_gb, fx_rate_type, custom_lyd_rate } = parsed.data;
-    const fxRate =
-      fx_rate_type === 'CUSTOM' && custom_lyd_rate
-        ? custom_lyd_rate
-        : fx_rate_type === 'MARKET'
-          ? store.fx.market_lyd
-          : store.fx.official_lyd;
+  // --- Testing & Zero-Rewrite Benchmark Engine (System Design + How It Works + DB Queries + UI/UX Anti-AI) ---
 
-    const computeUsd =
-      profile === 'single_vps'
-        ? 18 + Math.ceil(monthly_users / 10000) * 6
-        : profile === 'multi_vps'
-          ? 52 + Math.ceil(monthly_users / 10000) * 14
-          : 135 + Math.ceil(monthly_users / 10000) * 28;
+  app.get('/api/v1/projects/:id/analysis', (req, res, next) => {
+    const project = store.getProject(req.params.id);
+    if (!project) {
+      return next({
+        status: 404,
+        title: 'Project not found',
+        detail: `No project exists with id '${req.params.id}'.`,
+      });
+    }
+    res.json({ data: buildRepoAnalysis(project) });
+  });
 
-    const storageOptions = [
-      {
-        provider: 'Cloudflare R2',
-        monthly_usd: Number((storage_gb * 0.015).toFixed(2)), // $0 egress
-        egress_note: 'Zero egress fees',
-      },
-      {
-        provider: 'Backblaze B2',
-        monthly_usd: Number((storage_gb * 0.006 + Math.max(0, egress_gb - storage_gb * 3) * 0.01).toFixed(2)),
-        egress_note: 'Free egress up to 3x stored data',
-      },
-      {
-        provider: 'Amazon S3 Standard',
-        monthly_usd: Number((storage_gb * 0.023 + egress_gb * 0.09).toFixed(2)),
-        egress_note: 'Standard internet egress ~$0.09/GB',
-      },
-    ].map((opt) => ({
-      ...opt,
-      monthly_lyd: Number((opt.monthly_usd * fxRate).toFixed(2)),
-    }));
+  // --- Deployment Intelligence (Dokploy, Dev Branch, Custom VPS, K8s, AWS Sim + Firebase Notification Lab) ---
 
-    const bestStorage = [...storageOptions].sort((a, b) => a.monthly_usd - b.monthly_usd)[0];
-    const typicalUsd = Number((computeUsd + bestStorage.monthly_usd).toFixed(2));
+  app.get('/api/v1/deployments', (_req, res) => {
+    res.json({ data: deployStore.listPlans() });
+  });
 
+  app.post('/api/v1/deployments/plan', (req, res, next) => {
+    const parsed = CreateDeploymentPlanInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid deployment plan request',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    const project = store.getProject(parsed.data.project_id);
+    if (!project) {
+      return next({
+        status: 404,
+        title: 'Project not found',
+        detail: `No project exists with id '${parsed.data.project_id}'.`,
+      });
+    }
+    const plan = deployStore.createPlan(project, parsed.data, store.fx);
+    res.status(201).json({ data: plan });
+  });
+
+  app.post('/api/v1/deployments/:id/approve', (req, res, next) => {
+    const approvedBy =
+      typeof req.body?.approved_by === 'string' && req.body.approved_by.trim()
+        ? req.body.approved_by.trim()
+        : 'mohammed@faultlab.local';
+    const updated = deployStore.approveAndVerify(req.params.id, approvedBy);
+    if (!updated) {
+      return next({
+        status: 404,
+        title: 'Deployment plan not found',
+        detail: `No deployment plan exists with id '${req.params.id}'.`,
+      });
+    }
+    res.json({ data: updated });
+  });
+
+  app.get('/api/v1/firebase-lab/history', (_req, res) => {
+    res.json({ data: deployStore.listFcmHistory() });
+  });
+
+  app.post('/api/v1/firebase-lab/test', (req, res, next) => {
+    const parsed = FirebaseNotificationTestInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid Firebase Notification Lab payload',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    res.status(201).json({ data: deployStore.testFirebaseNotification(parsed.data) });
+  });
+
+  // --- Interactive Layer (Scale Lab, Request Timing Waterfall, Run Replay, Fault Catalog, Redfish Rack) ---
+
+  app.post('/api/v1/interactive/scale-lab', (req, res, next) => {
+    const parsed = ScaleLabInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid Scale Lab parameters',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    res.json({ data: evaluateScaleLab(parsed.data, store.fx) });
+  });
+
+  app.get('/api/v1/interactive/waterfall/:runId', (req, res) => {
+    res.json({ data: buildRequestWaterfall(req.params.runId) });
+  });
+
+  app.get('/api/v1/interactive/replay/:runId', (req, res) => {
+    res.json({ data: buildRunReplay(req.params.runId) });
+  });
+
+  app.get('/api/v1/interactive/faults', (_req, res) => {
+    res.json({ data: FAULT_CATALOG });
+  });
+
+  app.post('/api/v1/interactive/faults/inject', (req, res, next) => {
+    const parsed = FaultInjectionInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid fault injection request',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    const result = injectFault(parsed.data);
+    if (!result) {
+      return next({
+        status: 404,
+        title: 'Fault not found in catalog',
+        detail: `No fault exists with id '${parsed.data.fault_id}'.`,
+      });
+    }
+    res.json({ data: result });
+  });
+
+  app.get('/api/v1/interactive/redfish-rack', (_req, res) => {
+    res.json({ data: getRedfishBmcRackPreview() });
+  });
+
+  // --- Specialist Security Analyzers & Bilingual Assurance Report ---
+
+  app.get('/api/v1/security/overview', (_req, res) => {
+    res.json({ data: getSecurityGovernanceOverview() });
+  });
+
+  app.post('/api/v1/security/fortigate/analyze', (req, res, next) => {
+    const parsed = FortiGateAnalyzeInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid FortiGate config payload',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    res.json({ data: analyzeFortiGateConfig(parsed.data) });
+  });
+
+  app.post('/api/v1/security/mcp/audit', (req, res, next) => {
+    const parsed = McpAuditInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid MCP audit payload',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    res.json({ data: auditMcpAndAiProvenance(parsed.data) });
+  });
+
+  app.get('/api/v1/runs/:id/report', (req, res, next) => {
+    const run = store.getRun(req.params.id);
+    if (!run) {
+      return next({
+        status: 404,
+        title: 'Run not found',
+        detail: `No assurance run exists with id '${req.params.id}'.`,
+      });
+    }
+    const findings = store.listFindings(run.id);
+    const project = store.getProject(run.project_id) ?? store.listProjects()[0];
+    const analysis = buildRepoAnalysis(project);
     res.json({
       data: {
-        profile,
-        fx: {
-          rate_type: fx_rate_type,
-          usd_to_lyd: fxRate,
-          effective_date: store.fx.effective_date,
+        schema_version: '1.1.0',
+        run_id: run.id,
+        project_name: run.project_name,
+        design_verdict: analysis.design_verdict,
+        epistemology_notice_en: analysis.epistemology_notice_en,
+        epistemology_notice_ar: analysis.epistemology_notice_ar,
+        measured_summary: {
+          qa_suites: analysis.qa_suites.filter((s) => s.evidence_kind === 'MEASURED'),
+          db_queries: analysis.db_query_checks.filter((q) => q.evidence_kind === 'MEASURED'),
         },
-        scenarios: {
-          low: { usd: Number((typicalUsd * 0.8).toFixed(2)), lyd: Number((typicalUsd * 0.8 * fxRate).toFixed(2)) },
-          typical: { usd: typicalUsd, lyd: Number((typicalUsd * fxRate).toFixed(2)) },
-          high: { usd: Number((typicalUsd * 1.45).toFixed(2)), lyd: Number((typicalUsd * 1.45 * fxRate).toFixed(2)) },
+        static_analysis_summary: {
+          findings: findings.filter((f) => f.evidence_kind === 'STATIC_ANALYSIS'),
         },
-        object_storage_comparison: storageOptions,
+        predicted_summary: {
+          minimal_cost: analysis.minimal_cost_metrics,
+        },
+        nissa_cbl_controls: getSecurityGovernanceOverview().nissa_cbl_summary,
+        untested_areas: [
+          'Production multi-region failover (requires approved L5 sandbox)',
+          'Live customer traffic spike > 2,500 RPS',
+        ],
       },
     });
+  });
+
+  // --- Module 19.16: Repurposed Device Server ---
+
+  app.get('/api/v1/repurposed-devices', (_req, res) => {
+    res.json({ data: deviceStore.listDevices() });
+  });
+
+  app.get('/api/v1/repurposed-devices/:id', (req, res, next) => {
+    const device = deviceStore.getDevice(req.params.id);
+    if (!device) {
+      return next({
+        status: 404,
+        title: 'Repurposed device not found',
+        detail: `No repurposed device exists with id '${req.params.id}'.`,
+      });
+    }
+    res.json({ data: device });
+  });
+
+  app.post('/api/v1/repurposed-devices/pairing', (_req, res) => {
+    const session = deviceStore.createPairingSession();
+    res.status(201).json({ data: session });
+  });
+
+  app.post('/api/v1/repurposed-devices/pair', (req, res, next) => {
+    const parsed = PairDeviceInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid device pairing payload',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    const { device, error } = deviceStore.pairDevice(parsed.data);
+    if (error) return next(error);
+    res.status(201).json({ data: device });
+  });
+
+  app.post('/api/v1/repurposed-devices/:id/approve', (req, res, next) => {
+    const parsed = ApproveDeviceDeployInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return next({
+        status: 400,
+        title: 'Invalid device approval payload',
+        detail: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+      });
+    }
+    const { device, error } = deviceStore.approveDeployment(req.params.id, parsed.data);
+    if (error) return next(error);
+    res.json({ data: device });
+  });
+
+  app.post('/api/v1/repurposed-devices/:id/test-restore', (req, res, next) => {
+    const { device, result, error } = deviceStore.runRestoreTest(req.params.id);
+    if (error) return next(error);
+    res.json({ data: { device, restore_test: result } });
   });
 
   // --- RFC 9457 Problem Details Error Handler ---

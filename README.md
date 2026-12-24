@@ -1,9 +1,22 @@
 # FaultLab — Reliability Engineering for AI-Built Software
 
-**FaultLab** is a Software, Infrastructure, and AI-System Assurance Platform that tests application behavior, resource efficiency, deployment configuration, supply-chain trust, identity and network security, migration readiness, backup recoverability, and runtime resilience across local, virtualized, bare-metal, and multi-cloud environments.
+> **Build it. Test it. Prove it. Deploy it.**
 
-> **Core Proposition:**  
-> `Understand the application` → `Assess quality, security & supply-chain risks` → `Recommend architecture & cost (USD/LYD)` → `Validate & experiment in isolated environments (L1–L5)` → `Deploy only after human approval` → `Observe telemetry & produce bilingual (EN/AR) evidence-backed reports`.
+**FaultLab** is an open-source Software, Infrastructure, and AI-System Assurance Platform that helps developers — especially people building with AI coding tools — prove that their software is reliable, secure, deployable, and running on the right infrastructure at the **lowest possible cost**.
+
+> **Core Goal (Without Any Code Rewrite) & Minimal-Cost Principle:**  
+> **1. Test (Benchmark):** Understand how it works, generate virtual system design diagrams (`+ PIC`) & repo docs, audit security, AI code provenance, backend/API, DB queries/migrations, performance, per-test CPU/RAM & cost-per-request, and UI/UX (so it doesn't look AI-generated) →  
+> **2. Estimate:** Pick Free Hosting (**Firebase / Vercel / Cloudflare**), right-size VPS/server capacity (**Budget / Recommended / Growth-ready**), split **Run vs. Production** cost (**USD/LYD**), and estimate **team size** →  
+> **3. Deploy, Interact & Observe:** Package (`Dockerfile`/Compose), deploy via **Dokploy**, Custom VPS, **Repurposed Device Server** (old Linux/Windows/Android with 0 open ports), K8s, or AWS simulation only after **one explicit human approval** (stopping before any paid step); explore via **Scale Lab**, **Request Timing Waterfall**, **Run Replay**, and **Visual Fault Injection**; and export bilingual (**EN/AR**, **NISSA/CBL**-mapped) evidence reports.  
+> *Measured results, static-analysis findings, and predictions are always labeled separately. A clean report is evidence, never a guarantee.*
+
+---
+
+## Launch Plan & Team
+
+- **10-Week Open-Source Sprint:** **Monday, 28 December 2026 → 1 March 2027** (1 module/week, mutual-review gates, weekly CV evidence).
+- **First Real Pilot:** Isolated pilot benchmark project (zero modification to external repositories).
+- **Leads:** **Mohammed** (DevOps, Infrastructure, Cloud, Security) & **Hamsha** (QA, Testing, Benchmarking).
 
 ---
 

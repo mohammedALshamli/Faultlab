@@ -357,6 +357,11 @@ All endpoints require `Authorization: Bearer <keycloak_jwt>` (except health prob
 | | `POST /api/v1/runs/:id/mcp-audit` | Trigger AI Agent & MCP tool/prompt-injection suite | Bounded scenario suite |
 | | `POST /api/v1/migrations/assess` | Start VMware → Proxmox VE / ZStack inventory & compatibility plan | Requires checkpoint approvals |
 | | `POST /api/v1/targets/:id/dr-drill` | Schedule bounded backup restore / RTO-RPO measurement | Mandatory approval + clean-room target |
+| **Repurposed Device Server (19.16)** | `POST /api/v1/repurposed-devices/pairing` | Generate time-limited QR code & pairing code + 1-click installers | 15-min TTL, zero user commands |
+| | `POST /api/v1/repurposed-devices/pair` | Pair old Linux/Windows/Android device with hardware & SMART assessment | Recommends role + honest platform limits |
+| | `GET /api/v1/repurposed-devices` | List repurposed device servers, free space, alerts & backup status | Marks single-device backups incomplete |
+| | `POST /api/v1/repurposed-devices/:id/approve` | Single explicit user approval to configure service user, limits, encryption & Tailscale/CF Tunnel | Blocks failing disks (422), enforces 0 open ports, stops before paid steps |
+| | `POST /api/v1/repurposed-devices/:id/test-restore` | Run verified clean-room restore test (SHA-256 + measured RTO) | Proves recoverability from dashboard |
 | **Evidence & Reports** | `GET /api/v1/runs/:id/timeline` | Synchronized Incident Evidence & Failure Timeline | Correlates metrics, logs, traces, stages |
 | | `GET /api/v1/runs/:id/report?lang=en\|ar\|bilingual` | Structured release report JSON | Preserves EN tech tokens in AR mode |
 | | `POST /api/v1/runs/:id/report/export` | Generate & return signed URL for `PDF` (EN/AR) or Incident ZIP | SHA-256 checksummed |
