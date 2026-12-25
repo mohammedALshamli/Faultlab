@@ -207,7 +207,7 @@ jobs:
           FAULTLAB_FLOCI_AZ_URL: http://127.0.0.1:4577
           FAULTLAB_FLOCI_GCP_URL: http://127.0.0.1:4588
         run: |
-          pytest tests/live_emulators -v
+          pytest tests/live_emulators -vv -s
 
       - name: Tear down local emulators
         if: always()

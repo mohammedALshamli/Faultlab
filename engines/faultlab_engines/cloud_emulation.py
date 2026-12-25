@@ -461,28 +461,57 @@ def _run_aws_sample_app(
             )
         )
 
+        # Wait briefly for DynamoDB table to transition CREATING -> ACTIVE (faithful AWS behavior)
+        if 200 <= st_ct < 300:
+            desc_payload = json.dumps({"TableName": table_name}).encode("utf-8")
+            for _ in range(25):
+                st_dt, body_dt, _, _ = _http_call(
+                    "POST",
+                    ddb_url,
+                    body=desc_payload,
+                    headers=_sigv4_headers(
+                        "POST",
+                        ddb_url,
+                        "dynamodb",
+                        desc_payload,
+                        {
+                            "Content-Type": "application/x-amz-json-1.0",
+                            "X-Amz-Target": "DynamoDB_20120810.DescribeTable",
+                        },
+                    ),
+                    timeout=timeout,
+                )
+                if st_dt != 200 or b'"ACTIVE"' in body_dt:
+                    break
+                time.sleep(0.15)
+
         put_item_payload = json.dumps(
             {
                 "TableName": table_name,
                 "Item": {"order_id": {"S": "ord-101"}, "status": {"S": "verified_local"}},
             }
         ).encode("utf-8")
-        st_pi, _, ms_pi, err_pi = _http_call(
-            "POST",
-            ddb_url,
-            body=put_item_payload,
-            headers=_sigv4_headers(
+        st_pi, ms_pi, err_pi = 0, 0, None
+        for _ in range(8):
+            st_pi, _, ms_pi, err_pi = _http_call(
                 "POST",
                 ddb_url,
-                "dynamodb",
-                put_item_payload,
-                {
-                    "Content-Type": "application/x-amz-json-1.0",
-                    "X-Amz-Target": "DynamoDB_20120810.PutItem",
-                },
-            ),
-            timeout=timeout,
-        )
+                body=put_item_payload,
+                headers=_sigv4_headers(
+                    "POST",
+                    ddb_url,
+                    "dynamodb",
+                    put_item_payload,
+                    {
+                        "Content-Type": "application/x-amz-json-1.0",
+                        "X-Amz-Target": "DynamoDB_20120810.PutItem",
+                    },
+                ),
+                timeout=timeout,
+            )
+            if 200 <= st_pi < 300:
+                break
+            time.sleep(0.2)
         checks.append(
             EmulationCheckResult(
                 check_id="aws-dynamodb-put-item",
@@ -566,6 +595,27 @@ def _run_aws_sample_app(
             timeout=timeout,
         )
         role_arn = "arn:aws:iam::000000000000:role/faultlab-local-lambda-role"
+        if st_iam == 409:
+            get_role_form = urllib.parse.urlencode(
+                {
+                    "Action": "GetRole",
+                    "Version": "2010-05-08",
+                    "RoleName": "faultlab-local-lambda-role",
+                }
+            ).encode("utf-8")
+            st_iam, body_iam, _, _ = _http_call(
+                "POST",
+                f"{base}/",
+                body=get_role_form,
+                headers=_sigv4_headers(
+                    "POST",
+                    f"{base}/",
+                    "iam",
+                    get_role_form,
+                    {"Content-Type": "application/x-www-form-urlencoded"},
+                ),
+                timeout=timeout,
+            )
         if st_iam == 200 and b"<Arn>" in body_iam:
             text_iam = body_iam.decode("utf-8", "replace")
             if "<Arn>" in text_iam and "</Arn>" in text_iam:

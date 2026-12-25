@@ -45,6 +45,7 @@ def test_live_official_aws_emulator_s3_dynamodb_lambda_and_report() -> None:
     # Verify S3 + DynamoDB + Lambda deployment checks ran against live official aws/aws-emulator
     by_op = {(c.service, c.operation): c for c in run.checks}
     details = {f"{c.service}.{c.operation}": f"{c.status} ({c.detail})" for c in run.checks}
+    print("\nOFFICIAL AWS EMULATOR CHECKS:", details)
     assert by_op[("s3", "CreateBucket")].status == "passed", details
     assert by_op[("s3", "PutObject")].status == "passed", details
     assert by_op[("s3", "GetObject")].status == "passed", details
