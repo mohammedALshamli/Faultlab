@@ -461,7 +461,7 @@ def _run_aws_sample_app(
             )
         )
 
-        # Wait briefly for DynamoDB table to transition CREATING -> ACTIVE (faithful AWS behavior)
+        # Wait for DynamoDB table to transition CREATING -> ACTIVE (2s STATUS_TRANSITION in AWS)
         if 200 <= st_ct < 300:
             desc_payload = json.dumps({"TableName": table_name}).encode("utf-8")
             for _ in range(25):
@@ -481,9 +481,15 @@ def _run_aws_sample_app(
                     ),
                     timeout=timeout,
                 )
-                if st_dt != 200 or b'"ACTIVE"' in body_dt:
+                if st_dt != 200:
                     break
-                time.sleep(0.15)
+                try:
+                    t_status = json.loads(body_dt).get("Table", {}).get("TableStatus")
+                except Exception:
+                    break
+                if t_status == "ACTIVE":
+                    break
+                time.sleep(0.2)
 
         put_item_payload = json.dumps(
             {
@@ -492,7 +498,7 @@ def _run_aws_sample_app(
             }
         ).encode("utf-8")
         st_pi, ms_pi, err_pi = 0, 0, None
-        for _ in range(8):
+        for _ in range(15):
             st_pi, _, ms_pi, err_pi = _http_call(
                 "POST",
                 ddb_url,
@@ -511,7 +517,7 @@ def _run_aws_sample_app(
             )
             if 200 <= st_pi < 300:
                 break
-            time.sleep(0.2)
+            time.sleep(0.25)
         checks.append(
             EmulationCheckResult(
                 check_id="aws-dynamodb-put-item",
