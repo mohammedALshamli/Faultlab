@@ -107,6 +107,8 @@ def _clone_aws_emulator_core(repo_url: str, tag: str, clone_dir: pathlib.Path) -
         [
             "git",
             "-c",
+            "core.autocrlf=false",
+            "-c",
             "http.version=HTTP/1.1",
             "-c",
             "core.longpaths=true",
