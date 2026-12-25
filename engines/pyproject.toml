@@ -32,6 +32,9 @@ dev = [
 where = ["."]
 include = ["faultlab_engines*"]
 
+[tool.setuptools.package-data]
+faultlab_engines = ["data/*.json"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

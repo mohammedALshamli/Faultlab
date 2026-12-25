@@ -81,9 +81,7 @@ def web_base_url() -> Generator[str, None, None]:
         server.server_close()
 
 
-def test_shell_connects_api_sse_and_switches_rtl_ltr(
-    page: Page, web_base_url: str
-) -> None:
+def test_shell_connects_api_sse_and_switches_rtl_ltr(page: Page, web_base_url: str) -> None:
     page_errors: list[str] = []
     page.on("pageerror", lambda err: page_errors.append(str(err)))
 
@@ -110,9 +108,7 @@ def test_shell_connects_api_sse_and_switches_rtl_ltr(
     expect(page.get_by_test_id("active-screen-title")).to_have_text("إعادة تشغيل المسار")
 
     page.get_by_test_id("nav-screen-assurance_report").click()
-    expect(page.get_by_test_id("active-screen-title")).to_have_text(
-        "تقرير الضمان (عربي/إنجليزي)"
-    )
+    expect(page.get_by_test_id("active-screen-title")).to_have_text("تقرير الضمان (عربي/إنجليزي)")
 
     page.get_by_test_id("locale-toggle").click()
     expect(shell).to_have_attribute("dir", "ltr")
@@ -207,10 +203,14 @@ def test_day2_all_remaining_screens_live_end_to_end(page: Page, web_base_url: st
         "RESTORE VERIFIED=true", timeout=10000
     )
 
-    # Screen 6: Specialist Security (NISSA/CBL) + VMware Migration + Repurposed Device QR
+    # Screen 6: Specialist Security (NISSA/CBL) + Cloud Emulators + VMware + Repurposed QR
     page.get_by_test_id("nav-screen-security_migration").click()
     page.get_by_test_id("run-specialist-btn").click()
     expect(page.get_by_test_id("specialist-result")).to_contain_text("NISSA", timeout=10000)
+    page.get_by_test_id("tab-cloud-emulators").click()
+    page.get_by_test_id("run-emulator-btn").click()
+    expect(page.get_by_test_id("emulator-run-result")).to_contain_text("SIMULATED", timeout=10000)
+    expect(page.get_by_test_id("emulator-run-result")).to_contain_text("88.6%", timeout=10000)
     page.get_by_test_id("tab-vmware-migration").click()
     page.get_by_test_id("run-migration-btn").click()
     expect(page.get_by_test_id("migration-result")).to_contain_text("Proxmox", timeout=10000)

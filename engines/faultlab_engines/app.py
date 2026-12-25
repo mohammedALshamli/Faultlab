@@ -5,6 +5,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 
 from faultlab_engines.analysis import analyze_intake, retest_finding, run_analysis_scaffold
+from faultlab_engines.cloud_emulation import (
+    CloudEmulationRequest,
+    get_aws_service_fidelity,
+    get_vendor_inventory,
+    run_cloud_emulation,
+)
 from faultlab_engines.deploy_intel import (
     BackupAdvisorRequest,
     BackupAdvisorResult,
@@ -49,6 +55,7 @@ from faultlab_engines.migration import (
 from faultlab_engines.models import (
     AssuranceReport,
     AssuranceReportRequest,
+    CloudEmulationRun,
     DockerValidationRequest,
     DockerValidationResult,
     EngineJobRequest,
@@ -64,6 +71,7 @@ from faultlab_engines.models import (
     RetestFindingResponse,
     SecurityScanRequest,
     SecurityScanResult,
+    ServiceFidelityScore,
 )
 from faultlab_engines.qa import run_qa_scaffold, run_qa_suite
 from faultlab_engines.reports import (
@@ -283,3 +291,23 @@ def execute_device_assessment(spec: DeviceHardwareSpecs) -> DeviceAssessmentResu
 @app.post("/v1/devices/pair/qr", response_model=QrPairRenderResult)
 def execute_pair_qr(req: QrPairRenderRequest) -> QrPairRenderResult:
     return render_pairing_qr(req)
+
+
+# --- Modules 13b & 13d: AWS Local Emulation (aws/aws-emulator) & Floci Multi-Cloud ---
+@app.get("/v1/emulators/vendors")
+def list_vendored_emulators() -> dict[str, object]:
+    return get_vendor_inventory()
+
+
+@app.get("/v1/emulators/aws/fidelity", response_model=list[ServiceFidelityScore])
+def query_aws_fidelity(services: str = "s3,lambda,dynamodb") -> list[ServiceFidelityScore]:
+    parsed = [s.strip() for s in services.split(",") if s.strip()]
+    return get_aws_service_fidelity(parsed or ["s3", "lambda", "dynamodb"])
+
+
+@app.post("/v1/emulators/run", response_model=CloudEmulationRun)
+def execute_cloud_emulation(req: CloudEmulationRequest) -> CloudEmulationRun:
+    try:
+        return run_cloud_emulation(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -1,0 +1,13 @@
+{
+  "app_name": "faultlab-gcp-sample-app",
+  "cloud": "gcp",
+  "emulator": "floci-gcp",
+  "default_endpoint": "http://127.0.0.1:4588",
+  "project_id": "floci-local",
+  "services": ["storage", "pubsub", "firestore", "secretmanager"],
+  "resources": {
+    "gcs_bucket": "faultlab-gcp-bucket",
+    "gcs_object": "probe.json",
+    "pubsub_topic": "faultlab-events"
+  }
+}

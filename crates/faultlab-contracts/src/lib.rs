@@ -17,6 +17,7 @@ pub enum EvidenceKind {
     Measured,
     StaticAnalysis,
     Predicted,
+    Simulated,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -303,6 +304,57 @@ pub struct IntakeAnalysisResult {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ServiceFidelityScore {
+    pub service: String,
+    pub emulator: String,
+    pub fidelity_pct: f64,
+    pub passed_units: u64,
+    pub failed_units: u64,
+    pub skipped_units: u64,
+    pub total_units: u64,
+    #[serde(default)]
+    pub unsupported_apis: Vec<String>,
+    pub coverage_note: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EmulationCheckResult {
+    pub check_id: String,
+    pub cloud: String,
+    pub service: String,
+    pub operation: String,
+    pub status: String,
+    pub latency_ms: u64,
+    pub detail: String,
+    pub evidence_kind: EvidenceKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CloudEmulationRun {
+    pub id: String,
+    pub cloud: String,
+    pub emulator_name: String,
+    pub emulator_version: String,
+    pub endpoint_url: String,
+    pub telemetry_disabled: bool,
+    pub security_evidence_allowed: bool,
+    pub evidence_kind: EvidenceKind,
+    pub live_emulator_reached: bool,
+    #[serde(default)]
+    pub checks: Vec<EmulationCheckResult>,
+    #[serde(default)]
+    pub fidelity_scores: Vec<ServiceFidelityScore>,
+    #[serde(default)]
+    pub unsupported_apis: Vec<String>,
+    pub estimated_cost_usd: f64,
+    #[serde(default)]
+    pub findings: Vec<Finding>,
+    pub disclaimer_en: String,
+    pub disclaimer_ar: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct IntakeRunRecord {
     pub id: String,
     pub repo_url: String,
@@ -319,6 +371,8 @@ pub struct IntakeRunRecord {
     pub qa_result: Option<QaExecutionResult>,
     #[serde(default)]
     pub docker_metrics: Option<DockerBuildMetrics>,
+    #[serde(default)]
+    pub emulation_runs: Vec<CloudEmulationRun>,
     #[serde(default)]
     pub timeline: Vec<TimelineEvent>,
     pub created_at: String,
@@ -359,6 +413,10 @@ pub struct AssuranceReport {
     pub verdict_summary_ar: String,
     pub measured_findings: Vec<Finding>,
     pub predicted_findings: Vec<Finding>,
+    #[serde(default)]
+    pub simulated_findings: Vec<Finding>,
+    #[serde(default)]
+    pub emulation_runs: Vec<CloudEmulationRun>,
     pub stack: StackProfile,
     #[serde(default)]
     pub sbom: Option<SbomSummary>,

@@ -5,7 +5,7 @@
 
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';
 
-export type EvidenceKind = 'MEASURED' | 'STATIC_ANALYSIS' | 'PREDICTED';
+export type EvidenceKind = 'MEASURED' | 'STATIC_ANALYSIS' | 'PREDICTED' | 'SIMULATED';
 
 export type RetestState = 'NOT_RETESTED' | 'PASSED_RETEST' | 'STILL_FAILING';
 
@@ -205,6 +205,49 @@ export interface IntakeAnalysisResult {
   timeline: TimelineEvent[];
 }
 
+export interface ServiceFidelityScore {
+  service: string;
+  emulator: string;
+  fidelity_pct: number;
+  passed_units: number;
+  failed_units: number;
+  skipped_units: number;
+  total_units: number;
+  unsupported_apis: string[];
+  coverage_note: string;
+}
+
+export interface EmulationCheckResult {
+  check_id: string;
+  cloud: string;
+  service: string;
+  operation: string;
+  status: string;
+  latency_ms: number;
+  detail: string;
+  evidence_kind: EvidenceKind;
+}
+
+export interface CloudEmulationRun {
+  id: string;
+  cloud: string;
+  emulator_name: string;
+  emulator_version: string;
+  endpoint_url: string;
+  telemetry_disabled: boolean;
+  security_evidence_allowed: boolean;
+  evidence_kind: EvidenceKind;
+  live_emulator_reached: boolean;
+  checks: EmulationCheckResult[];
+  fidelity_scores: ServiceFidelityScore[];
+  unsupported_apis: string[];
+  estimated_cost_usd: number;
+  findings: Finding[];
+  disclaimer_en: string;
+  disclaimer_ar: string;
+  created_at: string;
+}
+
 export interface IntakeRunRecord {
   id: string;
   repo_url: string;
@@ -217,6 +260,7 @@ export interface IntakeRunRecord {
   sbom?: SbomSummary | null;
   qa_result?: QaExecutionResult | null;
   docker_metrics?: DockerBuildMetrics | null;
+  emulation_runs?: CloudEmulationRun[];
   timeline: TimelineEvent[];
   created_at: string;
 }
@@ -248,6 +292,8 @@ export interface AssuranceReport {
   verdict_summary_ar: string;
   measured_findings: Finding[];
   predicted_findings: Finding[];
+  simulated_findings?: Finding[];
+  emulation_runs?: CloudEmulationRun[];
   stack: StackProfile;
   sbom?: SbomSummary | null;
   qa_result?: QaExecutionResult | null;

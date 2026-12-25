@@ -158,3 +158,53 @@ jobs:
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
           docker images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|faultlab-" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  cloud-emulators-live:
+    name: Live Multi-Cloud Emulators (aws/aws-emulator --telemetry off + Floci AWS/Azure/GCP)
+    runs-on: ubuntu-latest
+    needs: [python-engines]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install WeasyPrint deps & FaultLab Python engines
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b \
+            libgdk-pixbuf-2.0-0 libffi8 shared-mime-info fonts-noto-core
+          pip install -e "engines[dev]"
+
+      - name: Build official aws/aws-emulator (--telemetry off) & start Floci family
+        run: |
+          docker compose -f deploy/emulators/docker-compose.emulators.yml build aws-emulator
+          docker compose -f deploy/emulators/docker-compose.emulators.yml up -d aws-emulator floci floci-az floci-gcp
+          for i in $(seq 1 40); do
+            READY=1
+            curl -ksS https://127.0.0.1:9297/ >/dev/null 2>&1 || READY=0
+            curl -sS http://127.0.0.1:4566/ >/dev/null 2>&1 || READY=0
+            curl -sS http://127.0.0.1:4577/ >/dev/null 2>&1 || READY=0
+            curl -sS http://127.0.0.1:4588/ >/dev/null 2>&1 || READY=0
+            if [ "$READY" -eq 1 ]; then
+              echo "All 4 live emulators responding!"
+              break
+            fi
+            sleep 2
+          done
+          docker compose -f deploy/emulators/docker-compose.emulators.yml ps
+
+      - name: Run live AWS (S3+Lambda+DynamoDB), Azure & GCP emulator integration tests
+        env:
+          FAULTLAB_AWS_EMULATOR_URL: https://127.0.0.1:9297
+          FAULTLAB_FLOCI_AWS_URL: http://127.0.0.1:4566
+          FAULTLAB_FLOCI_AZ_URL: http://127.0.0.1:4577
+          FAULTLAB_FLOCI_GCP_URL: http://127.0.0.1:4588
+        run: |
+          pytest tests/live_emulators -v
+
+      - name: Tear down local emulators
+        if: always()
+        run: |
+          docker compose -f deploy/emulators/docker-compose.emulators.yml down -v || true

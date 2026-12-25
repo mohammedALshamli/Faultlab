@@ -14,9 +14,9 @@ use axum::{
 use chrono::{SecondsFormat, Utc};
 use db::{ApprovalRecord, Database, PairedDeviceRecord};
 use faultlab_contracts::{
-    EvidenceKind, HealthResponse, IntakeAnalysisResult, IntakeRequest, IntakeRunRecord,
-    ProblemDetails, ReadinessResponse, RetestFindingRequest, RetestFindingResponse, ScreenSummary,
-    StreamTick, TimelineEvent,
+    CloudEmulationRun, EvidenceKind, HealthResponse, IntakeAnalysisResult, IntakeRequest,
+    IntakeRunRecord, ProblemDetails, ReadinessResponse, RetestFindingRequest,
+    RetestFindingResponse, ScreenSummary, StreamTick, TimelineEvent,
 };
 use futures_core::Stream;
 use serde::Deserialize;
@@ -170,6 +170,16 @@ pub fn create_app_with_config(engines_service_url: String, db_path: String) -> R
         .route(
             "/api/v1/devices/pair/complete",
             post(complete_device_pairing),
+        )
+        // Modules 13b & 13d: AWS Local Emulation & Floci Multi-Cloud Emulators
+        .route("/api/v1/emulators/vendors", get(proxy_emulator_vendors))
+        .route(
+            "/api/v1/emulators/aws/fidelity",
+            get(proxy_aws_emulator_fidelity),
+        )
+        .route(
+            "/api/v1/emulators/run",
+            post(run_and_attach_cloud_emulation),
         )
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -426,6 +436,7 @@ async fn create_intake_run(
         sbom: analysis.sbom,
         qa_result: analysis.qa_result,
         docker_metrics: analysis.docker_metrics,
+        emulation_runs: Vec::new(),
         timeline,
         created_at: now_iso(),
     };
@@ -1172,6 +1183,111 @@ async fn list_paired_devices(State(state): State<AppState>) -> Response {
         Ok(list) => Json(list).into_response(),
         Err(err) => problem_response(StatusCode::INTERNAL_SERVER_ERROR, "DB error", err),
     }
+}
+
+async fn proxy_emulator_vendors(State(state): State<AppState>) -> Response {
+    let ep = format!(
+        "{}/v1/emulators/vendors",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_get(&state, &ep).await
+}
+
+#[derive(Deserialize)]
+struct FidelityQuery {
+    #[serde(default = "default_aws_services")]
+    services: String,
+}
+
+fn default_aws_services() -> String {
+    "s3,lambda,dynamodb".to_string()
+}
+
+async fn proxy_aws_emulator_fidelity(
+    State(state): State<AppState>,
+    Query(q): Query<FidelityQuery>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/emulators/aws/fidelity?services={}",
+        state.engines_service_url.trim_end_matches('/'),
+        q.services
+    );
+    proxy_json_get(&state, &ep).await
+}
+
+async fn run_and_attach_cloud_emulation(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let attach_run_id = payload
+        .get("attach_to_run_id")
+        .and_then(|v| v.as_str())
+        .map(String::from);
+
+    let ep = format!(
+        "{}/v1/emulators/run",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    let upstream = match state.http_client.post(&ep).json(&payload).send().await {
+        Ok(resp) if resp.status().is_success() => resp,
+        Ok(resp) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Cloud emulation engine error",
+                format!("Engine responded with HTTP {}", resp.status()),
+            );
+        }
+        Err(err) => {
+            return problem_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Cloud emulation engine unavailable",
+                err.to_string(),
+            );
+        }
+    };
+
+    let emu_run: CloudEmulationRun = match upstream.json().await {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Invalid emulation payload",
+                err.to_string(),
+            );
+        }
+    };
+
+    if let Some(run_id) = attach_run_id {
+        if let Ok(Some(mut stored)) = state.db.get_intake_run(&run_id) {
+            stored.emulation_runs.push(emu_run.clone());
+            let next_seq = stored.timeline.last().map(|e| e.seq + 1).unwrap_or(1);
+            stored.timeline.push(TimelineEvent {
+                seq: next_seq,
+                timestamp: now_iso(),
+                stage: format!("emulation_{}", emu_run.cloud),
+                node_id: "cloud_emulator".into(),
+                from_actor: "Rust Control Plane".into(),
+                to_actor: emu_run.emulator_name.clone(),
+                action: format!("SIMULATED {} ({})", emu_run.cloud, emu_run.emulator_version),
+                status: if emu_run.live_emulator_reached {
+                    "ok".into()
+                } else {
+                    "offline".into()
+                },
+                evidence_kind: EvidenceKind::Simulated,
+                detail: format!(
+                    "Attached {} checks & {} fidelity scores (SIMULATED, not security evidence).",
+                    emu_run.checks.len(),
+                    emu_run.fidelity_scores.len()
+                ),
+                latency_ms: emu_run.checks.iter().map(|c| c.latency_ms).sum(),
+                payload_json: String::new(),
+            });
+            let _ = state.db.save_intake_run(&stored);
+        }
+    }
+
+    (StatusCode::OK, Json(emu_run)).into_response()
 }
 
 async fn stream_telemetry(

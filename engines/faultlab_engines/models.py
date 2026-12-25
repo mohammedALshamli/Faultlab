@@ -15,6 +15,7 @@ class EvidenceKind(StrEnum):
     MEASURED = "MEASURED"
     STATIC_ANALYSIS = "STATIC_ANALYSIS"
     PREDICTED = "PREDICTED"
+    SIMULATED = "SIMULATED"
 
 
 class RetestState(StrEnum):
@@ -202,6 +203,55 @@ class IntakeAnalysisResult(BaseModel):
     timeline: list[TimelineEvent] = Field(default_factory=list)
 
 
+class ServiceFidelityScore(BaseModel):
+    service: str
+    emulator: str
+    fidelity_pct: float = Field(ge=0.0, le=100.0)
+    passed_units: int = Field(ge=0)
+    failed_units: int = Field(ge=0)
+    skipped_units: int = Field(ge=0)
+    total_units: int = Field(ge=0)
+    unsupported_apis: list[str] = Field(default_factory=list)
+    coverage_note: str
+
+
+class EmulationCheckResult(BaseModel):
+    check_id: str
+    cloud: str
+    service: str
+    operation: str
+    status: str
+    latency_ms: int = Field(ge=0)
+    detail: str
+    evidence_kind: EvidenceKind = EvidenceKind.SIMULATED
+
+
+class CloudEmulationRun(BaseModel):
+    id: str
+    cloud: str
+    emulator_name: str
+    emulator_version: str
+    endpoint_url: str
+    telemetry_disabled: bool = True
+    security_evidence_allowed: bool = False
+    evidence_kind: EvidenceKind = EvidenceKind.SIMULATED
+    live_emulator_reached: bool = False
+    checks: list[EmulationCheckResult] = Field(default_factory=list)
+    fidelity_scores: list[ServiceFidelityScore] = Field(default_factory=list)
+    unsupported_apis: list[str] = Field(default_factory=list)
+    estimated_cost_usd: float = Field(default=0.0, ge=0.0)
+    findings: list[Finding] = Field(default_factory=list)
+    disclaimer_en: str = (
+        "SIMULATED ONLY: Local emulator results are never production measurements "
+        "and MUST NOT be used as security-test evidence (per AWS Emulator guidance)."
+    )
+    disclaimer_ar: str = (
+        "نتائج محاكاة فقط (SIMULATED): ليست قياسات إنتاجية حقيقية ولا يجوز اعتمادها "
+        "كدليل لاختبارات الأمان (وفق إرشادات AWS Emulator الرسمية)."
+    )
+    created_at: str
+
+
 class IntakeRunRecord(BaseModel):
     id: str
     repo_url: str
@@ -214,6 +264,7 @@ class IntakeRunRecord(BaseModel):
     sbom: SbomSummary | None = None
     qa_result: QaExecutionResult | None = None
     docker_metrics: DockerBuildMetrics | None = None
+    emulation_runs: list[CloudEmulationRun] = Field(default_factory=list)
     timeline: list[TimelineEvent] = Field(default_factory=list)
     created_at: str
 
@@ -269,6 +320,8 @@ class AssuranceReport(BaseModel):
     verdict_summary_ar: str
     measured_findings: list[Finding]
     predicted_findings: list[Finding]
+    simulated_findings: list[Finding] = Field(default_factory=list)
+    emulation_runs: list[CloudEmulationRun] = Field(default_factory=list)
     stack: StackProfile
     sbom: SbomSummary | None = None
     qa_result: QaExecutionResult | None = None

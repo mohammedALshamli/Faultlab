@@ -40,9 +40,21 @@ See [LICENSE](LICENSE) (Apache-2.0) and [CONTRIBUTING.md](CONTRIBUTING.md).
 | 11 | **VPS Sizing & Minimal-Cost Engine** | **Built & Verified** | Budget / Recommended / Growth tiers from measured data, USD & LYD cost per request & per 1M requests, waste detection, and CI Cost Gate (`ALLOW`/`WARN`/`BLOCK`, CLI-callable). |
 | 12 | **Deployment Intelligence** | **Built & Verified** | Free Hosting Advisor (Cloudflare/Vercel/Firebase/Self-Hosted), Dokploy Compose/env generator with SQLite-enforced **explicit single-approval gate** (HTTP 403 without approval; zero paid API calls), Backup Advisor (R2/B2/S3) with **live tested SQLite restore SHA-256 drill**, and Firebase FCM v1 validator. |
 | 13 | **Specialist Security + NISSA/CBL** | **Built & Verified** | 7 real analyzers (FortiGate `.conf`, AI-Agent/MCP JSON, IAM/Keycloak, Cloud Network VPC/VPN/DNS/TLS, SQL zero-downtime migration safety, Container Image Signing Policy Gate) mapped to **Libyan NISSA** & **Central Bank of Libya (CBL)** controls. |
+| 13b | **AWS Local Emulation (`aws/aws-emulator`)** | **Built & Verified** | Official `aws/aws-emulator` (`v1.0.1391`) in `deploy/emulators/docker-compose.emulators.yml` with `--telemetry off`, deploys real S3 + Lambda + DynamoDB sample app (`fixtures/aws_sample_app/`), reports official per-service fidelity scores (`S3: 88.6%`, `Lambda: 86.1%`, `DynamoDB: 95.3%`) & unsupported APIs inside the EN/AR Assurance Report labeled **`SIMULATED`** (never production measurement & never security evidence). |
+| 13d | **Floci Multi-Cloud Emulators (AWS/Azure/GCP/OCI)** | **Built & Verified** | Zero-LocalStack open-source Floci family (`floci:4566`, `floci-az:4577`, `floci-gcp:4588`, `floci-oci:4599`) + Azurite (`:10000`) with real Azure & GCP fixtures and passing live container CI tests; all outputs labeled **`SIMULATED`**. |
 | 14 | **Migration Readiness (VMware → Proxmox / ZStack)** | **Built & Verified** | Evaluates NSX/vSAN/RDM/Snapshots/Windows VirtIO/FT blockers, sizes N+1 Proxmox VE or ZStack cluster, builds phased waves, and computes 3-year Broadcom license savings (USD & LYD). |
 | 15 | **Visual Fault Injection** | **Built & Verified** | Declarative fault catalog where one definition produces (1) runnable execution command + Toxiproxy rule, (2) `PREDICTED` topology propagation map, and (3) bilingual EN/AR explanation + Prometheus alert expression. |
 | 16 | **Repurposed Device Server (QR Pairing)** | **Built & Verified** | Pure-Python ISO/IEC 18004 scannable inline SVG QR pairing backed by SQLite, real host hardware probe, SMART/battery-as-UPS assessment, role recommendation, and Linux/Docker/80%-battery auto-config bundle. |
+
+### Vendored Local Emulator Tools (Pinned Release Tags & Commits)
+All 7 open-source emulator repositories are pinned in `.gitmodules` and documented with verbatim preserved licenses in [`vendor/VERSIONS.json`](vendor/VERSIONS.json), [`vendor/README.md`](vendor/README.md), and [`vendor/LICENSES/`](vendor/LICENSES/):
+1. `aws/aws-emulator` (`v1.0.1391`, `dabbeb276549`, `CC0-1.0` + `vendor/` `Apache-2.0` + `NOTICE`)
+2. `floci-io/floci` (`2.7.0`, `a1562d0e8111`, `MIT`)
+3. `floci-io/floci-az` (`0.20.0`, `56c5d113e590`, `MIT`)
+4. `floci-io/floci-gcp` (`0.16.0`, `ab2a2a8722fb`, `MIT`)
+5. `floci-io/floci-oci` (`0.9.1`, `e1aa667e3e4a`, `MIT`)
+6. `Azure/Azurite` (`v3.38.0`, `f049fde4517a`, `MIT`)
+7. `firebase/firebase-tools` (`v16.0.1`, `d6c5cc868ce7`, `MIT`)
 
 ### Future Roadmap (Planned Post-v1)
 - Multi-tenant RBAC & OIDC SSO login for shared team workspaces.

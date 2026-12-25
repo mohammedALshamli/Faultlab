@@ -109,8 +109,7 @@ FAULT_CATALOG: list[FaultDefinition] = [
         mitigation_en="Use exponential backoff with jitter + bounded retry budget (<10%).",
         mitigation_ar="استخدم تأخيرًا أسّيًا عشوائيًا (Jitter) وسقفًا لميزانية إعادة المحاولة.",
         prometheus_alert=(
-            "rate(http_requests_total{status=~'5..'}[1m]) / "
-            "rate(http_requests_total[1m]) > 0.05"
+            "rate(http_requests_total{status=~'5..'}[1m]) / rate(http_requests_total[1m]) > 0.05"
         ),
     ),
     FaultDefinition(

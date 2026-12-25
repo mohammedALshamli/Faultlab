@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Cpu, QrCode, Server, ShieldAlert } from 'lucide-react';
-import type { Finding } from '../contracts';
+import { Cloud, Cpu, QrCode, Server, ShieldAlert } from 'lucide-react';
+import type { CloudEmulationRun, Finding } from '../contracts';
 import type { Locale } from './IntakeScreen';
 
 interface ComplianceControl {
@@ -77,9 +77,28 @@ const SAMPLE_MCP = JSON.stringify(
 const SAMPLE_SQL =
   'ALTER TABLE accounts ADD COLUMN tax_id TEXT NOT NULL;\nCREATE INDEX idx_acc_email ON accounts(email);\n';
 
-export function SecurityMigrationDevicesScreen({ locale }: { locale: Locale }) {
+interface VendoredTool {
+  id: string;
+  name: string;
+  repository: string;
+  release_tag: string;
+  commit_sha: string;
+  default_port: number;
+}
+
+export function SecurityMigrationDevicesScreen({
+  locale,
+  activeRunId,
+}: {
+  locale: Locale;
+  activeRunId?: string | null;
+}) {
   const isAr = locale === 'ar';
-  const [tab, setTab] = useState<'security' | 'migration' | 'devices'>('security');
+  const [tab, setTab] = useState<'security' | 'emulators' | 'migration' | 'devices'>('security');
+  const [emuCloud, setEmuCloud] = useState<'aws' | 'azure' | 'gcp' | 'oci'>('aws');
+  const [emuBackend, setEmuBackend] = useState<'aws-emulator' | 'floci'>('aws-emulator');
+  const [emuRes, setEmuRes] = useState<CloudEmulationRun | null>(null);
+  const [vendors, setVendors] = useState<VendoredTool[]>([]);
 
   // Tab 1: Specialist Security
   const [forti, setForti] = useState(SAMPLE_FORTIGATE);
@@ -106,7 +125,45 @@ export function SecurityMigrationDevicesScreen({ locale }: { locale: Locale }) {
       .then(async (r) => (r.ok ? ((await r.json()) as PairedDeviceRow[]) : []))
       .then(setDevices)
       .catch(() => {});
+    fetch('/api/v1/emulators/vendors')
+      .then(async (r) =>
+        r.ok ? (((await r.json()) as { tools?: VendoredTool[] }).tools ?? []) : [],
+      )
+      .then(setVendors)
+      .catch(() => {});
   }, []);
+
+  const runCloudEmulation = async () => {
+    const services =
+      emuCloud === 'aws'
+        ? ['s3', 'lambda', 'dynamodb']
+        : emuCloud === 'azure'
+          ? ['storage-blob', 'key-vault', 'cosmos-db']
+          : emuCloud === 'gcp'
+            ? ['storage', 'pubsub', 'firestore']
+            : ['objectstorage', 'iam'];
+    const emulator =
+      emuCloud === 'aws'
+        ? emuBackend
+        : emuCloud === 'azure'
+          ? 'floci-az'
+          : emuCloud === 'gcp'
+            ? 'floci-gcp'
+            : 'floci-oci';
+    const r = await fetch('/api/v1/emulators/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cloud: emuCloud,
+        emulator,
+        services,
+        telemetry_off: true,
+        attach_to_run_id: activeRunId ?? null,
+        timeout_secs: 2.0,
+      }),
+    });
+    if (r.ok) setEmuRes((await r.json()) as CloudEmulationRun);
+  };
 
   const runSpecialistAudit = async () => {
     const r = await fetch('/api/v1/security/specialist', {
@@ -231,6 +288,17 @@ export function SecurityMigrationDevicesScreen({ locale }: { locale: Locale }) {
           </button>
           <button
             type="button"
+            data-testid="tab-cloud-emulators"
+            onClick={() => setTab('emulators')}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 cursor-pointer ${
+              tab === 'emulators' ? 'bg-zinc-100 text-[#09090b] font-semibold' : 'text-zinc-400'
+            }`}
+          >
+            <Cloud className="h-3.5 w-3.5" />
+            <span>{isAr ? 'محاكيات السحابة (AWS/Floci)' : 'Cloud Emulators (AWS/Floci)'}</span>
+          </button>
+          <button
+            type="button"
             data-testid="tab-vmware-migration"
             onClick={() => setTab('migration')}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 cursor-pointer ${
@@ -335,6 +403,128 @@ export function SecurityMigrationDevicesScreen({ locale }: { locale: Locale }) {
                     </span>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'emulators' && (
+        <div className="space-y-5" data-testid="cloud-emulators-panel">
+          <div className="rounded-xl border border-violet-500/30 bg-violet-500/10 p-4 text-xs text-violet-200">
+            {isAr
+              ? 'جميع نتائج المحاكيات المحلية موسومة بـ SIMULATED فقط — ليست قياسات إنتاجية ولا تُستخدم كدليل أمان (وفق إرشادات aws/aws-emulator). بدون LocalStack وبدون حسابات سحابية وبتكلفة $0.00.'
+              : 'All local emulator results are labeled SIMULATED only — never production measurements and NEVER security-test evidence (per AWS guidance). Zero LocalStack, zero accounts, telemetry OFF, $0.00.'}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <select
+              data-testid="emulator-cloud-select"
+              value={emuCloud}
+              onChange={(e) =>
+                setEmuCloud(e.target.value as 'aws' | 'azure' | 'gcp' | 'oci')
+              }
+              className="rounded-lg border border-zinc-800 bg-[#121215] px-3 py-1.5 text-zinc-200"
+            >
+              <option value="aws">AWS (S3 + Lambda + DynamoDB)</option>
+              <option value="azure">Azure (Floci-AZ :4577 / Azurite)</option>
+              <option value="gcp">GCP (Floci-GCP :4588 — GCS + Pub/Sub)</option>
+              <option value="oci">OCI (Floci-OCI :4599 — Object Storage)</option>
+            </select>
+            {emuCloud === 'aws' && (
+              <select
+                value={emuBackend}
+                onChange={(e) =>
+                  setEmuBackend(e.target.value as 'aws-emulator' | 'floci')
+                }
+                className="rounded-lg border border-zinc-800 bg-[#121215] px-3 py-1.5 text-zinc-200"
+              >
+                <option value="aws-emulator">Official aws/aws-emulator (:9297, --telemetry off)</option>
+                <option value="floci">Floci AWS (:4566, MIT)</option>
+              </select>
+            )}
+            <button
+              type="button"
+              data-testid="run-emulator-btn"
+              onClick={() => void runCloudEmulation()}
+              className="rounded-lg bg-zinc-100 px-4 py-1.5 font-semibold text-[#09090b] cursor-pointer"
+            >
+              {isAr
+                ? 'تشغيل محاكاة التطبيق وإرفاقها بالتقرير'
+                : 'Run Emulation & Attach to Report'}
+            </button>
+          </div>
+
+          {emuRes && (
+            <div data-testid="emulator-run-result" className="space-y-4 text-xs">
+              <div className="flex flex-wrap gap-2 font-mono">
+                <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-violet-200">
+                  {emuRes.evidence_kind}
+                </span>
+                <span className="rounded border border-zinc-800 bg-[#111114] px-2.5 py-1 text-zinc-200">
+                  {emuRes.emulator_name} {emuRes.emulator_version}
+                </span>
+                <span className="rounded border border-zinc-800 bg-[#111114] px-2.5 py-1 text-emerald-300">
+                  telemetry_disabled={String(emuRes.telemetry_disabled)}
+                </span>
+                <span className="rounded border border-zinc-800 bg-[#111114] px-2.5 py-1 text-rose-300">
+                  security_evidence_allowed={String(emuRes.security_evidence_allowed)}
+                </span>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3">
+                {emuRes.fidelity_scores.map((fs) => (
+                  <div
+                    key={fs.service}
+                    className="rounded-xl border border-zinc-800 bg-[#111114] p-4 space-y-1.5 font-mono"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="uppercase font-semibold text-white">{fs.service}</span>
+                      <span className="text-lg font-bold text-violet-300">
+                        {fs.fidelity_pct.toFixed(1)}%
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400">{fs.coverage_note}</p>
+                    {fs.unsupported_apis.length > 0 && (
+                      <p className="text-[10px] text-amber-300">
+                        Gaps: {fs.unsupported_apis.slice(0, 3).join(', ')}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Vendored Tools Table */}
+          {vendors.length > 0 && (
+            <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4 space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                {isAr
+                  ? 'الأدوات السبع المثبتة داخل vendor/ (Pinned Submodules)'
+                  : '7 Pinned Vendored Emulators (vendor/VERSIONS.json)'}
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-start font-mono text-[11px]">
+                  <thead>
+                    <tr className="border-b border-zinc-800 text-zinc-500">
+                      <th className="py-1.5 text-start">Tool</th>
+                      <th className="py-1.5 text-start">Tag</th>
+                      <th className="py-1.5 text-start">Pinned SHA</th>
+                      <th className="py-1.5 text-start">Port</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+                    {vendors.map((v) => (
+                      <tr key={v.id}>
+                        <td className="py-1.5 text-white">{v.name}</td>
+                        <td className="py-1.5 text-emerald-300">{v.release_tag}</td>
+                        <td className="py-1.5 text-zinc-400">{v.commit_sha.slice(0, 12)}</td>
+                        <td className="py-1.5">{v.default_port}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}

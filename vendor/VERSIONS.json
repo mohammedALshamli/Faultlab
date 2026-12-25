@@ -1,0 +1,135 @@
+{
+  "schema_version": "1.0",
+  "pinned_at": "2026-12-25",
+  "policy": {
+    "localstack_forbidden": true,
+    "reason": "LocalStack community edition sunset March 2026 / requires auth token. FaultLab exclusively uses open-source zero-token emulators (official aws/aws-emulator + Floci family + Azurite + Firebase Emulator Suite).",
+    "simulation_labeling": "All results produced by vendored local emulators MUST be labeled SIMULATED, never production measurements, and never security-test evidence."
+  },
+  "tools": [
+    {
+      "id": "aws-emulator",
+      "name": "AWS Emulator (Official)",
+      "repository": "https://github.com/aws/aws-emulator",
+      "vendor_path": "vendor/aws-emulator",
+      "release_tag": "v1.0.1391",
+      "commit_sha": "dabbeb2765490831c12bced635461158e359050a",
+      "licenses": [
+        {
+          "spdx": "CC0-1.0",
+          "scope": "repository root",
+          "preserved_file": "vendor/LICENSES/aws-emulator-CC0-1.0.LICENSE"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "scope": "vendor/ inside aws/aws-emulator",
+          "preserved_file": "vendor/LICENSES/aws-emulator-vendor-Apache-2.0.LICENSE",
+          "notice_file": "vendor/LICENSES/aws-emulator-vendor-Apache-2.0.NOTICE"
+        }
+      ],
+      "default_port": 9297,
+      "telemetry_flag": "--telemetry off"
+    },
+    {
+      "id": "floci",
+      "name": "Floci (AWS)",
+      "repository": "https://github.com/floci-io/floci",
+      "vendor_path": "vendor/floci",
+      "release_tag": "2.7.0",
+      "commit_sha": "a1562d0e8111a25ada205dfd7b045fffd899b664",
+      "docker_image": "floci/floci:2.7.0",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "scope": "full repository",
+          "preserved_file": "vendor/LICENSES/floci-MIT.LICENSE"
+        }
+      ],
+      "default_port": 4566
+    },
+    {
+      "id": "floci-az",
+      "name": "Floci AZ (Azure)",
+      "repository": "https://github.com/floci-io/floci-az",
+      "vendor_path": "vendor/floci-az",
+      "release_tag": "0.20.0",
+      "commit_sha": "56c5d113e5909019d7d0a995642130bcaccfbebc",
+      "docker_image": "floci/floci-az:0.20.0",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "scope": "full repository",
+          "preserved_file": "vendor/LICENSES/floci-az-MIT.LICENSE"
+        }
+      ],
+      "default_port": 4577
+    },
+    {
+      "id": "floci-gcp",
+      "name": "Floci GCP (Google Cloud)",
+      "repository": "https://github.com/floci-io/floci-gcp",
+      "vendor_path": "vendor/floci-gcp",
+      "release_tag": "0.16.0",
+      "commit_sha": "ab2a2a8722fb3461c57eeb08271634261e5e049d",
+      "docker_image": "floci/floci-gcp:0.16.0",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "scope": "full repository",
+          "preserved_file": "vendor/LICENSES/floci-gcp-MIT.LICENSE"
+        }
+      ],
+      "default_port": 4588
+    },
+    {
+      "id": "floci-oci",
+      "name": "Floci OCI (Oracle Cloud)",
+      "repository": "https://github.com/floci-io/floci-oci",
+      "vendor_path": "vendor/floci-oci",
+      "release_tag": "0.9.1",
+      "commit_sha": "e1aa667e3e4a753b767a4b449e627f9c8944c43c",
+      "docker_image": "floci/floci-oci:0.9.1",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "scope": "full repository",
+          "preserved_file": "vendor/LICENSES/floci-oci-MIT.LICENSE"
+        }
+      ],
+      "default_port": 4599
+    },
+    {
+      "id": "azurite",
+      "name": "Azure Azurite",
+      "repository": "https://github.com/Azure/Azurite",
+      "vendor_path": "vendor/azurite",
+      "release_tag": "v3.38.0",
+      "commit_sha": "f049fde4517aa76917266dc637ff525f8990210b",
+      "docker_image": "mcr.microsoft.com/azure-storage/azurite:3.38.0",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "scope": "full repository",
+          "preserved_file": "vendor/LICENSES/azurite-MIT.LICENSE"
+        }
+      ],
+      "default_port": 10000
+    },
+    {
+      "id": "firebase-tools",
+      "name": "Firebase Emulator Suite (firebase-tools)",
+      "repository": "https://github.com/firebase/firebase-tools",
+      "vendor_path": "vendor/firebase-tools",
+      "release_tag": "v16.0.1",
+      "commit_sha": "d6c5cc868ce754ef4dbf7ffc391696410bfcce1b",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "scope": "upstream LICENSE file in firebase/firebase-tools (Apache-2.0 components also noted in upstream notices)",
+          "preserved_file": "vendor/LICENSES/firebase-tools.LICENSE"
+        }
+      ],
+      "default_port": 4000
+    }
+  ]
+}

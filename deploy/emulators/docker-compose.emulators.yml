@@ -1,0 +1,61 @@
+# FaultLab Multi-Cloud Local Emulators Stack (Zero Accounts, Zero Paid Steps, Zero LocalStack)
+# - Official aws/aws-emulator (:9297) with --telemetry off for AWS fidelity scoring
+# - Floci family: floci (AWS:4566), floci-az (Azure:4577), floci-gcp (GCP:4588), floci-oci (OCI:4599)
+# - Azure Azurite (:10000-10002)
+# ALL results produced against these containers MUST be labeled SIMULATED and NEVER security evidence.
+
+services:
+  aws-emulator:
+    build:
+      context: .
+      dockerfile: aws-emulator.Dockerfile
+    command: ["-p", "9297", "--telemetry", "off"]
+    environment:
+      EMULATOR_BIND_ADDRESS: "0.0.0.0"
+      EMULATOR_TELEMETRY: "off"
+    ports:
+      - "127.0.0.1:9297:9297"
+    mem_limit: 2g
+    restart: unless-stopped
+
+  floci:
+    image: floci/floci:2.7.0
+    ports:
+      - "127.0.0.1:4566:4566"
+    environment:
+      FLOCI_HOST: "0.0.0.0"
+    mem_limit: 512m
+    restart: unless-stopped
+
+  floci-az:
+    image: floci/floci-az:0.20.0
+    ports:
+      - "127.0.0.1:4577:4577"
+    mem_limit: 512m
+    restart: unless-stopped
+
+  floci-gcp:
+    image: floci/floci-gcp:0.16.0
+    ports:
+      - "127.0.0.1:4588:4588"
+    environment:
+      FLOCI_GCP_BASE_URL: "http://127.0.0.1:4588"
+    mem_limit: 512m
+    restart: unless-stopped
+
+  floci-oci:
+    image: floci/floci-oci:0.9.1
+    ports:
+      - "127.0.0.1:4599:4599"
+    mem_limit: 384m
+    restart: unless-stopped
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: ["azurite", "--blobHost", "0.0.0.0", "--queueHost", "0.0.0.0", "--tableHost", "0.0.0.0", "--skipApiVersionCheck"]
+    ports:
+      - "127.0.0.1:10000:10000"
+      - "127.0.0.1:10001:10001"
+      - "127.0.0.1:10002:10002"
+    mem_limit: 256m
+    restart: unless-stopped

@@ -346,6 +346,62 @@ export function ReportScreen({ locale, activeRunId }: ReportScreenProps) {
             )}
           </section>
 
+          {/* Section 3: SIMULATED Cloud Emulation Checks & Fidelity Scores */}
+          {report.emulation_runs && report.emulation_runs.length > 0 && (
+            <section
+              data-testid="report-simulated-section"
+              className="rounded-xl border border-violet-500/30 bg-[#111114] p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-white">
+                  {isAr
+                    ? 'القسم 3: فحوصات المحاكاة السحابية ودرجات الدقة (SIMULATED)'
+                    : 'Section 3: Local Cloud Emulation Checks & Fidelity Scores (SIMULATED)'}
+                </h2>
+                <span className="rounded border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 font-mono text-[11px] text-violet-200">
+                  SIMULATED · NOT PRODUCTION · NOT SECURITY EVIDENCE
+                </span>
+              </div>
+
+              {report.emulation_runs.map((erun) => (
+                <div
+                  key={erun.id}
+                  className="rounded-xl border border-zinc-800 bg-[#0a0a0c] p-4 space-y-3 text-xs"
+                >
+                  <div className="rounded-lg border border-violet-500/30 bg-violet-500/10 p-2.5 text-violet-200">
+                    {isAr ? erun.disclaimer_ar : erun.disclaimer_en}
+                  </div>
+                  <div className="flex flex-wrap gap-3 font-mono text-[11px] text-zinc-400">
+                    <span>
+                      Emulator: <strong className="text-white">{erun.emulator_name}</strong>{' '}
+                      {erun.emulator_version}
+                    </span>
+                    <span>Cloud: {erun.cloud.toUpperCase()}</span>
+                    <span>Telemetry OFF: {String(erun.telemetry_disabled)}</span>
+                    <span>Security Evidence: {String(erun.security_evidence_allowed)}</span>
+                  </div>
+
+                  <div className="grid gap-2 md:grid-cols-3">
+                    {erun.fidelity_scores.map((fs) => (
+                      <div
+                        key={fs.service}
+                        className="rounded-lg border border-zinc-800 bg-[#111114] p-3 font-mono"
+                      >
+                        <div className="flex items-center justify-between text-white">
+                          <span className="uppercase">{fs.service}</span>
+                          <span className="text-violet-300">{fs.fidelity_pct.toFixed(1)}%</span>
+                        </div>
+                        <p className="mt-1 text-[10px] text-zinc-500">
+                          {fs.passed_units}/{fs.total_units} units · {fs.emulator}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+
           {/* CycloneDX SBOM Preview */}
           {report.sbom && report.sbom.components.length > 0 && (
             <section className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5 space-y-3">

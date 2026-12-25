@@ -1,0 +1,19 @@
+{
+  "app_name": "faultlab-aws-sample-app",
+  "cloud": "aws",
+  "services": ["s3", "dynamodb", "lambda"],
+  "resources": {
+    "s3_bucket": "faultlab-sample-bucket",
+    "s3_object_key": "deployments/health.json",
+    "dynamodb_table": "faultlab-orders",
+    "lambda_function": "faultlab-order-fn",
+    "lambda_runtime": "python3.12",
+    "lambda_handler": "lambda_handler.handler",
+    "lambda_role_arn": "arn:aws:iam::000000000000:role/faultlab-local-lambda-role"
+  },
+  "apis_used": {
+    "s3": ["CreateBucket", "PutObject", "GetObject", "CreateBucketMetadataConfiguration"],
+    "dynamodb": ["CreateTable", "PutItem", "GetItem", "DescribeBulkOperation"],
+    "lambda": ["CreateFunction", "GetFunction", "Invoke", "CreateFunctionUrlConfig"]
+  }
+}

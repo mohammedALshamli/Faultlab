@@ -351,7 +351,9 @@ export function App() {
             />
           )}
           {activeScreenIdx === 4 && <VpsDeployScreen locale={locale} />}
-          {activeScreenIdx === 5 && <SecurityMigrationDevicesScreen locale={locale} />}
+          {activeScreenIdx === 5 && (
+            <SecurityMigrationDevicesScreen locale={locale} activeRunId={activeRunId} />
+          )}
           {activeScreenIdx === 6 && <ReportScreen locale={locale} activeRunId={activeRunId} />}
         </div>
       </div>

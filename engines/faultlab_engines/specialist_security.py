@@ -226,8 +226,7 @@ def analyze_mcp_config(mcp_json: str) -> list[Finding]:
                                     "literal values."
                                 ),
                                 fix_ar=(
-                                    "استخدم مراجع `${ENV_VAR}` بدلاً من كتابة المفاتيح "
-                                    "السرية نصياً."
+                                    "استخدم مراجع `${ENV_VAR}` بدلاً من كتابة المفاتيح السرية نصياً."
                                 ),
                                 estimated_cost_usd=0.0,
                                 retest_state=RetestState.NOT_RETESTED,

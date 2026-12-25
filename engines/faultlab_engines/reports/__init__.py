@@ -19,7 +19,12 @@ from faultlab_engines.models import (
 
 
 def compute_design_verdict(findings: list[Finding]) -> tuple[DesignVerdict, str, str]:
-    open_findings = [f for f in findings if f.retest_state != RetestState.PASSED_RETEST]
+    # SIMULATED local emulator findings are NEVER counted as production or security-test evidence
+    open_findings = [
+        f
+        for f in findings
+        if f.retest_state != RetestState.PASSED_RETEST and f.evidence_kind != EvidenceKind.SIMULATED
+    ]
     critical_count = sum(1 for f in open_findings if f.severity == Severity.CRITICAL)
     high_count = sum(1 for f in open_findings if f.severity == Severity.HIGH)
     medium_count = sum(1 for f in open_findings if f.severity == Severity.MEDIUM)
@@ -75,6 +80,12 @@ def build_assurance_report(
         if f.evidence_kind in {EvidenceKind.MEASURED, EvidenceKind.STATIC_ANALYSIS}
     ]
     predicted = [f for f in run.findings if f.evidence_kind == EvidenceKind.PREDICTED]
+    simulated = [f for f in run.findings if f.evidence_kind == EvidenceKind.SIMULATED] + [
+        ef
+        for erun in run.emulation_runs
+        for ef in erun.findings
+        if ef.evidence_kind == EvidenceKind.SIMULATED
+    ]
 
     monthly_usd = round(run.stack.estimated_monthly_usd, 2)
     monthly_lyd = round(monthly_usd * req.exchange_rate_lyd_per_usd, 2)
@@ -91,6 +102,8 @@ def build_assurance_report(
         verdict_summary_ar=summary_ar,
         measured_findings=measured,
         predicted_findings=predicted,
+        simulated_findings=simulated,
+        emulation_runs=run.emulation_runs,
         stack=run.stack,
         sbom=run.sbom,
         qa_result=run.qa_result,
@@ -214,6 +227,56 @@ def render_report_html(report: AssuranceReport) -> str:
     )
     scan_line = f"{report.resource_usage.duration_ms}ms · {report.resource_usage.ram_peak_mb}MB"
 
+    emulation_section = ""
+    if report.emulation_runs:
+        emu_blocks: list[str] = []
+        for erun in report.emulation_runs:
+            chk_rows = "".join(
+                "<tr>"
+                f'<td><bdi dir="ltr">{html.escape(c.service)}</bdi></td>'
+                f'<td><bdi dir="ltr">{html.escape(c.operation)}</bdi></td>'
+                f'<td><bdi dir="ltr">{html.escape(c.status.upper())}</bdi></td>'
+                f'<td><bdi dir="ltr">{c.latency_ms} ms</bdi></td>'
+                f'<td><bdi dir="ltr">{html.escape(c.detail)}</bdi></td>'
+                "</tr>"
+                for c in erun.checks
+            )
+            fid_rows = "".join(
+                "<tr>"
+                f'<td><bdi dir="ltr">{html.escape(fs.service)}</bdi></td>'
+                f'<td><bdi dir="ltr">{html.escape(fs.emulator)}</bdi></td>'
+                f'<td><bdi dir="ltr"><strong>{fs.fidelity_pct:.1f}%</strong> '
+                f"({fs.passed_units}/{fs.total_units})</bdi></td>"
+                f'<td><bdi dir="ltr">{html.escape(", ".join(fs.unsupported_apis[:5]) or "None")}'
+                "</bdi></td>"
+                "</tr>"
+                for fs in erun.fidelity_scores
+            )
+            disclaimer = erun.disclaimer_ar if is_ar else erun.disclaimer_en
+            emu_blocks.append(
+                f'<div class="sim-banner">{html.escape(disclaimer)}</div>'
+                f'<p class="muted"><bdi dir="ltr">Emulator: {html.escape(erun.emulator_name)} '
+                f"{html.escape(erun.emulator_version)} · Cloud: {html.escape(erun.cloud.upper())} "
+                f"· Telemetry OFF: {erun.telemetry_disabled} · "
+                f"Security Evidence Allowed: {erun.security_evidence_allowed}</bdi></p>"
+                "<table><thead><tr>"
+                "<th>Service</th><th>Operation</th><th>Status</th><th>Latency</th><th>Detail</th>"
+                f"</tr></thead><tbody>{chk_rows}</tbody></table>"
+                "<table><thead><tr>"
+                "<th>Service</th><th>Emulator</th><th>Fidelity Score</th><th>Unsupported APIs</th>"
+                f"</tr></thead><tbody>{fid_rows}</tbody></table>"
+            )
+        sim_heading = (
+            "القسم 3: فحوصات المحاكاة السحابية المحلية ودرجات الدقة (SIMULATED)"
+            if is_ar
+            else "Section 3: Local Cloud Emulation Checks & Fidelity Scores (SIMULATED)"
+        )
+        emulation_section = (
+            f"<h2>{sim_heading} "
+            '<span class="tag-simulated">SIMULATED — NOT SECURITY / NOT PROD</span></h2>'
+            + "".join(emu_blocks)
+        )
+
     return f"""<!DOCTYPE html>
 <html lang="{lang}" dir="{direction}">
 <head>
@@ -274,6 +337,13 @@ def render_report_html(report: AssuranceReport) -> str:
     }}
     .tag-predicted {{
       background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-size: 8.5pt;
+    }}
+    .tag-simulated {{
+      background: #ede9fe; color: #5b21b6; padding: 2px 6px; border-radius: 4px; font-size: 8.5pt;
+    }}
+    .sim-banner {{
+      border: 1px solid #8b5cf6; background: #f5f3ff; color: #4c1d95;
+      padding: 8px 10px; border-radius: 5px; margin: 8px 0; font-size: 9pt;
     }}
   </style>
 </head>
@@ -349,6 +419,7 @@ def render_report_html(report: AssuranceReport) -> str:
   </table>
 
   {qa_section}
+  {emulation_section}
 </body>
 </html>"""
 
