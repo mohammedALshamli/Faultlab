@@ -21,8 +21,9 @@ COPY LICENSE README.md ./
 COPY vendor ./vendor
 RUN printf '[workspace]\nresolver = "2"\nmembers = [\n  "vendor/build-support",\n  "vendor/emulator-paths",\n  "vendor/emulator-telemetry",\n  "vendor/engine",\n  "vendor/server",\n  "vendor/smithy-macros",\n  "vendor/smithy-schema-server",\n  "vendor/smithy-server-runtime",\n]\n' > Cargo.toml \
  && cargo build --workspace \
- && cargo test -p aws-emulator-server --lib cli::tests \
- && echo "Verified all 8 vendored Apache-2.0 aws-emulator core crates compiled & passed CLI --telemetry off tests" > /build/vendor-source-verified.txt
+ && cargo test -p aws-emulator-engine --lib \
+ && cargo test -p aws-emulator-emulator-paths --lib \
+ && echo "Verified all 8 vendored Apache-2.0 aws-emulator core crates compiled & passed engine + paths unit tests" > /build/vendor-source-verified.txt
 
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal AS runtime
 
