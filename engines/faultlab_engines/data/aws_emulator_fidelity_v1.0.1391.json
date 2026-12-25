@@ -1,0 +1,4804 @@
+{
+  "release_tag": "v1.0.1391",
+  "commit": "dabbeb2765490831c12bced635461158e359050a",
+  "scored_at": "2026-12-25T15:55:59.516424+00:00",
+  "source_url": "https://github.com/aws/aws-emulator/releases/download/v1.0.1391/scores.json.gz",
+  "total_units": 69723,
+  "total_services": 380,
+  "services": {
+    "abusesignal": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "total": 3,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "accessanalyzer": {
+      "passed": 64,
+      "failed": 9,
+      "skipped": 0,
+      "total": 73,
+      "fidelity_pct": 87.7,
+      "unsupported_or_failing_apis": [
+        "DeleteServiceLinkedAnalyzer",
+        "GenerateFindingRecommendation",
+        "GetFindingsStatistics",
+        "ListAnalyzedResources",
+        "ListFindings",
+        "ListFindingsV2",
+        "StartResourceScan"
+      ]
+    },
+    "account": {
+      "passed": 31,
+      "failed": 1,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 96.9,
+      "unsupported_or_failing_apis": [
+        "GetRegionOptStatus"
+      ]
+    },
+    "acm": {
+      "passed": 502,
+      "failed": 38,
+      "skipped": 0,
+      "total": 540,
+      "fidelity_pct": 93.0,
+      "unsupported_or_failing_apis": [
+        "DescribeCertificate",
+        "GetInventoryInsights",
+        "ImportCertificate",
+        "ListCertificateDomainValidations",
+        "ListInventoryFindings",
+        "ListInventoryUsages",
+        "SearchInventory"
+      ]
+    },
+    "acmpca": {
+      "passed": 230,
+      "failed": 6,
+      "skipped": 0,
+      "total": 236,
+      "fidelity_pct": 97.5,
+      "unsupported_or_failing_apis": [
+        "DescribeCertificateAuthorityAuditReport"
+      ]
+    },
+    "agentdiscovery": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "total": 5,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "agentregistry": {
+      "passed": 16,
+      "failed": 2,
+      "skipped": 0,
+      "total": 18,
+      "fidelity_pct": 88.9,
+      "unsupported_or_failing_apis": [
+        "ListDiscoverableRegistryRecords"
+      ]
+    },
+    "agentregistrycontrol": {
+      "passed": 33,
+      "failed": 4,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 89.2,
+      "unsupported_or_failing_apis": [
+        "CreatePublisher"
+      ]
+    },
+    "aiops": {
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "total": 29,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "amp": {
+      "passed": 63,
+      "failed": 1,
+      "skipped": 0,
+      "total": 64,
+      "fidelity_pct": 98.4,
+      "unsupported_or_failing_apis": [
+        "GetDefaultScraperConfiguration"
+      ]
+    },
+    "amplify": {
+      "passed": 57,
+      "failed": 15,
+      "skipped": 0,
+      "total": 72,
+      "fidelity_pct": 79.2,
+      "unsupported_or_failing_apis": [
+        "GetArtifactUrl"
+      ]
+    },
+    "amplifybackend": {
+      "passed": 21,
+      "failed": 2,
+      "skipped": 0,
+      "total": 23,
+      "fidelity_pct": 91.3,
+      "unsupported_or_failing_apis": [
+        "UpdateBackendAuth",
+        "UpdateBackendJob"
+      ]
+    },
+    "amplifygen3": {
+      "passed": 15,
+      "failed": 42,
+      "skipped": 0,
+      "total": 57,
+      "fidelity_pct": 26.3,
+      "unsupported_or_failing_apis": [
+        "AcceptForkPullRequestDeployment",
+        "CreateDeployment",
+        "CreateIntegrationConfiguration",
+        "CreateNetworkConnector",
+        "DeleteBackendFromApp",
+        "DeleteEnvironment",
+        "DeleteIdentityProviderConfig",
+        "GetApiKey",
+        "GetDomainAssociation",
+        "GetDomainConnectUrl",
+        "GetFolder",
+        "GetIdentityProviderConfig",
+        "GetNetworkConnector",
+        "ListAliases",
+        "ListApiKeys",
+        "ListBranches",
+        "ListDeploymentsForApp",
+        "ListDeploymentsForEnvironment",
+        "ListDomainAssociationsForApp",
+        "ListEnvironmentVariables"
+      ]
+    },
+    "amplifyuibuilder": {
+      "passed": 36,
+      "failed": 4,
+      "skipped": 0,
+      "total": 40,
+      "fidelity_pct": 90.0,
+      "unsupported_or_failing_apis": [
+        "CreateComponent",
+        "CreateForm"
+      ]
+    },
+    "apigateway": {
+      "passed": 1753,
+      "failed": 86,
+      "skipped": 2,
+      "total": 1841,
+      "fidelity_pct": 95.2,
+      "unsupported_or_failing_apis": [
+        "DeleteRestApi",
+        "GenerateClientCertificate",
+        "GetApiKeys",
+        "GetClientCertificate",
+        "GetExport",
+        "GetRestApi",
+        "TestInvokeAuthorizer",
+        "TestInvokeMethod"
+      ]
+    },
+    "apigatewaymanagementapi": {
+      "passed": 57,
+      "failed": 2,
+      "skipped": 0,
+      "total": 59,
+      "fidelity_pct": 96.6,
+      "unsupported_or_failing_apis": []
+    },
+    "apigatewayv2": {
+      "passed": 623,
+      "failed": 41,
+      "skipped": 1,
+      "total": 665,
+      "fidelity_pct": 93.7,
+      "unsupported_or_failing_apis": [
+        "CreateApi",
+        "CreatePortal",
+        "CreateStage",
+        "DeleteVpcLink",
+        "GetProductRestEndpointPage",
+        "ListProductPages"
+      ]
+    },
+    "apiportal": {
+      "passed": 20,
+      "failed": 30,
+      "skipped": 0,
+      "total": 50,
+      "fidelity_pct": 40.0,
+      "unsupported_or_failing_apis": [
+        "AssociateManagedApis",
+        "CreatePortal",
+        "CreateProductApiPage",
+        "GetApiInventoryItem",
+        "GetManagedApi",
+        "GetProduct",
+        "ListApiInventoryItems",
+        "ListManagedApis",
+        "ListProductPages",
+        "TagResource",
+        "UntagResource",
+        "UpdateProductApiPage",
+        "UpdateProductPage"
+      ]
+    },
+    "appconfig": {
+      "passed": 479,
+      "failed": 15,
+      "skipped": 0,
+      "total": 494,
+      "fidelity_pct": 97.0,
+      "unsupported_or_failing_apis": [
+        "CreateExtension",
+        "DeleteExtension",
+        "GetExtension",
+        "ListExtensionAssociations",
+        "UpdateEnvironment"
+      ]
+    },
+    "appconfigcloudextension": {
+      "passed": 0,
+      "failed": 8,
+      "skipped": 0,
+      "total": 8,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": []
+    },
+    "appconfigdata": {
+      "passed": 112,
+      "failed": 2,
+      "skipped": 2,
+      "total": 116,
+      "fidelity_pct": 96.6,
+      "unsupported_or_failing_apis": []
+    },
+    "appfabric": {
+      "passed": 33,
+      "failed": 1,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 97.1,
+      "unsupported_or_failing_apis": [
+        "ConnectAppAuthorization"
+      ]
+    },
+    "appflow": {
+      "passed": 48,
+      "failed": 27,
+      "skipped": 0,
+      "total": 75,
+      "fidelity_pct": 64.0,
+      "unsupported_or_failing_apis": [
+        "ListConnectorEntities",
+        "ListConnectors",
+        "UpdateConnectorRegistration"
+      ]
+    },
+    "appintegrations": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "applicationautoscaling": {
+      "passed": 205,
+      "failed": 16,
+      "skipped": 0,
+      "total": 221,
+      "fidelity_pct": 92.8,
+      "unsupported_or_failing_apis": [
+        "DeleteScalingPolicy",
+        "DeleteScheduledAction",
+        "DeregisterScalableTarget",
+        "DescribeScalableTargets",
+        "DescribeScalingActivities",
+        "DescribeScalingPolicies",
+        "DescribeScheduledActions",
+        "GetPredictiveScalingForecast",
+        "PutScheduledAction"
+      ]
+    },
+    "applicationinsights": {
+      "passed": 5,
+      "failed": 8,
+      "skipped": 0,
+      "total": 13,
+      "fidelity_pct": 38.5,
+      "unsupported_or_failing_apis": [
+        "AddWorkload",
+        "CreateLogPattern",
+        "DescribeComponentConfigurationRecommendation",
+        "ListProblems",
+        "TagResource",
+        "UpdateApplication",
+        "UpdateComponent"
+      ]
+    },
+    "applicationsignals": {
+      "passed": 36,
+      "failed": 1,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 97.3,
+      "unsupported_or_failing_apis": [
+        "CreateServiceLevelObjective"
+      ]
+    },
+    "appstream": {
+      "passed": 59,
+      "failed": 20,
+      "skipped": 0,
+      "total": 79,
+      "fidelity_pct": 74.7,
+      "unsupported_or_failing_apis": [
+        "CreateDirectoryConfig",
+        "CreateExportImageTask",
+        "CreateImageBuilderStreamingURL",
+        "CreateImportedImage",
+        "CreateStack",
+        "DescribeImages"
+      ]
+    },
+    "appsync": {
+      "passed": 1102,
+      "failed": 33,
+      "skipped": 0,
+      "total": 1135,
+      "fidelity_pct": 97.1,
+      "unsupported_or_failing_apis": [
+        "CreateApiCache",
+        "CreateGraphqlApi",
+        "DeleteDataSource",
+        "DeleteFunction",
+        "GetApiCache",
+        "GetDataSource"
+      ]
+    },
+    "arcregionswitch": {
+      "passed": 38,
+      "failed": 1,
+      "skipped": 0,
+      "total": 39,
+      "fidelity_pct": 97.4,
+      "unsupported_or_failing_apis": []
+    },
+    "arczonalshift": {
+      "passed": 43,
+      "failed": 9,
+      "skipped": 0,
+      "total": 52,
+      "fidelity_pct": 82.7,
+      "unsupported_or_failing_apis": [
+        "ListAutoshifts"
+      ]
+    },
+    "artifact": {
+      "passed": 34,
+      "failed": 3,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 91.9,
+      "unsupported_or_failing_apis": [
+        "ListComplianceInquiryQueries",
+        "ListReports"
+      ]
+    },
+    "assurance": {
+      "passed": 4,
+      "failed": 78,
+      "skipped": 0,
+      "total": 82,
+      "fidelity_pct": 4.9,
+      "unsupported_or_failing_apis": [
+        "AssignPermissionSet",
+        "BatchGetControl",
+        "CreateComment",
+        "CreateControl",
+        "CreateEnvironmentConnection",
+        "CreatePermissionSet",
+        "DeleteFramework",
+        "DeleteInvitation",
+        "GetControl",
+        "GetControlStatus",
+        "GetEnvironment",
+        "GetInvitation",
+        "GetResourceActivitiesQueryResults",
+        "ListControlResources",
+        "ListEnabledFrameworks",
+        "ListEnvironmentConnections",
+        "ListEnvironments",
+        "ListInboundInvitations",
+        "ListOutboundInvitations",
+        "ListPermissionSetAssignments"
+      ]
+    },
+    "athena": {
+      "passed": 708,
+      "failed": 28,
+      "skipped": 8,
+      "total": 744,
+      "fidelity_pct": 95.2,
+      "unsupported_or_failing_apis": [
+        "CreateSystemTableConfiguration",
+        "GetQueryExecution",
+        "GetSessionEndpoint",
+        "ListNamedQueries",
+        "StartQueryExecution"
+      ]
+    },
+    "autoscaling": {
+      "passed": 808,
+      "failed": 37,
+      "skipped": 1,
+      "total": 846,
+      "fidelity_pct": 95.5,
+      "unsupported_or_failing_apis": [
+        "DescribeAutoScalingGroups",
+        "GetPredictiveScalingForecast",
+        "LaunchInstances"
+      ]
+    },
+    "autoscalingplans": {
+      "passed": 18,
+      "failed": 1,
+      "skipped": 0,
+      "total": 19,
+      "fidelity_pct": 94.7,
+      "unsupported_or_failing_apis": []
+    },
+    "b2bi": {
+      "passed": 64,
+      "failed": 12,
+      "skipped": 0,
+      "total": 76,
+      "fidelity_pct": 84.2,
+      "unsupported_or_failing_apis": [
+        "CreateStarterMappingTemplate"
+      ]
+    },
+    "backup": {
+      "passed": 220,
+      "failed": 50,
+      "skipped": 0,
+      "total": 270,
+      "fidelity_pct": 81.5,
+      "unsupported_or_failing_apis": [
+        "DescribeGlobalSettings",
+        "DescribeProtectedResource",
+        "DescribeRegionSettings",
+        "DescribeScanJob",
+        "DisassociateRecoveryPoint",
+        "ExportBackupPlanTemplate",
+        "GetBackupPlanFromTemplate",
+        "GetRecoveryPointIndexDetails",
+        "GetRestoreTestingInferredMetadata",
+        "ListBackupAccessPoints",
+        "ListBackupJobSummaries",
+        "ListBackupPlanTemplates",
+        "ListCopyJobSummaries",
+        "ListIndexedRecoveryPoints",
+        "ListProtectedResources",
+        "ListProtectedResourcesByBackupVault",
+        "ListRecoveryPointsByResource",
+        "ListReportJobs",
+        "ListRestoreJobSummaries",
+        "StartScanJob"
+      ]
+    },
+    "backupexternal": {
+      "passed": 22,
+      "failed": 13,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 62.9,
+      "unsupported_or_failing_apis": [
+        "GetApplianceSizingRecommendation",
+        "GetNode",
+        "GetResourceProvider",
+        "GetResourceTarget",
+        "ListResourceTargets"
+      ]
+    },
+    "backupgateway": {
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "total": 33,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "backupsearch": {
+      "passed": 38,
+      "failed": 2,
+      "skipped": 0,
+      "total": 40,
+      "fidelity_pct": 95.0,
+      "unsupported_or_failing_apis": [
+        "StartSearchJob",
+        "StartSearchResultExportJob"
+      ]
+    },
+    "batch": {
+      "passed": 355,
+      "failed": 39,
+      "skipped": 1,
+      "total": 395,
+      "fidelity_pct": 89.9,
+      "unsupported_or_failing_apis": [
+        "CancelJobs",
+        "DescribeJobDefinitions",
+        "DescribeJobs",
+        "DescribeSchedulingPolicies",
+        "ListJobsByConsumableResource",
+        "RegisterJobDefinition",
+        "SubmitJob",
+        "SubmitServiceJob"
+      ]
+    },
+    "bcmdashboards": {
+      "passed": 36,
+      "failed": 2,
+      "skipped": 0,
+      "total": 38,
+      "fidelity_pct": 94.7,
+      "unsupported_or_failing_apis": [
+        "GetDashboard"
+      ]
+    },
+    "bcmdataexports": {
+      "passed": 43,
+      "failed": 1,
+      "skipped": 0,
+      "total": 44,
+      "fidelity_pct": 97.7,
+      "unsupported_or_failing_apis": [
+        "GetTable"
+      ]
+    },
+    "bcmpricingcalculator": {
+      "passed": 17,
+      "failed": 1,
+      "skipped": 0,
+      "total": 18,
+      "fidelity_pct": 94.4,
+      "unsupported_or_failing_apis": []
+    },
+    "bcmrecommendedactions": {
+      "passed": 53,
+      "failed": 0,
+      "skipped": 0,
+      "total": 53,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "bedrock": {
+      "passed": 407,
+      "failed": 119,
+      "skipped": 0,
+      "total": 526,
+      "fidelity_pct": 77.4,
+      "unsupported_or_failing_apis": [
+        "ArchiveProject",
+        "CreateAutomatedReasoningPolicyVersion",
+        "CreateEvaluationJob",
+        "CreateModelCustomizationJob",
+        "CreatePromptRouter",
+        "DeleteAutomatedReasoningPolicy",
+        "DeleteCustomModel",
+        "DeleteCustomModelDeployment",
+        "ExportAutomatedReasoningPolicyVersion",
+        "GetAdvancedPromptOptimizationJob",
+        "GetAutomatedReasoningPolicy",
+        "GetAutomatedReasoningPolicyBuildWorkflow",
+        "GetAutomatedReasoningPolicyBuildWorkflowResultAssets",
+        "GetAutomatedReasoningPolicyNextScenario",
+        "GetAutomatedReasoningPolicyTestCase",
+        "GetAutomatedReasoningPolicyTestResult",
+        "GetCustomModelDeployment",
+        "GetGuardrail",
+        "GetProjectDataRetentionStorage",
+        "GetResourcePolicy"
+      ]
+    },
+    "bedrockagent": {
+      "passed": 145,
+      "failed": 7,
+      "skipped": 0,
+      "total": 152,
+      "fidelity_pct": 95.4,
+      "unsupported_or_failing_apis": [
+        "ListKnowledgeBases",
+        "ListVpcConfigurations"
+      ]
+    },
+    "bedrockagentcore": {
+      "passed": 479,
+      "failed": 131,
+      "skipped": 0,
+      "total": 610,
+      "fidelity_pct": 78.5,
+      "unsupported_or_failing_apis": [
+        "CreatePaymentInstrument",
+        "CreatePaymentSession",
+        "DeleteCapacityProviderSession",
+        "DeleteDatasetGeneration",
+        "DeletePaymentInstrument",
+        "Evaluate",
+        "GetDatasetGeneration",
+        "GetPaymentInstrument",
+        "GetPaymentInstrumentBalance",
+        "GetResourceApiKey",
+        "InvokeAgentRuntime",
+        "InvokeAgentRuntimeCommand",
+        "InvokeHarness",
+        "ListDatasetGenerations",
+        "SearchRegistryRecords",
+        "StartBrowserSession",
+        "StopCodeInterpreterSession"
+      ]
+    },
+    "bedrockagentcorecontrol": {
+      "passed": 461,
+      "failed": 128,
+      "skipped": 0,
+      "total": 589,
+      "fidelity_pct": 78.3,
+      "unsupported_or_failing_apis": [
+        "CreateGateway",
+        "CreatePaymentConnector",
+        "DeleteBrowserProfile",
+        "DeleteGatewayRateLimit",
+        "GetConfigurationBundle",
+        "GetGatewayRateLimit",
+        "GetPolicy",
+        "GetPolicyGeneration",
+        "GetPolicyGenerationSummary",
+        "ListAgentInsightStores",
+        "ListCodeInterpreters",
+        "ListEvaluators",
+        "ListGatewayTargets",
+        "ListHarnessEndpoints",
+        "ListPolicyEngineSummaries",
+        "UpdateAgentInsightStore",
+        "UpdateGatewayRateLimit"
+      ]
+    },
+    "bedrockagentruntime": {
+      "passed": 257,
+      "failed": 14,
+      "skipped": 0,
+      "total": 271,
+      "fidelity_pct": 94.8,
+      "unsupported_or_failing_apis": [
+        "CheckIngestedDocumentAcl",
+        "GenerateQuery",
+        "GetIngestedDocumentAcl"
+      ]
+    },
+    "bedrockdataautomation": {
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0,
+      "total": 61,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "bedrockdataautomationruntime": {
+      "passed": 25,
+      "failed": 3,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 89.3,
+      "unsupported_or_failing_apis": []
+    },
+    "bedrockruntime": {
+      "passed": 181,
+      "failed": 84,
+      "skipped": 0,
+      "total": 265,
+      "fidelity_pct": 68.3,
+      "unsupported_or_failing_apis": [
+        "CountTokens"
+      ]
+    },
+    "billing": {
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "total": 33,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "billingconductor": {
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0,
+      "total": 25,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "braket": {
+      "passed": 23,
+      "failed": 2,
+      "skipped": 2,
+      "total": 27,
+      "fidelity_pct": 85.2,
+      "unsupported_or_failing_apis": [
+        "GetDevice",
+        "SearchJobs"
+      ]
+    },
+    "budgets": {
+      "passed": 47,
+      "failed": 0,
+      "skipped": 0,
+      "total": 47,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "chatbot": {
+      "passed": 50,
+      "failed": 2,
+      "skipped": 0,
+      "total": 52,
+      "fidelity_pct": 96.2,
+      "unsupported_or_failing_apis": [
+        "DescribeSlackUserIdentities",
+        "ListMicrosoftTeamsUserIdentities"
+      ]
+    },
+    "chimesdkidentity": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "chimesdkmediapipelines": {
+      "passed": 50,
+      "failed": 8,
+      "skipped": 0,
+      "total": 58,
+      "fidelity_pct": 86.2,
+      "unsupported_or_failing_apis": [
+        "CreateMediaStreamPipeline"
+      ]
+    },
+    "chimesdkmeetings": {
+      "passed": 47,
+      "failed": 0,
+      "skipped": 0,
+      "total": 47,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "chimesdkmessaging": {
+      "passed": 85,
+      "failed": 0,
+      "skipped": 0,
+      "total": 85,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "chimesdkvoice": {
+      "passed": 23,
+      "failed": 12,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 65.7,
+      "unsupported_or_failing_apis": [
+        "CreateVoiceProfileDomain",
+        "GetPhoneNumber",
+        "GetVoiceConnectorEmergencyCallingConfiguration",
+        "GetVoiceConnectorExternalSystemsConfiguration",
+        "GetVoiceConnectorOrigination",
+        "GetVoiceConnectorTerminationHealth",
+        "ListPhoneNumberOrders",
+        "ListPhoneNumbers",
+        "PutVoiceConnectorStreamingConfiguration"
+      ]
+    },
+    "cleanrooms": {
+      "passed": 80,
+      "failed": 15,
+      "skipped": 0,
+      "total": 95,
+      "fidelity_pct": 84.2,
+      "unsupported_or_failing_apis": [
+        "BatchGetSchema",
+        "BatchGetSchemaAnalysisRule",
+        "DisallowIntermediateTable",
+        "GetAnalysisLogExport",
+        "GetCollaborationConfiguredAudienceModelAssociation",
+        "GetSchemaAnalysisRule",
+        "ListCollaborationChangeRequests",
+        "ListProtectedQueries",
+        "StartProtectedQuery"
+      ]
+    },
+    "cleanroomsml": {
+      "passed": 21,
+      "failed": 5,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 80.8,
+      "unsupported_or_failing_apis": [
+        "GetConfiguredAudienceModel",
+        "StartAudienceExportJob",
+        "StartAudienceGenerationJob"
+      ]
+    },
+    "cloudcontrol": {
+      "passed": 293,
+      "failed": 37,
+      "skipped": 0,
+      "total": 330,
+      "fidelity_pct": 88.8,
+      "unsupported_or_failing_apis": [
+        "GetResource"
+      ]
+    },
+    "cloudextensions": {
+      "passed": 13,
+      "failed": 9,
+      "skipped": 0,
+      "total": 22,
+      "fidelity_pct": 59.1,
+      "unsupported_or_failing_apis": [
+        "CreateProfileEntry",
+        "GetProfileEntry",
+        "ListExtensions"
+      ]
+    },
+    "cloudformation": {
+      "passed": 2335,
+      "failed": 3615,
+      "skipped": 22,
+      "total": 5972,
+      "fidelity_pct": 39.1,
+      "unsupported_or_failing_apis": [
+        "BatchDescribeTypeConfigurations",
+        "ContinueUpdateRollback",
+        "CreateChangeSet",
+        "CreateGeneratedTemplate",
+        "CreateQueue",
+        "CreateStack",
+        "CreateStackRefactor",
+        "CreateStackSet",
+        "DeleteChangeSet",
+        "DeleteStack",
+        "DescribeChangeSet",
+        "DescribeChangeSetHooks",
+        "DescribeEvents",
+        "DescribePublisher",
+        "DescribeStackEvents",
+        "DescribeStackInstance",
+        "DescribeStackResourceDrifts",
+        "DescribeStackSetOperation",
+        "DescribeStacks",
+        "DescribeType"
+      ]
+    },
+    "cloudfront": {
+      "passed": 971,
+      "failed": 115,
+      "skipped": 1,
+      "total": 1087,
+      "fidelity_pct": 89.3,
+      "unsupported_or_failing_apis": [
+        "AssociateAlias",
+        "ChangeResourceRecordSets",
+        "CreateCloudFrontOriginAccessIdentity",
+        "CreateConnectionFunction",
+        "CreateDistribution",
+        "CreateDistributionWithTags",
+        "CreateInvalidation",
+        "CreateInvalidationForDistributionTenant",
+        "CreateResponseHeadersPolicy",
+        "DeleteAnycastIpList",
+        "DeleteFieldLevelEncryptionProfile",
+        "DeleteStreamingDistribution",
+        "GetCloudFrontOriginAccessIdentity",
+        "GetDistribution",
+        "GetFieldLevelEncryptionProfile",
+        "GetPublicKey",
+        "GetStreamingDistributionConfig",
+        "ListCachePolicies",
+        "ListDistributionTenants",
+        "ListDistributionsByAnycastIpListId"
+      ]
+    },
+    "cloudfrontkeyvaluestore": {
+      "passed": 0,
+      "failed": 75,
+      "skipped": 0,
+      "total": 75,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": [
+        "DescribeKeyValueStore"
+      ]
+    },
+    "cloudhsmv2": {
+      "passed": 8,
+      "failed": 1,
+      "skipped": 0,
+      "total": 9,
+      "fidelity_pct": 88.9,
+      "unsupported_or_failing_apis": [
+        "DescribeBackups"
+      ]
+    },
+    "cloudtrail": {
+      "passed": 371,
+      "failed": 24,
+      "skipped": 0,
+      "total": 395,
+      "fidelity_pct": 93.9,
+      "unsupported_or_failing_apis": [
+        "CreateTrail",
+        "ListPublicKeys"
+      ]
+    },
+    "cloudtraildata": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "cloudwatch": {
+      "passed": 1533,
+      "failed": 130,
+      "skipped": 16,
+      "total": 1679,
+      "fidelity_pct": 91.3,
+      "unsupported_or_failing_apis": [
+        "DescribeAlarmHistory",
+        "DescribeAlarms",
+        "DescribeAlarmsForMetric",
+        "DescribeAnomalyDetectors",
+        "GetMetricData",
+        "GetMetricStream",
+        "ListAlarmMuteRules",
+        "ListDashboards",
+        "ListTagsForResource",
+        "PutAnomalyDetector",
+        "PutLogAlarm",
+        "PutMetricAlarm",
+        "PutMetricDataQueryDefinition",
+        "UpdateResourceMetricsConfiguration"
+      ]
+    },
+    "cloudwatchevents": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "total": 1,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "cloudwatchlogs": {
+      "passed": 1829,
+      "failed": 121,
+      "skipped": 21,
+      "total": 1971,
+      "fidelity_pct": 92.8,
+      "unsupported_or_failing_apis": [
+        "AssociateKmsKey",
+        "DescribeConfigurationTemplates",
+        "GetLogRecord",
+        "StartQuery",
+        "TestTransformer"
+      ]
+    },
+    "cloudwatchomni": {
+      "passed": 67,
+      "failed": 25,
+      "skipped": 0,
+      "total": 92,
+      "fidelity_pct": 72.8,
+      "unsupported_or_failing_apis": [
+        "CompleteExperimentRun",
+        "CreateDomain",
+        "CreateIntegration",
+        "CreateOmniSlo",
+        "DeleteAlert",
+        "DeleteExperimentRun",
+        "GetExperimentRun",
+        "ListTelemetryFields",
+        "PutExperimentRunResults",
+        "PutIntelligenceConfiguration"
+      ]
+    },
+    "codeartifact": {
+      "passed": 285,
+      "failed": 63,
+      "skipped": 0,
+      "total": 348,
+      "fidelity_pct": 81.9,
+      "unsupported_or_failing_apis": [
+        "AssociateExternalConnection",
+        "CopyPackageVersions",
+        "CreatePackageGroup",
+        "CreateRepository",
+        "DeleteDomain",
+        "DeleteDomainPermissionsPolicy",
+        "DeletePackage",
+        "DeletePackageGroup",
+        "DeletePackageVersions",
+        "DeleteRepository",
+        "DeleteRepositoryPermissionsPolicy",
+        "DescribeDomain",
+        "DescribePackage",
+        "DescribePackageGroup",
+        "DescribePackageVersion",
+        "DescribeRepository",
+        "DisposePackageVersions",
+        "GetAssociatedPackageGroup",
+        "GetDomainPermissionsPolicy",
+        "GetPackageVersionAsset"
+      ]
+    },
+    "codebuild": {
+      "passed": 362,
+      "failed": 39,
+      "skipped": 0,
+      "total": 401,
+      "fidelity_pct": 90.3,
+      "unsupported_or_failing_apis": [
+        "BatchGetReports",
+        "DeleteReport",
+        "ListCuratedEnvironmentImages",
+        "ListReports",
+        "UpdateProjectVisibility"
+      ]
+    },
+    "codecommit": {
+      "passed": 428,
+      "failed": 25,
+      "skipped": 0,
+      "total": 453,
+      "fidelity_pct": 94.5,
+      "unsupported_or_failing_apis": [
+        "BatchGetRepositories",
+        "PostCommentForComparedCommit",
+        "UpdateApprovalRuleTemplateContent"
+      ]
+    },
+    "codeconnections": {
+      "passed": 56,
+      "failed": 1,
+      "skipped": 0,
+      "total": 57,
+      "fidelity_pct": 98.2,
+      "unsupported_or_failing_apis": [
+        "GetRepositorySyncStatus"
+      ]
+    },
+    "codedeploy": {
+      "passed": 353,
+      "failed": 23,
+      "skipped": 0,
+      "total": 376,
+      "fidelity_pct": 93.9,
+      "unsupported_or_failing_apis": [
+        "CreateDeployment",
+        "CreateDeploymentGroup",
+        "ListDeployments",
+        "UpdateDeploymentGroup"
+      ]
+    },
+    "codeguruprofiler": {
+      "passed": 96,
+      "failed": 2,
+      "skipped": 0,
+      "total": 98,
+      "fidelity_pct": 98.0,
+      "unsupported_or_failing_apis": [
+        "BatchGetFrameMetricData",
+        "PostAgentProfile"
+      ]
+    },
+    "codepipeline": {
+      "passed": 373,
+      "failed": 34,
+      "skipped": 0,
+      "total": 407,
+      "fidelity_pct": 91.6,
+      "unsupported_or_failing_apis": [
+        "CreatePipeline",
+        "GetPipelineExecution",
+        "GetPipelineState",
+        "ListActionExecutions",
+        "ListActionTypes",
+        "ListDeployActionExecutionTargets",
+        "ListPipelineExecutions",
+        "ListRuleTypes",
+        "ListTagsForResource"
+      ]
+    },
+    "codestarconnections": {
+      "passed": 50,
+      "failed": 10,
+      "skipped": 0,
+      "total": 60,
+      "fidelity_pct": 83.3,
+      "unsupported_or_failing_apis": [
+        "GetRepositoryLink"
+      ]
+    },
+    "codestarnotifications": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "cognitoidentity": {
+      "passed": 530,
+      "failed": 26,
+      "skipped": 0,
+      "total": 556,
+      "fidelity_pct": 95.3,
+      "unsupported_or_failing_apis": [
+        "CreateIdentityPool",
+        "GetCredentialsForIdentity",
+        "SetIdentityPoolRoles"
+      ]
+    },
+    "cognitoidentityprovider": {
+      "passed": 1775,
+      "failed": 109,
+      "skipped": 0,
+      "total": 1884,
+      "fidelity_pct": 94.2,
+      "unsupported_or_failing_apis": [
+        "AdminGetUser",
+        "AdminInitiateAuth",
+        "AdminListUserSessions",
+        "AdminRespondToAuthChallenge",
+        "AdminRevokeUserSession",
+        "CreateUserPool",
+        "DeleteUserPoolDomain",
+        "DescribeUserPoolDomain",
+        "ForgotPassword",
+        "GetDerivedToken",
+        "GetUserAuthFactors",
+        "GetUserPoolClientSessionConfiguration",
+        "InitiatePointInTimeRecovery",
+        "ListClientMetadataURLs",
+        "ListPointInTimeRecoveries",
+        "SetUICustomization"
+      ]
+    },
+    "comprehend": {
+      "passed": 119,
+      "failed": 37,
+      "skipped": 0,
+      "total": 156,
+      "fidelity_pct": 76.3,
+      "unsupported_or_failing_apis": [
+        "BatchDetectKeyPhrases",
+        "BatchDetectSyntax",
+        "BatchDetectTargetedSentiment",
+        "ClassifyDocument",
+        "DeleteBucket",
+        "DeleteEndpoint",
+        "DeleteEntityRecognizer",
+        "DescribeEntityRecognizer",
+        "DetectTargetedSentiment",
+        "ImportModel",
+        "ListDocumentClassifierSummaries",
+        "ListEntityRecognizerSummaries",
+        "ListEntityRecognizers",
+        "StopTrainingEntityRecognizer",
+        "UpdateEndpoint",
+        "UpdateFlywheel"
+      ]
+    },
+    "comprehendmedical": {
+      "passed": 39,
+      "failed": 12,
+      "skipped": 0,
+      "total": 51,
+      "fidelity_pct": 76.5,
+      "unsupported_or_failing_apis": [
+        "DetectEntitiesV2",
+        "InferICD10CM",
+        "InferRxNorm",
+        "InferSNOMEDCT"
+      ]
+    },
+    "computeoptimizer": {
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "computeoptimizerautomation": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "configservice": {
+      "passed": 370,
+      "failed": 38,
+      "skipped": 0,
+      "total": 408,
+      "fidelity_pct": 90.7,
+      "unsupported_or_failing_apis": [
+        "DescribeConformancePackStatus",
+        "GetOrganizationConfigRuleDetailedStatus",
+        "GetOrganizationConformancePackDetailedStatus",
+        "ListConformancePackComplianceScores"
+      ]
+    },
+    "connect": {
+      "passed": 47,
+      "failed": 67,
+      "skipped": 0,
+      "total": 114,
+      "fidelity_pct": 41.2,
+      "unsupported_or_failing_apis": [
+        "BatchDescribeDataTableValue",
+        "CreateAgentStatus",
+        "CreateContactFlowModule",
+        "CreateContactFlowVersion",
+        "CreateEvaluationForm",
+        "CreateHoursOfOperationOverride",
+        "CreateRule",
+        "CreateTaskTemplate",
+        "DescribeSecurityProfile",
+        "GetFlowAssociation",
+        "GetMetricDataV2",
+        "ListEvaluationFormAIVersions",
+        "ListQueueEmailAddresses",
+        "ListQuickConnects",
+        "ListRoutingProfileQueues",
+        "ListRoutingProfiles",
+        "ListViews",
+        "StartContactMediaProcessing",
+        "StopTestCaseExecution",
+        "UpdateContactAttributes"
+      ]
+    },
+    "connectcampaigns": {
+      "passed": 68,
+      "failed": 1,
+      "skipped": 0,
+      "total": 69,
+      "fidelity_pct": 98.6,
+      "unsupported_or_failing_apis": []
+    },
+    "connectcampaignsv2": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "connectcases": {
+      "passed": 33,
+      "failed": 14,
+      "skipped": 0,
+      "total": 47,
+      "fidelity_pct": 70.2,
+      "unsupported_or_failing_apis": [
+        "UpdateRelatedItem"
+      ]
+    },
+    "connectcontactlens": {
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "total": 17,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "connecthealth": {
+      "passed": 44,
+      "failed": 9,
+      "skipped": 0,
+      "total": 53,
+      "fidelity_pct": 83.0,
+      "unsupported_or_failing_apis": [
+        "CreateDomain"
+      ]
+    },
+    "connectparticipant": {
+      "passed": 38,
+      "failed": 1,
+      "skipped": 0,
+      "total": 39,
+      "fidelity_pct": 97.4,
+      "unsupported_or_failing_apis": []
+    },
+    "connectscheduling": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "total": 2,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "context": {
+      "passed": 4,
+      "failed": 27,
+      "skipped": 0,
+      "total": 31,
+      "fidelity_pct": 12.9,
+      "unsupported_or_failing_apis": [
+        "CreateChangeSet",
+        "CreateCurationPolicy",
+        "DeleteConnection",
+        "GetCurationProposal",
+        "SearchAgentContext"
+      ]
+    },
+    "continuum": {
+      "passed": 0,
+      "failed": 24,
+      "skipped": 0,
+      "total": 24,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": [
+        "CreatePackageDecision",
+        "CreateSupplyChainPolicyException",
+        "DeleteSupplyChainPolicyException",
+        "GetPackageDecision",
+        "GetResourcePolicy",
+        "GetSupplyChainManagedPolicy",
+        "GetSupplyChainPolicy",
+        "GetSupplyChainPolicyException",
+        "ListCollectors",
+        "ListDecisionEvidence",
+        "ListEnvironments",
+        "ListIntegrations",
+        "ListPackageDecisions",
+        "ListSupplyChainPolicies",
+        "ListSupplyChainPolicyExceptions",
+        "TagResource",
+        "UntagResource",
+        "UpdateIntegration",
+        "UpdateSupplyChainPolicy"
+      ]
+    },
+    "controlcatalog": {
+      "passed": 73,
+      "failed": 6,
+      "skipped": 0,
+      "total": 79,
+      "fidelity_pct": 92.4,
+      "unsupported_or_failing_apis": [
+        "GetControl",
+        "ListCommonControls",
+        "ListControlMappings",
+        "ListControls",
+        "ListObjectives"
+      ]
+    },
+    "controltower": {
+      "passed": 21,
+      "failed": 2,
+      "skipped": 0,
+      "total": 23,
+      "fidelity_pct": 91.3,
+      "unsupported_or_failing_apis": [
+        "ListTagsForResource",
+        "TagResource"
+      ]
+    },
+    "costandusagereportservice": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "total": 12,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "costexplorer": {
+      "passed": 31,
+      "failed": 22,
+      "skipped": 0,
+      "total": 53,
+      "fidelity_pct": 58.5,
+      "unsupported_or_failing_apis": [
+        "GetAnomalies",
+        "GetApproximateUsageRecords",
+        "GetCommitmentPurchaseAnalysis",
+        "GetCostAndUsage",
+        "GetCostAndUsageComparisons",
+        "GetCostAndUsageWithResources",
+        "GetCostCategories",
+        "GetCostForecast",
+        "GetReservationPurchaseRecommendation",
+        "GetReservationUtilization",
+        "GetSavingsPlanPurchaseRecommendationDetails",
+        "GetSavingsPlansCoverage",
+        "GetSavingsPlansPurchaseRecommendation",
+        "GetSavingsPlansUtilization",
+        "GetSavingsPlansUtilizationDetails",
+        "GetTags",
+        "GetUsageForecast",
+        "ProvideAnomalyFeedback",
+        "StartCommitmentPurchaseAnalysis"
+      ]
+    },
+    "costoptimizationhub": {
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "total": 23,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "credentialbroker": {
+      "passed": 3,
+      "failed": 2,
+      "skipped": 0,
+      "total": 5,
+      "fidelity_pct": 60.0,
+      "unsupported_or_failing_apis": [
+        "CompleteOAuthSessionBinding"
+      ]
+    },
+    "credentialbrokercontrol": {
+      "passed": 31,
+      "failed": 3,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 91.2,
+      "unsupported_or_failing_apis": [
+        "CreateCredentialProvider",
+        "UntagResource"
+      ]
+    },
+    "customerprofiles": {
+      "passed": 158,
+      "failed": 30,
+      "skipped": 0,
+      "total": 188,
+      "fidelity_pct": 84.0,
+      "unsupported_or_failing_apis": [
+        "BatchGetIntentForProfile",
+        "CreateRecommenderFilter",
+        "CreateSegmentEstimate",
+        "DeleteRecommender",
+        "GetMatches",
+        "GetObjectTypeAttributeStatistics",
+        "GetProfileRecommendations",
+        "ListCalculatedAttributeDefinitions",
+        "ListIdentityResolutionJobs",
+        "ListObjectTypeAttributes",
+        "ListRecommenderFilters",
+        "ListRecommenderRecipes",
+        "ListRecommenders",
+        "ListUploadJobs",
+        "ListWorkflows",
+        "PutDomainObjectType",
+        "SearchRecommendations"
+      ]
+    },
+    "databasemigrationservice": {
+      "passed": 49,
+      "failed": 35,
+      "skipped": 0,
+      "total": 84,
+      "fidelity_pct": 58.3,
+      "unsupported_or_failing_apis": [
+        "ApplyPendingMaintenanceAction",
+        "CancelReplicationTaskAssessmentRun",
+        "DeleteConnection",
+        "DeleteReplicationTaskAssessmentRun",
+        "DescribeApplicableIndividualAssessments",
+        "DescribeConversionConfiguration",
+        "DescribeEndpointSettings",
+        "DescribeEngineVersions",
+        "DescribeEvents",
+        "DescribeMetadataModelChildren",
+        "DescribeReplicationTaskIndividualAssessments",
+        "DescribeReplications",
+        "ModifyMigrationProject",
+        "ModifyReplicationConfig",
+        "MoveReplicationTask",
+        "ReloadReplicationTables",
+        "ReloadTables",
+        "StartDataMigration",
+        "StartExtensionPackAssociation",
+        "StartMetadataModelCreation"
+      ]
+    },
+    "databrew": {
+      "passed": 44,
+      "failed": 15,
+      "skipped": 0,
+      "total": 59,
+      "fidelity_pct": 74.6,
+      "unsupported_or_failing_apis": [
+        "StopJobRun",
+        "TagResource"
+      ]
+    },
+    "dataexchange": {
+      "passed": 52,
+      "failed": 3,
+      "skipped": 0,
+      "total": 55,
+      "fidelity_pct": 94.5,
+      "unsupported_or_failing_apis": []
+    },
+    "datasync": {
+      "passed": 46,
+      "failed": 12,
+      "skipped": 0,
+      "total": 58,
+      "fidelity_pct": 79.3,
+      "unsupported_or_failing_apis": [
+        "CreateLocationFsxOpenZfs",
+        "DescribeLocationAzureBlob",
+        "DescribeTask",
+        "ListTaskExecutions"
+      ]
+    },
+    "datazone": {
+      "passed": 107,
+      "failed": 64,
+      "skipped": 0,
+      "total": 171,
+      "fidelity_pct": 62.6,
+      "unsupported_or_failing_apis": [
+        "AssociateGovernedTerms",
+        "BatchPutAttributesMetadata",
+        "CreateConnection",
+        "CreateDesignation",
+        "CreateDomain",
+        "CreateEnvironment",
+        "CreateRule",
+        "CreateSubscriptionRequest",
+        "DeleteConnection",
+        "DeleteListing",
+        "GetConnection",
+        "GetGroupProfile",
+        "GetJobRun",
+        "GetNotebookExport",
+        "ListAssetFilters",
+        "ListConnections",
+        "ListDataSourceRuns",
+        "ListRules",
+        "ListSubscriptionGrants",
+        "ListSubscriptionRequests"
+      ]
+    },
+    "dax": {
+      "passed": 27,
+      "failed": 5,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 84.4,
+      "unsupported_or_failing_apis": []
+    },
+    "deadline": {
+      "passed": 140,
+      "failed": 28,
+      "skipped": 0,
+      "total": 168,
+      "fidelity_pct": 83.3,
+      "unsupported_or_failing_apis": [
+        "BatchGetTask",
+        "BatchGetWorker",
+        "DisassociateMemberFromFarm",
+        "DisassociateMemberFromFleet",
+        "GetMonitorSettings",
+        "GetSessionAction",
+        "ListAvailableMeteredProducts",
+        "ListJobParameterDefinitions",
+        "ListMemberships",
+        "ListQueueEnvironments",
+        "ListQueueFleetAssociations",
+        "ListQueueLimitAssociations",
+        "ListVolumes",
+        "SearchWorkers",
+        "StartSessionsStatisticsAggregation"
+      ]
+    },
+    "detective": {
+      "passed": 43,
+      "failed": 3,
+      "skipped": 0,
+      "total": 46,
+      "fidelity_pct": 93.5,
+      "unsupported_or_failing_apis": [
+        "BatchGetMembershipDatasources",
+        "ListIndicators",
+        "ListInvitations"
+      ]
+    },
+    "devicefarm": {
+      "passed": 8,
+      "failed": 14,
+      "skipped": 0,
+      "total": 22,
+      "fidelity_pct": 36.4,
+      "unsupported_or_failing_apis": [
+        "CreateInstanceProfile",
+        "CreateTestGridProject",
+        "DeleteDevicePool",
+        "ListDevicePools",
+        "ListDevices",
+        "ListOfferings",
+        "ListRuns",
+        "StopJob",
+        "StopRemoteAccessSession"
+      ]
+    },
+    "devopsagent": {
+      "passed": 82,
+      "failed": 6,
+      "skipped": 0,
+      "total": 88,
+      "fidelity_pct": 93.2,
+      "unsupported_or_failing_apis": [
+        "GetAssetFile",
+        "ListPendingMessages",
+        "UpdateApprovalAction"
+      ]
+    },
+    "directconnect": {
+      "passed": 6,
+      "failed": 5,
+      "skipped": 0,
+      "total": 11,
+      "fidelity_pct": 54.5,
+      "unsupported_or_failing_apis": [
+        "CreateDirectConnectGatewayAssociationProposal",
+        "DescribeLocations"
+      ]
+    },
+    "directoryservice": {
+      "passed": 198,
+      "failed": 21,
+      "skipped": 0,
+      "total": 219,
+      "fidelity_pct": 90.4,
+      "unsupported_or_failing_apis": [
+        "DescribeDirectories",
+        "RejectSharedDirectory",
+        "RestoreFromSnapshot"
+      ]
+    },
+    "directoryservicedata": {
+      "passed": 22,
+      "failed": 4,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 84.6,
+      "unsupported_or_failing_apis": []
+    },
+    "dlm": {
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "docdb": {
+      "passed": 27,
+      "failed": 5,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 84.4,
+      "unsupported_or_failing_apis": [
+        "CreateDBCluster",
+        "DescribeDBEngineVersions",
+        "DescribeDBInstances",
+        "DescribeEngineDefaultClusterParameters"
+      ]
+    },
+    "docdbelastic": {
+      "passed": 47,
+      "failed": 0,
+      "skipped": 0,
+      "total": 47,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "drs": {
+      "passed": 31,
+      "failed": 9,
+      "skipped": 0,
+      "total": 40,
+      "fidelity_pct": 77.5,
+      "unsupported_or_failing_apis": [
+        "CancelRecoveryPlanExecution",
+        "CreateRecoveryPlan",
+        "DeleteRecoveryPlanExecution",
+        "DescribeJobs",
+        "GetRecoveryPlanStep"
+      ]
+    },
+    "dsql": {
+      "passed": 49,
+      "failed": 21,
+      "skipped": 0,
+      "total": 70,
+      "fidelity_pct": 70.0,
+      "unsupported_or_failing_apis": []
+    },
+    "dynamodb": {
+      "passed": 3702,
+      "failed": 183,
+      "skipped": 1,
+      "total": 3886,
+      "fidelity_pct": 95.3,
+      "unsupported_or_failing_apis": [
+        "BatchWriteItem",
+        "CreateTable",
+        "DeleteItem",
+        "DescribeBulkOperation",
+        "DescribeTable",
+        "DescribeTableReplicaAutoScaling",
+        "ExecuteStatement",
+        "ExportTableToPointInTime",
+        "GetItem",
+        "ImportTable",
+        "ListTables",
+        "PutItem",
+        "Query",
+        "Scan",
+        "StartBulkPutItems",
+        "TransactGetItems",
+        "UpdateItem"
+      ]
+    },
+    "dynamodbstreams": {
+      "passed": 55,
+      "failed": 8,
+      "skipped": 0,
+      "total": 63,
+      "fidelity_pct": 87.3,
+      "unsupported_or_failing_apis": [
+        "DescribeStream"
+      ]
+    },
+    "ebs": {
+      "passed": 86,
+      "failed": 3,
+      "skipped": 0,
+      "total": 89,
+      "fidelity_pct": 96.6,
+      "unsupported_or_failing_apis": [
+        "CompleteSnapshot",
+        "DescribeSnapshots"
+      ]
+    },
+    "ec2": {
+      "passed": 2903,
+      "failed": 1392,
+      "skipped": 3,
+      "total": 4298,
+      "fidelity_pct": 67.5,
+      "unsupported_or_failing_apis": [
+        "AssignIpv6Addresses",
+        "AssociateApplicationStatusCheck",
+        "AssociateNetworkingFlexCostAllocationPolicy",
+        "AssociateVpcCidrBlock",
+        "AttachImageWatermark",
+        "AttachVolume",
+        "AuthorizeSecurityGroupIngress",
+        "CopyImage",
+        "CopySnapshot",
+        "CopyVolumes",
+        "CreateApplicationStatusCheck",
+        "CreateFleet",
+        "CreateFlowLogs",
+        "CreateImage",
+        "CreateImageUsageReport",
+        "CreateInstanceConnectEndpoint",
+        "CreateInstanceEventWindow",
+        "CreateInstanceExportTask",
+        "CreateIpamExternalResourceVerificationToken",
+        "CreateLaunchTemplate"
+      ]
+    },
+    "ec2instanceconnect": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "total": 8,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "ecr": {
+      "passed": 592,
+      "failed": 71,
+      "skipped": 25,
+      "total": 688,
+      "fidelity_pct": 86.0,
+      "unsupported_or_failing_apis": [
+        "DeleteRepositoryCreationTemplate",
+        "GetAuthorizationToken",
+        "ListImages",
+        "PutImage"
+      ]
+    },
+    "ecrpublic": {
+      "passed": 102,
+      "failed": 111,
+      "skipped": 0,
+      "total": 213,
+      "fidelity_pct": 47.9,
+      "unsupported_or_failing_apis": [
+        "AssociateRepositories",
+        "CreatePremiumRepository",
+        "DeletePremiumRepository",
+        "DeletePremiumRepositoryPolicy",
+        "DeleteRepositoryPolicy",
+        "DescribeEntitledImageTags",
+        "DescribeEntitledImages",
+        "DescribeEntitledRepositories",
+        "DescribeImageScanFindings",
+        "DescribePremiumRepositories",
+        "DisassociateRepositories",
+        "GetDownloadUrlForPublisherReport",
+        "GetPremiumRepositoryPolicy",
+        "GetRepositoryPolicy",
+        "ListPublisherReports",
+        "PutPremiumRepositoryProducts",
+        "SetImageStatus",
+        "SetPremiumRepositoryPolicy"
+      ]
+    },
+    "ecs": {
+      "passed": 1059,
+      "failed": 204,
+      "skipped": 39,
+      "total": 1302,
+      "fidelity_pct": 81.3,
+      "unsupported_or_failing_apis": [
+        "CreateExpressGatewayService",
+        "CreateService",
+        "DeleteExpressGatewayService",
+        "DescribeClusters",
+        "DescribeContainerInstances",
+        "DescribeDaemonTaskDefinition",
+        "DescribeExpressGatewayService",
+        "DescribeServices",
+        "DescribeTaskDefinition",
+        "ListAccountSettings",
+        "ListGatewayClusterAssociations",
+        "RegisterTaskDefinition",
+        "RunTask",
+        "StopTask",
+        "UpdateService"
+      ]
+    },
+    "efs": {
+      "passed": 65,
+      "failed": 9,
+      "skipped": 0,
+      "total": 74,
+      "fidelity_pct": 87.8,
+      "unsupported_or_failing_apis": [
+        "PutLifecycleConfiguration"
+      ]
+    },
+    "eks": {
+      "passed": 466,
+      "failed": 66,
+      "skipped": 0,
+      "total": 532,
+      "fidelity_pct": 87.6,
+      "unsupported_or_failing_apis": [
+        "DescribeAddonConfiguration",
+        "DescribeAddonVersions",
+        "DescribeClusterVersions",
+        "ListAccessEntries"
+      ]
+    },
+    "eksauth": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "elasticache": {
+      "passed": 269,
+      "failed": 30,
+      "skipped": 0,
+      "total": 299,
+      "fidelity_pct": 90.0,
+      "unsupported_or_failing_apis": [
+        "DescribeCacheClusters",
+        "DescribeCacheParameters",
+        "DescribeEngineDefaultParameters",
+        "DescribeReplicationGroups",
+        "DescribeReservedCacheNodesOfferings",
+        "DescribeServerlessCaches",
+        "DescribeServiceUpdates"
+      ]
+    },
+    "elasticbeanstalk": {
+      "passed": 276,
+      "failed": 51,
+      "skipped": 0,
+      "total": 327,
+      "fidelity_pct": 84.4,
+      "unsupported_or_failing_apis": [
+        "DescribeConfigurationSettings",
+        "ListPlatformBranches",
+        "RequestEnvironmentInfo",
+        "RetrieveEnvironmentInfo",
+        "TerminateEnvironment",
+        "UpdateEnvironment"
+      ]
+    },
+    "elasticloadbalancing": {
+      "passed": 31,
+      "failed": 29,
+      "skipped": 0,
+      "total": 60,
+      "fidelity_pct": 51.7,
+      "unsupported_or_failing_apis": [
+        "CreateLoadBalancer",
+        "DescribeLoadBalancerPolicies",
+        "DescribeLoadBalancerPolicyTypes",
+        "DescribeLoadBalancers",
+        "ModifyLoadBalancerAttributes"
+      ]
+    },
+    "elasticloadbalancingv2": {
+      "passed": 808,
+      "failed": 116,
+      "skipped": 8,
+      "total": 932,
+      "fidelity_pct": 86.7,
+      "unsupported_or_failing_apis": [
+        "AddTrustStoreRevocations",
+        "DescribeLoadBalancers",
+        "DescribeSSLPolicies",
+        "DescribeTags",
+        "DescribeTargetHealth"
+      ]
+    },
+    "elasticsearchservice": {
+      "passed": 23,
+      "failed": 17,
+      "skipped": 0,
+      "total": 40,
+      "fidelity_pct": 57.5,
+      "unsupported_or_failing_apis": [
+        "CreateElasticsearchDomain",
+        "DescribeDomainAutoTunes",
+        "DescribeInboundCrossClusterSearchConnections",
+        "DescribePackages",
+        "DescribeReservedElasticsearchInstanceOfferings",
+        "DescribeReservedElasticsearchInstances",
+        "DescribeVpcEndpoints",
+        "GetPackageVersionHistory",
+        "GetUpgradeStatus",
+        "ListElasticsearchInstanceTypes",
+        "ListElasticsearchVersions",
+        "PurchaseReservedElasticsearchInstanceOffering",
+        "UpdateClone"
+      ]
+    },
+    "elbproxy": {
+      "passed": 2,
+      "failed": 9,
+      "skipped": 0,
+      "total": 11,
+      "fidelity_pct": 18.2,
+      "unsupported_or_failing_apis": [
+        "GetProxyAttributes",
+        "ListProxyVersions"
+      ]
+    },
+    "elementalinference": {
+      "passed": 50,
+      "failed": 2,
+      "skipped": 0,
+      "total": 52,
+      "fidelity_pct": 96.2,
+      "unsupported_or_failing_apis": []
+    },
+    "emr": {
+      "passed": 377,
+      "failed": 30,
+      "skipped": 0,
+      "total": 407,
+      "fidelity_pct": 92.6,
+      "unsupported_or_failing_apis": [
+        "CreateStudio",
+        "DescribeCluster",
+        "DescribeReleaseLabel"
+      ]
+    },
+    "emrcontainers": {
+      "passed": 30,
+      "failed": 7,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 81.1,
+      "unsupported_or_failing_apis": [
+        "DescribeJobRun"
+      ]
+    },
+    "emrserverless": {
+      "passed": 71,
+      "failed": 21,
+      "skipped": 0,
+      "total": 92,
+      "fidelity_pct": 77.2,
+      "unsupported_or_failing_apis": [
+        "GetDashboardForJobRun",
+        "GetResourceDashboard"
+      ]
+    },
+    "endusermessaging": {
+      "passed": 57,
+      "failed": 5,
+      "skipped": 0,
+      "total": 62,
+      "fidelity_pct": 91.9,
+      "unsupported_or_failing_apis": [
+        "CreateBrandProfileFromRegistration",
+        "CreateNotifyCodeConfiguration",
+        "GetJob"
+      ]
+    },
+    "entityresolution": {
+      "passed": 31,
+      "failed": 5,
+      "skipped": 0,
+      "total": 36,
+      "fidelity_pct": 86.1,
+      "unsupported_or_failing_apis": [
+        "ListIdNamespaces"
+      ]
+    },
+    "eventbridge": {
+      "passed": 1398,
+      "failed": 100,
+      "skipped": 2,
+      "total": 1500,
+      "fidelity_pct": 93.2,
+      "unsupported_or_failing_apis": [
+        "DescribeEventBus",
+        "ListApiDestinations",
+        "PutEvents"
+      ]
+    },
+    "eventbridgev2": {
+      "passed": 72,
+      "failed": 5,
+      "skipped": 0,
+      "total": 77,
+      "fidelity_pct": 93.5,
+      "unsupported_or_failing_apis": [
+        "CreateEventBus",
+        "CreateEventSource"
+      ]
+    },
+    "evs": {
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "firehose": {
+      "passed": 426,
+      "failed": 26,
+      "skipped": 0,
+      "total": 452,
+      "fidelity_pct": 94.2,
+      "unsupported_or_failing_apis": [
+        "CreateDeliveryStream",
+        "UntagDeliveryStream",
+        "UpdateDestination"
+      ]
+    },
+    "fis": {
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "total": 116,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "fms": {
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "freetier": {
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "fsx": {
+      "passed": 17,
+      "failed": 24,
+      "skipped": 0,
+      "total": 41,
+      "fidelity_pct": 41.5,
+      "unsupported_or_failing_apis": [
+        "CreateFileCache",
+        "CreateStorageVirtualMachine",
+        "DescribeFileSystemAliases",
+        "DescribeSnapmirrorRelationships",
+        "DescribeStorageVirtualMachinePeers",
+        "DescribeStorageVirtualMachines",
+        "UpdateSnapshot"
+      ]
+    },
+    "gamelift": {
+      "passed": 82,
+      "failed": 45,
+      "skipped": 0,
+      "total": 127,
+      "fidelity_pct": 64.6,
+      "unsupported_or_failing_apis": [
+        "ClaimGameServer",
+        "CreateBuild",
+        "CreateContainerGroupDefinition",
+        "CreatePlayerSessions",
+        "DeregisterGameServer",
+        "DescribeContainerFleet",
+        "DescribeFleetCapacity",
+        "DescribeFleetDeployment",
+        "DescribeFleetLocationCapacity",
+        "DescribeFleetPortSettings",
+        "DescribeFleetUtilization",
+        "DescribeGameServerGroup",
+        "DescribeGameSessionDetails",
+        "DescribeInstances",
+        "DescribePlayerSessions",
+        "DescribeRuntimeConfiguration",
+        "GetComputeAccess",
+        "GetGameSessionLogUrl",
+        "ListFleetDeployments",
+        "RegisterGameServer"
+      ]
+    },
+    "gameliftstreams": {
+      "passed": 83,
+      "failed": 6,
+      "skipped": 0,
+      "total": 89,
+      "fidelity_pct": 93.3,
+      "unsupported_or_failing_apis": [
+        "ListApplicationShaderCaches"
+      ]
+    },
+    "geomaps": {
+      "passed": 18,
+      "failed": 10,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 64.3,
+      "unsupported_or_failing_apis": [
+        "GetGlyphs",
+        "GetSprites",
+        "GetStyleDescriptor"
+      ]
+    },
+    "geoplaces": {
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "georoutes": {
+      "passed": 73,
+      "failed": 6,
+      "skipped": 0,
+      "total": 79,
+      "fidelity_pct": 92.4,
+      "unsupported_or_failing_apis": [
+        "OptimizeWaypoints",
+        "SnapToRoads"
+      ]
+    },
+    "globalaccelerator": {
+      "passed": 14,
+      "failed": 8,
+      "skipped": 0,
+      "total": 22,
+      "fidelity_pct": 63.6,
+      "unsupported_or_failing_apis": [
+        "CreateCrossAccountAttachment",
+        "ListCustomRoutingListeners",
+        "ListCustomRoutingPortMappings",
+        "ListTagsForResource"
+      ]
+    },
+    "glue": {
+      "passed": 1107,
+      "failed": 294,
+      "skipped": 2,
+      "total": 1403,
+      "fidelity_pct": 78.9,
+      "unsupported_or_failing_apis": [
+        "BatchGetDataQualityRulesetEvaluationRun",
+        "BatchGetDevEndpoints",
+        "BatchGetTableOptimizer",
+        "CancelDataQualityRuleRecommendationRun",
+        "CreateDevEndpoint",
+        "CreateGlossary",
+        "CreateGlossaryTerm",
+        "CreateIntegration",
+        "CreateUserDefinedFunction",
+        "DeleteColumnStatisticsForPartition",
+        "DeleteSchema",
+        "DeleteSchemaVersions",
+        "DescribeConnectionType",
+        "DescribeInboundIntegrations",
+        "DescribeIntegrations",
+        "GetAsset",
+        "GetConnection",
+        "GetDatabases",
+        "GetDevEndpoint",
+        "GetGlossary"
+      ]
+    },
+    "grafana": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "total": 24,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "greengrassv2": {
+      "passed": 117,
+      "failed": 27,
+      "skipped": 0,
+      "total": 144,
+      "fidelity_pct": 81.2,
+      "unsupported_or_failing_apis": [
+        "UpdateConnectivityInfo"
+      ]
+    },
+    "groundstation": {
+      "passed": 30,
+      "failed": 4,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 88.2,
+      "unsupported_or_failing_apis": []
+    },
+    "guardduty": {
+      "passed": 171,
+      "failed": 19,
+      "skipped": 0,
+      "total": 190,
+      "fidelity_pct": 90.0,
+      "unsupported_or_failing_apis": [
+        "GetInvestigation",
+        "GetThreatEntitySet",
+        "GetTrustedEntitySet"
+      ]
+    },
+    "health": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "total": 1,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "healthlake": {
+      "passed": 45,
+      "failed": 1,
+      "skipped": 0,
+      "total": 46,
+      "fidelity_pct": 97.8,
+      "unsupported_or_failing_apis": [
+        "DeleteObject"
+      ]
+    },
+    "iam": {
+      "passed": 1768,
+      "failed": 220,
+      "skipped": 1,
+      "total": 1989,
+      "fidelity_pct": 88.9,
+      "unsupported_or_failing_apis": [
+        "AssumeRole",
+        "CreateAccessKey",
+        "CreateWorkloadIdentityProvider",
+        "CreateWorkloadIdentityProviderOutboundSigner",
+        "DeleteWorkloadIdentityProviderOutboundSigner",
+        "DisableWorkloadIdentityProviderOutboundSigner",
+        "EnableWorkloadIdentityProviderOutboundSigner",
+        "GetOpenIDConnectProvider",
+        "GetPolicy",
+        "GetPolicyVersion",
+        "GetSAMLProvider",
+        "GetServiceLastAccessedDetails",
+        "ListAccessKeys",
+        "SimulateCustomPolicy"
+      ]
+    },
+    "identitystore": {
+      "passed": 94,
+      "failed": 4,
+      "skipped": 0,
+      "total": 98,
+      "fidelity_pct": 95.9,
+      "unsupported_or_failing_apis": []
+    },
+    "imagebuilder": {
+      "passed": 152,
+      "failed": 47,
+      "skipped": 0,
+      "total": 199,
+      "fidelity_pct": 76.4,
+      "unsupported_or_failing_apis": [
+        "CreateInfrastructureConfiguration",
+        "CreateLifecyclePolicy",
+        "DeleteLogGroup",
+        "DistributeImage",
+        "GetDistributionConfiguration",
+        "GetLifecycleExecution",
+        "ListImageScanFindings",
+        "ListLifecycleExecutions",
+        "ListWorkflowStepExecutions",
+        "SendWorkflowStepAction"
+      ]
+    },
+    "inspector2": {
+      "passed": 30,
+      "failed": 12,
+      "skipped": 0,
+      "total": 42,
+      "fidelity_pct": 71.4,
+      "unsupported_or_failing_apis": [
+        "BatchAssociateCodeSecurityScanConfiguration",
+        "CancelFindingsReport",
+        "CreateFindingsReport",
+        "GetClustersForImage",
+        "GetCodeSecurityScanConfiguration",
+        "GetFindingsReportStatus",
+        "ListCoverage",
+        "ListFindings"
+      ]
+    },
+    "inspectorscan": {
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "interconnect": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "total": 24,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "internetmonitor": {
+      "passed": 32,
+      "failed": 2,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 94.1,
+      "unsupported_or_failing_apis": []
+    },
+    "invoicing": {
+      "passed": 27,
+      "failed": 2,
+      "skipped": 0,
+      "total": 29,
+      "fidelity_pct": 93.1,
+      "unsupported_or_failing_apis": [
+        "BatchGetInvoiceProfile",
+        "ListInvoiceSummaries"
+      ]
+    },
+    "iot": {
+      "passed": 702,
+      "failed": 172,
+      "skipped": 0,
+      "total": 874,
+      "fidelity_pct": 80.3,
+      "unsupported_or_failing_apis": [
+        "AcceptCertificateTransfer",
+        "CancelAuditMitigationActionsTask",
+        "CreateCertificateProvider",
+        "CreateMitigationAction",
+        "DeleteCommandExecution",
+        "DeletePolicyVersion",
+        "DescribeAuditFinding",
+        "DescribeAuditMitigationActionsTask",
+        "GetTopicRuleDestination",
+        "ListAuditFindings",
+        "ListAuditTasks",
+        "ListPolicyPrincipals",
+        "ListRelatedResourcesForAuditFinding",
+        "ListThingTypes",
+        "RejectCertificateTransfer",
+        "StartAuditMitigationActionsTask",
+        "UpdateAuditSuppression",
+        "UpdateDynamicThingGroup",
+        "UpdateEventConfigurations",
+        "UpdateScheduledAudit"
+      ]
+    },
+    "iotdataplane": {
+      "passed": 140,
+      "failed": 11,
+      "skipped": 0,
+      "total": 151,
+      "fidelity_pct": 92.7,
+      "unsupported_or_failing_apis": []
+    },
+    "iotdeviceadvisor": {
+      "passed": 29,
+      "failed": 2,
+      "skipped": 0,
+      "total": 31,
+      "fidelity_pct": 93.5,
+      "unsupported_or_failing_apis": []
+    },
+    "iotjobsdataplane": {
+      "passed": 65,
+      "failed": 6,
+      "skipped": 0,
+      "total": 71,
+      "fidelity_pct": 91.5,
+      "unsupported_or_failing_apis": []
+    },
+    "iotmanagedintegrations": {
+      "passed": 31,
+      "failed": 13,
+      "skipped": 0,
+      "total": 44,
+      "fidelity_pct": 70.5,
+      "unsupported_or_failing_apis": [
+        "GetManagedThingState",
+        "ListCloudConnectors",
+        "ListConnectorDestinations",
+        "ListDestinations",
+        "ListNotificationConfigurations",
+        "ListOtaTaskConfigurations",
+        "SendConnectorEvent",
+        "SendManagedThingCommand",
+        "UpdateAccountAssociation",
+        "UpdateOtaTask"
+      ]
+    },
+    "iotsecuretunneling": {
+      "passed": 27,
+      "failed": 8,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 77.1,
+      "unsupported_or_failing_apis": []
+    },
+    "iotsitewise": {
+      "passed": 273,
+      "failed": 7,
+      "skipped": 0,
+      "total": 280,
+      "fidelity_pct": 97.5,
+      "unsupported_or_failing_apis": []
+    },
+    "iottwinmaker": {
+      "passed": 35,
+      "failed": 3,
+      "skipped": 0,
+      "total": 38,
+      "fidelity_pct": 92.1,
+      "unsupported_or_failing_apis": []
+    },
+    "iotwireless": {
+      "passed": 71,
+      "failed": 24,
+      "skipped": 0,
+      "total": 95,
+      "fidelity_pct": 74.7,
+      "unsupported_or_failing_apis": [
+        "AssociateWirelessGatewayWithCertificate",
+        "DeregisterWirelessDevice",
+        "GetMetricConfiguration",
+        "GetResourceEventConfiguration",
+        "GetResourceLogLevel",
+        "GetServiceEndpoint",
+        "GetWirelessDeviceImportTask",
+        "GetWirelessDeviceStatistics",
+        "GetWirelessGatewayCertificate",
+        "GetWirelessGatewayFirmwareInformation",
+        "GetWirelessGatewayStatistics",
+        "GetWirelessGatewayTask",
+        "ListDevicesForWirelessDeviceImportTask",
+        "ListMulticastGroupsByFuotaTask",
+        "ListQueuedMessages",
+        "ListWirelessDevices",
+        "StartWirelessDeviceImportTask"
+      ]
+    },
+    "ivs": {
+      "passed": 77,
+      "failed": 23,
+      "skipped": 0,
+      "total": 100,
+      "fidelity_pct": 77.0,
+      "unsupported_or_failing_apis": [
+        "CreateChannel",
+        "CreatePlaybackRestrictionPolicy",
+        "ListStreamSessions",
+        "UpdateAdConfiguration"
+      ]
+    },
+    "ivschat": {
+      "passed": 28,
+      "failed": 7,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 80.0,
+      "unsupported_or_failing_apis": [
+        "CreateChatToken"
+      ]
+    },
+    "ivsrealtime": {
+      "passed": 84,
+      "failed": 6,
+      "skipped": 0,
+      "total": 90,
+      "fidelity_pct": 93.3,
+      "unsupported_or_failing_apis": [
+        "CreateStage"
+      ]
+    },
+    "kafka": {
+      "passed": 304,
+      "failed": 51,
+      "skipped": 0,
+      "total": 355,
+      "fidelity_pct": 85.6,
+      "unsupported_or_failing_apis": [
+        "BatchAssociateScramSecret",
+        "DescribeReplicator",
+        "DescribeTopic",
+        "ListAssessmentFindings",
+        "ListClusters",
+        "ListConfigurationRevisions",
+        "ListNodes",
+        "ListReplicators",
+        "ListVpcConnections",
+        "UpdateConnectivity"
+      ]
+    },
+    "kafkaconnect": {
+      "passed": 24,
+      "failed": 6,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 80.0,
+      "unsupported_or_failing_apis": []
+    },
+    "keyspaces": {
+      "passed": 25,
+      "failed": 9,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 73.5,
+      "unsupported_or_failing_apis": []
+    },
+    "keyspacesstreams": {
+      "passed": 24,
+      "failed": 6,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 80.0,
+      "unsupported_or_failing_apis": []
+    },
+    "kinesis": {
+      "passed": 759,
+      "failed": 64,
+      "skipped": 0,
+      "total": 823,
+      "fidelity_pct": 92.2,
+      "unsupported_or_failing_apis": [
+        "AcknowledgeDeadLetterQueueRecords",
+        "AcknowledgeQueueRecords",
+        "CreateChannel",
+        "DeleteSchema",
+        "GetShardIterator",
+        "PutRecord",
+        "ReceiveQueueRecords",
+        "RestoreDeadLetterQueueRecords",
+        "UpdateDeadLetterQueueRecordsVisibility",
+        "UpdateQueueRecordsVisibility"
+      ]
+    },
+    "kinesisanalyticsv2": {
+      "passed": 72,
+      "failed": 19,
+      "skipped": 0,
+      "total": 91,
+      "fidelity_pct": 79.1,
+      "unsupported_or_failing_apis": [
+        "ListApplicationOperations",
+        "UpdateApplication"
+      ]
+    },
+    "kinesisvideo": {
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "total": 42,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "kinesisvideoarchivedmedia": {
+      "passed": 70,
+      "failed": 1,
+      "skipped": 0,
+      "total": 71,
+      "fidelity_pct": 98.6,
+      "unsupported_or_failing_apis": [
+        "GetDASHStreamingSessionURL"
+      ]
+    },
+    "kinesisvideomedia": {
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "kinesisvideosignaling": {
+      "passed": 17,
+      "failed": 2,
+      "skipped": 0,
+      "total": 19,
+      "fidelity_pct": 89.5,
+      "unsupported_or_failing_apis": [
+        "GetIceServerConfig"
+      ]
+    },
+    "kinesisvideowebrtcstorage": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "total": 22,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "kms": {
+      "passed": 901,
+      "failed": 117,
+      "skipped": 5,
+      "total": 1023,
+      "fidelity_pct": 88.1,
+      "unsupported_or_failing_apis": [
+        "CreateAlias",
+        "CreateKey",
+        "DeleteCustomKeyStore",
+        "GetKeyPolicy",
+        "GetPublicKey",
+        "ListAliases",
+        "Sign",
+        "UpdateCustomKeyStore"
+      ]
+    },
+    "lakeformation": {
+      "passed": 44,
+      "failed": 38,
+      "skipped": 0,
+      "total": 82,
+      "fidelity_pct": 53.7,
+      "unsupported_or_failing_apis": [
+        "AddLFTagsToResource",
+        "AnalyzeAccess",
+        "AttachRLSPolicy",
+        "BatchGrantPermissions",
+        "CreateUserDefinedFunction",
+        "DeregisterResource",
+        "DescribeLakeFormationIdentityCenterConfiguration",
+        "GetDataLakePrincipal",
+        "GetEffectivePermissionsForPath",
+        "GetLFTagExpression",
+        "GetResourceLFTags",
+        "GetTemporaryDataLocationCredentials",
+        "ListLakeFormationOptIns",
+        "ListRLSPolicyAttachments",
+        "UpdateResource"
+      ]
+    },
+    "lambda": {
+      "passed": 4000,
+      "failed": 624,
+      "skipped": 23,
+      "total": 4647,
+      "fidelity_pct": 86.1,
+      "unsupported_or_failing_apis": [
+        "CreateFunction",
+        "CreateFunctionUrlConfig",
+        "DeleteResourcePolicy",
+        "GetCodeSigningConfig",
+        "GetFunction",
+        "GetFunctionUrlConfig",
+        "GetLayerVersion",
+        "Invoke",
+        "PutFunctionEventInvokeConfig",
+        "PutResourcePolicy",
+        "TagResource",
+        "UpdateFunctionConfiguration"
+      ]
+    },
+    "lambdacore": {
+      "passed": 51,
+      "failed": 4,
+      "skipped": 4,
+      "total": 59,
+      "fidelity_pct": 86.4,
+      "unsupported_or_failing_apis": [
+        "UpdateNetworkConnector"
+      ]
+    },
+    "lambdamicrovms": {
+      "passed": 74,
+      "failed": 11,
+      "skipped": 0,
+      "total": 85,
+      "fidelity_pct": 87.1,
+      "unsupported_or_failing_apis": [
+        "CreateMicrovmImage",
+        "GetMicrovm",
+        "GetMicrovmImageVersion",
+        "ListMicrovmImageVersions",
+        "ListTags",
+        "ResumeMicrovm",
+        "SuspendMicrovm",
+        "TerminateMicrovm",
+        "UpdateMicrovmImageVersion"
+      ]
+    },
+    "lambdaweb": {
+      "passed": 27,
+      "failed": 7,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 79.4,
+      "unsupported_or_failing_apis": [
+        "CreateWebFunction"
+      ]
+    },
+    "launchwizard": {
+      "passed": 26,
+      "failed": 2,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 92.9,
+      "unsupported_or_failing_apis": [
+        "ListWorkloadDeploymentPatterns",
+        "ListWorkloads"
+      ]
+    },
+    "lexmodelsv2": {
+      "passed": 226,
+      "failed": 20,
+      "skipped": 0,
+      "total": 246,
+      "fidelity_pct": 91.9,
+      "unsupported_or_failing_apis": [
+        "CreateTestSetDiscrepancyReport",
+        "DescribeTestSetDiscrepancyReport",
+        "GetTestExecutionArtifactsUrl",
+        "ListBuiltInIntents",
+        "ListBuiltInSlotTypes",
+        "ListIntentStageMetrics",
+        "ListSessionAnalyticsData",
+        "ListSessionMetrics",
+        "ListSlots",
+        "ListTestExecutionResultItems",
+        "StopBotRecommendation"
+      ]
+    },
+    "lexruntimev2": {
+      "passed": 114,
+      "failed": 5,
+      "skipped": 0,
+      "total": 119,
+      "fidelity_pct": 95.8,
+      "unsupported_or_failing_apis": []
+    },
+    "licensemanager": {
+      "passed": 28,
+      "failed": 17,
+      "skipped": 0,
+      "total": 45,
+      "fidelity_pct": 62.2,
+      "unsupported_or_failing_apis": [
+        "AcceptGrant",
+        "CreateLicenseManagerReportGenerator",
+        "CreateLicenseVersion",
+        "DeleteGrant",
+        "GetServiceSettings",
+        "ListDistributedGrants",
+        "ListLicenseAssetGroups",
+        "ListLicenseConversionTasks",
+        "ListLicenses",
+        "ListReceivedLicenses",
+        "ListTagsForResource",
+        "RejectGrant"
+      ]
+    },
+    "licensemanagerlinuxsubscriptions": {
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "licensemanagerusersubscriptions": {
+      "passed": 26,
+      "failed": 1,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 96.3,
+      "unsupported_or_failing_apis": [
+        "DeleteServiceLinkedRole"
+      ]
+    },
+    "lightsail": {
+      "passed": 132,
+      "failed": 28,
+      "skipped": 0,
+      "total": 160,
+      "fidelity_pct": 82.5,
+      "unsupported_or_failing_apis": [
+        "CreateBucket",
+        "CreateKeyPair",
+        "GetBlueprints",
+        "GetBuckets",
+        "GetBundles",
+        "GetDomain",
+        "GetLoadBalancerTlsCertificates",
+        "GetRelationalDatabase"
+      ]
+    },
+    "location": {
+      "passed": 98,
+      "failed": 11,
+      "skipped": 0,
+      "total": 109,
+      "fidelity_pct": 89.9,
+      "unsupported_or_failing_apis": [
+        "GetMapGlyphs",
+        "ListMaps",
+        "ListPlaceIndexes",
+        "SearchPlaceIndexForPosition",
+        "SearchPlaceIndexForSuggestions",
+        "VerifyDevicePosition"
+      ]
+    },
+    "macie2": {
+      "passed": 31,
+      "failed": 5,
+      "skipped": 0,
+      "total": 36,
+      "fidelity_pct": 86.1,
+      "unsupported_or_failing_apis": [
+        "DisableMacie",
+        "GetClassificationScope",
+        "TestCustomDataIdentifier"
+      ]
+    },
+    "mailmanager": {
+      "passed": 17,
+      "failed": 10,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 63.0,
+      "unsupported_or_failing_apis": [
+        "GetArchiveExport",
+        "StopAddressListImportJob",
+        "StopArchiveSearch"
+      ]
+    },
+    "marketplaceagreement": {
+      "passed": 33,
+      "failed": 1,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 97.1,
+      "unsupported_or_failing_apis": []
+    },
+    "marketplacecatalog": {
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0,
+      "total": 43,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "marketplacedeployment": {
+      "passed": 6,
+      "failed": 1,
+      "skipped": 0,
+      "total": 7,
+      "fidelity_pct": 85.7,
+      "unsupported_or_failing_apis": []
+    },
+    "marketplacediscovery": {
+      "passed": 81,
+      "failed": 6,
+      "skipped": 0,
+      "total": 87,
+      "fidelity_pct": 93.1,
+      "unsupported_or_failing_apis": [
+        "ListPurchaseOptions",
+        "SearchListings"
+      ]
+    },
+    "marketplaceentitlementservice": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "total": 1,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "marketplacemetering": {
+      "passed": 17,
+      "failed": 1,
+      "skipped": 0,
+      "total": 18,
+      "fidelity_pct": 94.4,
+      "unsupported_or_failing_apis": [
+        "RegisterUsage"
+      ]
+    },
+    "marketplacereporting": {
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "total": 17,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "mediaconnect": {
+      "passed": 48,
+      "failed": 21,
+      "skipped": 0,
+      "total": 69,
+      "fidelity_pct": 69.6,
+      "unsupported_or_failing_apis": [
+        "DeleteRouterInput",
+        "DeleteRouterOutput",
+        "DeregisterDestinationEndpoint",
+        "DeregisterSourceEndpoint"
+      ]
+    },
+    "mediaconvert": {
+      "passed": 53,
+      "failed": 4,
+      "skipped": 0,
+      "total": 57,
+      "fidelity_pct": 93.0,
+      "unsupported_or_failing_apis": []
+    },
+    "medialive": {
+      "passed": 123,
+      "failed": 17,
+      "skipped": 0,
+      "total": 140,
+      "fidelity_pct": 87.9,
+      "unsupported_or_failing_apis": [
+        "ListCloudWatchAlarmTemplateGroups",
+        "ListCloudWatchAlarmTemplates",
+        "ListOfferings"
+      ]
+    },
+    "mediapackage": {
+      "passed": 73,
+      "failed": 3,
+      "skipped": 0,
+      "total": 76,
+      "fidelity_pct": 96.1,
+      "unsupported_or_failing_apis": []
+    },
+    "mediapackagev2": {
+      "passed": 94,
+      "failed": 9,
+      "skipped": 0,
+      "total": 103,
+      "fidelity_pct": 91.3,
+      "unsupported_or_failing_apis": [
+        "CreateChannel",
+        "CreateOriginEndpoint",
+        "ListChannelGroups"
+      ]
+    },
+    "mediapackagevod": {
+      "passed": 29,
+      "failed": 8,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 78.4,
+      "unsupported_or_failing_apis": []
+    },
+    "mediatailor": {
+      "passed": 10,
+      "failed": 8,
+      "skipped": 0,
+      "total": 18,
+      "fidelity_pct": 55.6,
+      "unsupported_or_failing_apis": []
+    },
+    "medicalimaging": {
+      "passed": 47,
+      "failed": 1,
+      "skipped": 0,
+      "total": 48,
+      "fidelity_pct": 97.9,
+      "unsupported_or_failing_apis": [
+        "GetImageSetMetadata"
+      ]
+    },
+    "memorydb": {
+      "passed": 35,
+      "failed": 10,
+      "skipped": 0,
+      "total": 45,
+      "fidelity_pct": 77.8,
+      "unsupported_or_failing_apis": [
+        "BatchUpdateCluster",
+        "DescribeMultiRegionParameterGroups",
+        "DescribeReservedNodesOfferings",
+        "DescribeServiceUpdates",
+        "ListAllowedNodeTypeUpdates"
+      ]
+    },
+    "mgn": {
+      "passed": 72,
+      "failed": 27,
+      "skipped": 0,
+      "total": 99,
+      "fidelity_pct": 72.7,
+      "unsupported_or_failing_apis": [
+        "AssociateSourceServers",
+        "DeleteJob",
+        "DeleteVcenterClient",
+        "DescribeJobLogItems",
+        "DescribeLaunchConfigurationTemplates",
+        "DescribeVcenterClients",
+        "DisassociateSourceServers",
+        "DisconnectFromService",
+        "FinalizeCutover",
+        "GetLaunchConfiguration",
+        "InitializeService",
+        "ListNetworkMigrationMapperSegments",
+        "ListNetworkMigrationMappings",
+        "RetryDataReplication",
+        "StartImportFileEnrichment"
+      ]
+    },
+    "mpa": {
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "total": 37,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "mq": {
+      "passed": 46,
+      "failed": 15,
+      "skipped": 0,
+      "total": 61,
+      "fidelity_pct": 75.4,
+      "unsupported_or_failing_apis": [
+        "CreateBroker",
+        "DescribeBroker"
+      ]
+    },
+    "mwaa": {
+      "passed": 34,
+      "failed": 1,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 97.1,
+      "unsupported_or_failing_apis": []
+    },
+    "mwaaserverless": {
+      "passed": 28,
+      "failed": 4,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 87.5,
+      "unsupported_or_failing_apis": []
+    },
+    "neptune": {
+      "passed": 43,
+      "failed": 13,
+      "skipped": 0,
+      "total": 56,
+      "fidelity_pct": 76.8,
+      "unsupported_or_failing_apis": [
+        "CreateDBCluster",
+        "DescribeDBEngineVersions",
+        "DescribeEngineDefaultClusterParameters",
+        "DescribeEngineDefaultParameters"
+      ]
+    },
+    "neptunedata": {
+      "passed": 29,
+      "failed": 5,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 85.3,
+      "unsupported_or_failing_apis": [
+        "ExecuteGremlinExplainQuery"
+      ]
+    },
+    "neptunegraph": {
+      "passed": 48,
+      "failed": 2,
+      "skipped": 0,
+      "total": 50,
+      "fidelity_pct": 96.0,
+      "unsupported_or_failing_apis": []
+    },
+    "networkfirewall": {
+      "passed": 57,
+      "failed": 16,
+      "skipped": 0,
+      "total": 73,
+      "fidelity_pct": 78.1,
+      "unsupported_or_failing_apis": [
+        "DescribeFirewallMetadata",
+        "DescribeRuleGroupMetadata"
+      ]
+    },
+    "networkflowmonitor": {
+      "passed": 55,
+      "failed": 1,
+      "skipped": 0,
+      "total": 56,
+      "fidelity_pct": 98.2,
+      "unsupported_or_failing_apis": [
+        "CreatePerformanceMonitor"
+      ]
+    },
+    "networkmanager": {
+      "passed": 101,
+      "failed": 25,
+      "skipped": 0,
+      "total": 126,
+      "fidelity_pct": 80.2,
+      "unsupported_or_failing_apis": [
+        "AssociateCustomerGateway",
+        "CreateSseConnect",
+        "DeleteSseConnectTransitGatewayAttachment",
+        "DisassociateNetworkScopePrincipal",
+        "GetSseConnect",
+        "GetSseConnectRoutes",
+        "GetSseConnectTransitGatewayAttachment",
+        "ListCoreNetworks",
+        "ListSSERegions",
+        "ListSseConnectTransitGatewayAttachments",
+        "PutCoreNetworkPolicy",
+        "UpdateSseConnect"
+      ]
+    },
+    "networkmonitor": {
+      "passed": 44,
+      "failed": 2,
+      "skipped": 0,
+      "total": 46,
+      "fidelity_pct": 95.7,
+      "unsupported_or_failing_apis": []
+    },
+    "networksecuritymanager": {
+      "passed": 22,
+      "failed": 1,
+      "skipped": 0,
+      "total": 23,
+      "fidelity_pct": 95.7,
+      "unsupported_or_failing_apis": [
+        "ListAggregateResourceSynchronizationStatuses"
+      ]
+    },
+    "notifications": {
+      "passed": 26,
+      "failed": 2,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 92.9,
+      "unsupported_or_failing_apis": []
+    },
+    "notificationscontacts": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "novaact": {
+      "passed": 27,
+      "failed": 3,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 90.0,
+      "unsupported_or_failing_apis": [
+        "DeleteWorkflowRun"
+      ]
+    },
+    "oam": {
+      "passed": 26,
+      "failed": 2,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 92.9,
+      "unsupported_or_failing_apis": []
+    },
+    "observabilityadmin": {
+      "passed": 32,
+      "failed": 7,
+      "skipped": 0,
+      "total": 39,
+      "fidelity_pct": 82.1,
+      "unsupported_or_failing_apis": [
+        "DeleteTelemetryPipeline",
+        "StartTelemetryPipelineRefresh",
+        "TagResource"
+      ]
+    },
+    "odb": {
+      "passed": 30,
+      "failed": 12,
+      "skipped": 0,
+      "total": 42,
+      "fidelity_pct": 71.4,
+      "unsupported_or_failing_apis": [
+        "DeleteCloudAutonomousVmCluster",
+        "DeleteCloudVmCluster",
+        "GetAutonomousDatabaseBackup",
+        "GetAutonomousDatabaseWalletDetails",
+        "GetCloudVmCluster",
+        "GetDbNode",
+        "ListAutonomousDatabaseBackups",
+        "ListAutonomousDatabaseClones",
+        "ListAutonomousDatabasePeers",
+        "ListAutonomousVirtualMachines",
+        "ListDbNodes",
+        "UpdateCloudVmCluster"
+      ]
+    },
+    "omics": {
+      "passed": 102,
+      "failed": 15,
+      "skipped": 0,
+      "total": 117,
+      "fidelity_pct": 87.2,
+      "unsupported_or_failing_apis": [
+        "DeleteObject",
+        "GetConfiguration",
+        "GetS3AccessPolicy",
+        "GetWorkflow",
+        "GetWorkflowVersion",
+        "ListShares",
+        "StartRunBatch"
+      ]
+    },
+    "opensearch": {
+      "passed": 482,
+      "failed": 61,
+      "skipped": 1,
+      "total": 544,
+      "fidelity_pct": 88.6,
+      "unsupported_or_failing_apis": [
+        "CreateDomain",
+        "DescribeDomain",
+        "DescribeDomains",
+        "DescribePackages",
+        "DescribeReservedInstanceOfferings",
+        "GetCompatibleVersions",
+        "GetPackageVersionHistory",
+        "ListInstanceTypeDetails",
+        "StartServiceSoftwareUpdate"
+      ]
+    },
+    "opensearchmemory": {
+      "passed": 25,
+      "failed": 10,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 71.4,
+      "unsupported_or_failing_apis": [
+        "BatchGetEvent",
+        "CreateMemory",
+        "ListTagsForResource"
+      ]
+    },
+    "opensearchserverless": {
+      "passed": 124,
+      "failed": 11,
+      "skipped": 0,
+      "total": 135,
+      "fidelity_pct": 91.9,
+      "unsupported_or_failing_apis": [
+        "CreateAccessPolicy"
+      ]
+    },
+    "osis": {
+      "passed": 28,
+      "failed": 4,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 87.5,
+      "unsupported_or_failing_apis": [
+        "ListPipelineBlueprints",
+        "ListPipelineEndpointConnections"
+      ]
+    },
+    "outposts": {
+      "passed": 40,
+      "failed": 7,
+      "skipped": 0,
+      "total": 47,
+      "fidelity_pct": 85.1,
+      "unsupported_or_failing_apis": [
+        "GetCatalogItem",
+        "ListCatalogItems",
+        "UpdateSite"
+      ]
+    },
+    "partnercentralaccount": {
+      "passed": 11,
+      "failed": 30,
+      "skipped": 0,
+      "total": 41,
+      "fidelity_pct": 26.8,
+      "unsupported_or_failing_apis": [
+        "CancelConnectionInvitation",
+        "CancelProfileUpdateTask",
+        "CreatePartner",
+        "GetProfileVisibility",
+        "ListConnections",
+        "ListPartners",
+        "PutAllianceLeadContact",
+        "StartProfileUpdateTask",
+        "StartQualificationsAssociationTask",
+        "StartQualificationsDisassociationTask",
+        "TagResource"
+      ]
+    },
+    "partnercentralbenefits": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "total": 22,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "partnercentralchannel": {
+      "passed": 0,
+      "failed": 21,
+      "skipped": 0,
+      "total": 21,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": [
+        "ListChannelHandshakes"
+      ]
+    },
+    "partnercentralmarketing": {
+      "passed": 25,
+      "failed": 2,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 92.6,
+      "unsupported_or_failing_apis": [
+        "ListCampaigns"
+      ]
+    },
+    "partnercentralrevenuemeasurement": {
+      "passed": 0,
+      "failed": 4,
+      "skipped": 0,
+      "total": 4,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": [
+        "CreateRevenueAttribution",
+        "ListRevenueAttributions",
+        "StartRevenueAttributionAllocationsTask"
+      ]
+    },
+    "partnercentralselling": {
+      "passed": 6,
+      "failed": 9,
+      "skipped": 0,
+      "total": 15,
+      "fidelity_pct": 40.0,
+      "unsupported_or_failing_apis": [
+        "StartEngagementByAcceptingInvitationTask",
+        "StartOpportunityFromEngagementTask",
+        "StartProspectingFromEngagementTask",
+        "StartResourceSnapshotJob",
+        "StopResourceSnapshotJob"
+      ]
+    },
+    "paymentcryptography": {
+      "passed": 32,
+      "failed": 2,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 94.1,
+      "unsupported_or_failing_apis": []
+    },
+    "paymentcryptographydata": {
+      "passed": 53,
+      "failed": 1,
+      "skipped": 0,
+      "total": 54,
+      "fidelity_pct": 98.1,
+      "unsupported_or_failing_apis": [
+        "TranslateKeyMaterial"
+      ]
+    },
+    "payments": {
+      "passed": 3,
+      "failed": 2,
+      "skipped": 0,
+      "total": 5,
+      "fidelity_pct": 60.0,
+      "unsupported_or_failing_apis": [
+        "GetFinancialRecord",
+        "GetPaymentInstrument"
+      ]
+    },
+    "pcaconnectorad": {
+      "passed": 29,
+      "failed": 3,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 90.6,
+      "unsupported_or_failing_apis": [
+        "DeleteServicePrincipalName",
+        "TagResource"
+      ]
+    },
+    "pcaconnectorscep": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "total": 24,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "pcs": {
+      "passed": 35,
+      "failed": 4,
+      "skipped": 0,
+      "total": 39,
+      "fidelity_pct": 89.7,
+      "unsupported_or_failing_apis": []
+    },
+    "personalize": {
+      "passed": 31,
+      "failed": 13,
+      "skipped": 0,
+      "total": 44,
+      "fidelity_pct": 70.5,
+      "unsupported_or_failing_apis": [
+        "CreateBatchInferenceJob",
+        "CreateDataDeletionJob",
+        "CreateMetricAttribution",
+        "CreateRecommender",
+        "DescribeAlgorithm",
+        "DescribeFeatureTransformation",
+        "ListCampaigns",
+        "ListDataDeletionJobs",
+        "ListRecipes",
+        "ListRecommenders"
+      ]
+    },
+    "personalizeevents": {
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "personalizeruntime": {
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0,
+      "total": 25,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "pi": {
+      "passed": 35,
+      "failed": 6,
+      "skipped": 0,
+      "total": 41,
+      "fidelity_pct": 85.4,
+      "unsupported_or_failing_apis": []
+    },
+    "pinpoint": {
+      "passed": 18,
+      "failed": 7,
+      "skipped": 0,
+      "total": 25,
+      "fidelity_pct": 72.0,
+      "unsupported_or_failing_apis": [
+        "CreatePushTemplate",
+        "GetAdmChannel",
+        "PhoneNumberValidate",
+        "UpdateGcmChannel",
+        "UpdateSmsChannel"
+      ]
+    },
+    "pinpointsmsvoice": {
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "total": 20,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "pinpointsmsvoicev2": {
+      "passed": 46,
+      "failed": 4,
+      "skipped": 0,
+      "total": 50,
+      "fidelity_pct": 92.0,
+      "unsupported_or_failing_apis": []
+    },
+    "pipes": {
+      "passed": 274,
+      "failed": 24,
+      "skipped": 0,
+      "total": 298,
+      "fidelity_pct": 91.9,
+      "unsupported_or_failing_apis": [
+        "CreatePipe",
+        "DescribePipe",
+        "UpdatePipe"
+      ]
+    },
+    "polly": {
+      "passed": 85,
+      "failed": 22,
+      "skipped": 0,
+      "total": 107,
+      "fidelity_pct": 79.4,
+      "unsupported_or_failing_apis": [
+        "StartSpeechSynthesisTask",
+        "SynthesizeSpeech"
+      ]
+    },
+    "pricing": {
+      "passed": 52,
+      "failed": 3,
+      "skipped": 0,
+      "total": 55,
+      "fidelity_pct": 94.5,
+      "unsupported_or_failing_apis": [
+        "GetProducts"
+      ]
+    },
+    "pricingplanmanager": {
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "total": 20,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "qconnect": {
+      "passed": 71,
+      "failed": 16,
+      "skipped": 0,
+      "total": 87,
+      "fidelity_pct": 81.6,
+      "unsupported_or_failing_apis": [
+        "CreateAIGuardrailVersion",
+        "CreateMessageTemplate",
+        "DeleteContentAssociation",
+        "ListAIAgents",
+        "ListAIGuardrails",
+        "ListAIPrompts",
+        "ListImportJobs",
+        "ListMessageTemplates",
+        "UpdateSession"
+      ]
+    },
+    "quicksight": {
+      "passed": 37,
+      "failed": 23,
+      "skipped": 0,
+      "total": 60,
+      "fidelity_pct": 61.7,
+      "unsupported_or_failing_apis": [
+        "StartAutomationJob"
+      ]
+    },
+    "ram": {
+      "passed": 53,
+      "failed": 7,
+      "skipped": 0,
+      "total": 60,
+      "fidelity_pct": 88.3,
+      "unsupported_or_failing_apis": [
+        "AcceptResourceShareInvitation",
+        "CreatePermission",
+        "ListResourceTypes",
+        "ListSourceAssociations",
+        "PromotePermissionCreatedFromPolicy",
+        "SetDefaultPermissionVersion",
+        "TagResource"
+      ]
+    },
+    "rbin": {
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "total": 29,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "rds": {
+      "passed": 880,
+      "failed": 111,
+      "skipped": 2,
+      "total": 993,
+      "fidelity_pct": 88.6,
+      "unsupported_or_failing_apis": [
+        "ApplyPendingMaintenanceAction",
+        "CreateDBClusterGroup",
+        "DescribeDBClusterAutomatedBackups",
+        "DescribeDBEngineVersions",
+        "DescribeDBInstances",
+        "DescribeDBMajorEngineVersions",
+        "DescribeEngineDefaultClusterParameters",
+        "DescribeEngineDefaultParameters",
+        "DescribeOptionGroupOptions",
+        "DescribeOrderableDBInstanceOptions",
+        "DescribeReservedDBInstancesOfferings",
+        "DescribeServerlessV2PlatformVersions",
+        "DescribeTenantDatabases",
+        "ModifyDBRecommendation"
+      ]
+    },
+    "rdsdata": {
+      "passed": 108,
+      "failed": 13,
+      "skipped": 0,
+      "total": 121,
+      "fidelity_pct": 89.3,
+      "unsupported_or_failing_apis": [
+        "BatchExecuteStatement",
+        "BeginTransaction",
+        "CommitTransaction",
+        "ExecuteSql",
+        "ExecuteStatement",
+        "RollbackTransaction"
+      ]
+    },
+    "redshift": {
+      "passed": 365,
+      "failed": 54,
+      "skipped": 3,
+      "total": 422,
+      "fidelity_pct": 86.5,
+      "unsupported_or_failing_apis": [
+        "CreateRedshiftIdcApplication",
+        "DescribeDataSharesForProducer",
+        "DescribeEventCategories",
+        "DescribeReservedNodeOfferings",
+        "RebootCluster",
+        "ResizeCluster"
+      ]
+    },
+    "redshiftdata": {
+      "passed": 141,
+      "failed": 12,
+      "skipped": 3,
+      "total": 156,
+      "fidelity_pct": 90.4,
+      "unsupported_or_failing_apis": []
+    },
+    "redshiftserverless": {
+      "passed": 25,
+      "failed": 8,
+      "skipped": 0,
+      "total": 33,
+      "fidelity_pct": 75.8,
+      "unsupported_or_failing_apis": [
+        "CreateCustomDomainAssociation",
+        "GetTrack",
+        "ListManagedWorkgroups",
+        "ListReservationOfferings",
+        "ListTracks"
+      ]
+    },
+    "rekognition": {
+      "passed": 85,
+      "failed": 24,
+      "skipped": 0,
+      "total": 109,
+      "fidelity_pct": 78.0,
+      "unsupported_or_failing_apis": [
+        "CreateFaceLivenessSession",
+        "DescribeProjectVersions",
+        "DetectCustomLabels",
+        "DetectLabels",
+        "DetectModerationLabels",
+        "RecognizeCelebrities"
+      ]
+    },
+    "resiliencehub": {
+      "passed": 17,
+      "failed": 7,
+      "skipped": 0,
+      "total": 24,
+      "fidelity_pct": 70.8,
+      "unsupported_or_failing_apis": [
+        "DeleteAppAssessment",
+        "ListAppVersionAppComponents",
+        "ListResiliencyPolicies",
+        "ListSuggestedResiliencyPolicies",
+        "ResolveAppVersionResources",
+        "StartResourceGroupingRecommendationTask"
+      ]
+    },
+    "resiliencehubv2": {
+      "passed": 55,
+      "failed": 3,
+      "skipped": 0,
+      "total": 58,
+      "fidelity_pct": 94.8,
+      "unsupported_or_failing_apis": [
+        "CreateReport",
+        "GetTestTemplate",
+        "ListTestRuns"
+      ]
+    },
+    "resourceexplorer2": {
+      "passed": 32,
+      "failed": 6,
+      "skipped": 0,
+      "total": 38,
+      "fidelity_pct": 84.2,
+      "unsupported_or_failing_apis": [
+        "ListManagedViews",
+        "ListSupportedResourceTypes"
+      ]
+    },
+    "resourcegroups": {
+      "passed": 53,
+      "failed": 6,
+      "skipped": 0,
+      "total": 59,
+      "fidelity_pct": 89.8,
+      "unsupported_or_failing_apis": [
+        "GroupResources"
+      ]
+    },
+    "resourcegroupstaggingapi": {
+      "passed": 105,
+      "failed": 8,
+      "skipped": 0,
+      "total": 113,
+      "fidelity_pct": 92.9,
+      "unsupported_or_failing_apis": [
+        "GetComplianceSummary",
+        "GetResources",
+        "ListRequiredTags"
+      ]
+    },
+    "rolesanywhere": {
+      "passed": 37,
+      "failed": 3,
+      "skipped": 0,
+      "total": 40,
+      "fidelity_pct": 92.5,
+      "unsupported_or_failing_apis": [
+        "ListSubjects"
+      ]
+    },
+    "route53": {
+      "passed": 427,
+      "failed": 58,
+      "skipped": 0,
+      "total": 485,
+      "fidelity_pct": 88.0,
+      "unsupported_or_failing_apis": [
+        "CreateCidrCollection",
+        "CreateHealthCheck",
+        "CreateHostedZone",
+        "CreateResourceRecordSetProtections",
+        "CreateReusableDelegationSet",
+        "GetHostedZone",
+        "ListHealthChecks",
+        "UpdateHealthCheck"
+      ]
+    },
+    "route53domains": {
+      "passed": 12,
+      "failed": 6,
+      "skipped": 0,
+      "total": 18,
+      "fidelity_pct": 66.7,
+      "unsupported_or_failing_apis": [
+        "CancelDomainTransferToAnotherAwsAccount",
+        "ResendOperationAuthorization",
+        "RetrieveDomainAuthCode",
+        "UpdateDomainNameservers",
+        "ViewBilling"
+      ]
+    },
+    "route53globalresolver": {
+      "passed": 7,
+      "failed": 20,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 25.9,
+      "unsupported_or_failing_apis": [
+        "BatchCreateFirewallRule",
+        "CreateAccessToken",
+        "ImportFirewallDomains",
+        "ListManagedFirewallDomainLists",
+        "UpdateDNSView",
+        "UpdateFirewallRule"
+      ]
+    },
+    "route53profiles": {
+      "passed": 24,
+      "failed": 4,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 85.7,
+      "unsupported_or_failing_apis": []
+    },
+    "route53recoverycluster": {
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "total": 18,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "route53recoverycontrolconfig": {
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "route53resolver": {
+      "passed": 314,
+      "failed": 18,
+      "skipped": 0,
+      "total": 332,
+      "fidelity_pct": 94.6,
+      "unsupported_or_failing_apis": [
+        "AssociateResolverQueryLogConfig",
+        "CreateResolverQueryLogConfig",
+        "GetResolverConfig",
+        "ListFirewallRuleTypes"
+      ]
+    },
+    "rtbfabric": {
+      "passed": 25,
+      "failed": 5,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 83.3,
+      "unsupported_or_failing_apis": [
+        "GetAvailableModule"
+      ]
+    },
+    "rum": {
+      "passed": 129,
+      "failed": 3,
+      "skipped": 0,
+      "total": 132,
+      "fidelity_pct": 97.7,
+      "unsupported_or_failing_apis": [
+        "GetAppMonitor",
+        "GetAppMonitorData"
+      ]
+    },
+    "s3": {
+      "passed": 4061,
+      "failed": 509,
+      "skipped": 13,
+      "total": 4583,
+      "fidelity_pct": 88.6,
+      "unsupported_or_failing_apis": [
+        "CompleteMultipartUpload",
+        "CopyObject",
+        "CreateBucket",
+        "CreateBucketMetadataConfiguration",
+        "CreateMultipartUpload",
+        "DeleteBucket",
+        "DeleteBucketIntelligentTieringConfiguration",
+        "DeleteBucketInventoryConfiguration",
+        "DeleteObject",
+        "GetBucketEncryption",
+        "GetObject",
+        "GetObjectAttributes",
+        "GetPart",
+        "HeadBucket",
+        "HeadObject",
+        "ListMultipartUploads",
+        "ListObjects",
+        "ListObjectsV2",
+        "ListParts",
+        "PutBucketAcl"
+      ]
+    },
+    "s3control": {
+      "passed": 63,
+      "failed": 91,
+      "skipped": 0,
+      "total": 154,
+      "fidelity_pct": 40.9,
+      "unsupported_or_failing_apis": [
+        "CreateAccessPoint",
+        "GetAccessGrantsInstanceForPrefix",
+        "GetAccessPoint",
+        "ListAccessGrantsInstances",
+        "ListRegionalBuckets",
+        "ListStorageLensGroups"
+      ]
+    },
+    "s3files": {
+      "passed": 28,
+      "failed": 6,
+      "skipped": 0,
+      "total": 34,
+      "fidelity_pct": 82.4,
+      "unsupported_or_failing_apis": [
+        "GetObject"
+      ]
+    },
+    "s3outposts": {
+      "passed": 18,
+      "failed": 4,
+      "skipped": 0,
+      "total": 22,
+      "fidelity_pct": 81.8,
+      "unsupported_or_failing_apis": []
+    },
+    "s3tables": {
+      "passed": 236,
+      "failed": 2,
+      "skipped": 0,
+      "total": 238,
+      "fidelity_pct": 99.2,
+      "unsupported_or_failing_apis": []
+    },
+    "s3vectors": {
+      "passed": 215,
+      "failed": 29,
+      "skipped": 0,
+      "total": 244,
+      "fidelity_pct": 88.1,
+      "unsupported_or_failing_apis": [
+        "GetIndex",
+        "GetVectorBucket",
+        "ListVectors"
+      ]
+    },
+    "sagemaker": {
+      "passed": 750,
+      "failed": 147,
+      "skipped": 12,
+      "total": 909,
+      "fidelity_pct": 82.5,
+      "unsupported_or_failing_apis": [
+        "AddCandidate",
+        "AddInferenceGateway",
+        "CreateClusterExtension",
+        "CreateHubContentPresignedUrls",
+        "CreateModelMonitorConfig",
+        "CreateOptimizationJob",
+        "CreateTrainingPlan",
+        "CreateTransformJob",
+        "DeleteClusterExtension",
+        "DeleteClusterSchedulerConfig",
+        "DeleteGlobalInferenceGateway",
+        "DeleteJob",
+        "DeletePartnerApp",
+        "DescribeAutoMLJob",
+        "DescribeCapacityReservation",
+        "DescribeClusterEvent",
+        "DescribeClusterExtension",
+        "DescribeCompilationJob",
+        "DescribeEndpoint",
+        "DescribeGlobalInferenceGateway"
+      ]
+    },
+    "sagemakerfeaturestoreruntime": {
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0,
+      "total": 61,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "sagemakerinferencerouterruntime": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "total": 1,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "sagemakerjobruntime": {
+      "passed": 22,
+      "failed": 1,
+      "skipped": 0,
+      "total": 23,
+      "fidelity_pct": 95.7,
+      "unsupported_or_failing_apis": [
+        "CompleteRollout"
+      ]
+    },
+    "sagemakermetrics": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "total": 24,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "sagemakerruntime": {
+      "passed": 39,
+      "failed": 5,
+      "skipped": 16,
+      "total": 60,
+      "fidelity_pct": 65.0,
+      "unsupported_or_failing_apis": [
+        "DescribeEndpoint",
+        "InvokeEndpoint"
+      ]
+    },
+    "sagemakertrainingsessionruntime": {
+      "passed": 25,
+      "failed": 1,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 96.2,
+      "unsupported_or_failing_apis": [
+        "ExecuteSamplingOperation"
+      ]
+    },
+    "savingsplans": {
+      "passed": 26,
+      "failed": 1,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 96.3,
+      "unsupported_or_failing_apis": [
+        "ListTagsForResource"
+      ]
+    },
+    "scheduler": {
+      "passed": 413,
+      "failed": 16,
+      "skipped": 0,
+      "total": 429,
+      "fidelity_pct": 96.3,
+      "unsupported_or_failing_apis": [
+        "CreateSchedule"
+      ]
+    },
+    "schemas": {
+      "passed": 36,
+      "failed": 7,
+      "skipped": 0,
+      "total": 43,
+      "fidelity_pct": 83.7,
+      "unsupported_or_failing_apis": [
+        "DescribeSchema",
+        "GetCodeBindingSource",
+        "ListSchemas"
+      ]
+    },
+    "sdb": {
+      "passed": 2,
+      "failed": 3,
+      "skipped": 0,
+      "total": 5,
+      "fidelity_pct": 40.0,
+      "unsupported_or_failing_apis": []
+    },
+    "secretsmanager": {
+      "passed": 672,
+      "failed": 28,
+      "skipped": 1,
+      "total": 701,
+      "fidelity_pct": 95.9,
+      "unsupported_or_failing_apis": [
+        "ValidateResourcePolicy"
+      ]
+    },
+    "securityagent": {
+      "passed": 50,
+      "failed": 21,
+      "skipped": 0,
+      "total": 71,
+      "fidelity_pct": 70.4,
+      "unsupported_or_failing_apis": [
+        "BatchGetFindings",
+        "CreateIntegration",
+        "CreateTargetDomain",
+        "CreateThreatModel",
+        "DeletePrivateConnection",
+        "InitiateProviderRegistration",
+        "ListMemberships",
+        "ListSecurityRequirements",
+        "ListTargetDomains"
+      ]
+    },
+    "securityhub": {
+      "passed": 44,
+      "failed": 13,
+      "skipped": 0,
+      "total": 57,
+      "fidelity_pct": 77.2,
+      "unsupported_or_failing_apis": [
+        "CreateConnector",
+        "DeleteConfigurationPolicy",
+        "DeleteConnector",
+        "DisassociateFromAdministratorAccount",
+        "GetConfigurationPolicy",
+        "GetConnector",
+        "GetConnectorV2",
+        "GetInsights",
+        "ListFreeTrialStatusesV2",
+        "ListSecurityControlDefinitions",
+        "UpdateActionTarget"
+      ]
+    },
+    "securityir": {
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "total": 2,
+      "fidelity_pct": 50.0,
+      "unsupported_or_failing_apis": [
+        "ListMemberships"
+      ]
+    },
+    "securitylake": {
+      "passed": 3,
+      "failed": 2,
+      "skipped": 0,
+      "total": 5,
+      "fidelity_pct": 60.0,
+      "unsupported_or_failing_apis": [
+        "DeleteCustomLogSource",
+        "ListLogSources"
+      ]
+    },
+    "serverlessapplicationrepository": {
+      "passed": 21,
+      "failed": 3,
+      "skipped": 0,
+      "total": 24,
+      "fidelity_pct": 87.5,
+      "unsupported_or_failing_apis": [
+        "ListApplicationDependencies",
+        "UnshareApplication"
+      ]
+    },
+    "servicecatalog": {
+      "passed": 41,
+      "failed": 21,
+      "skipped": 0,
+      "total": 62,
+      "fidelity_pct": 66.1,
+      "unsupported_or_failing_apis": [
+        "AssociatePrincipalWithPortfolio",
+        "CreateProduct",
+        "CreateProvisioningArtifact",
+        "DescribePortfolioShareStatus",
+        "DescribeProvisioningArtifact",
+        "DescribeRecord",
+        "ListProvisioningArtifactsForServiceAction",
+        "ScanProvisionedProducts"
+      ]
+    },
+    "servicediscovery": {
+      "passed": 140,
+      "failed": 6,
+      "skipped": 1,
+      "total": 147,
+      "fidelity_pct": 95.2,
+      "unsupported_or_failing_apis": [
+        "GetOperation"
+      ]
+    },
+    "servicequotas": {
+      "passed": 147,
+      "failed": 149,
+      "skipped": 0,
+      "total": 296,
+      "fidelity_pct": 49.7,
+      "unsupported_or_failing_apis": [
+        "ListAWSDefaultServiceQuotas"
+      ]
+    },
+    "ses": {
+      "passed": 241,
+      "failed": 22,
+      "skipped": 0,
+      "total": 263,
+      "fidelity_pct": 91.6,
+      "unsupported_or_failing_apis": [
+        "CreateReceiptRule",
+        "SendBounce",
+        "SendBulkTemplatedEmail",
+        "SendEmail",
+        "SendTemplatedEmail"
+      ]
+    },
+    "sesv2": {
+      "passed": 373,
+      "failed": 48,
+      "skipped": 0,
+      "total": 421,
+      "fidelity_pct": 88.6,
+      "unsupported_or_failing_apis": [
+        "CreateConfigurationSetEventDestination",
+        "CreateDedicatedIpPool",
+        "CreateEmailIdentity",
+        "GetConfigurationSet",
+        "GetConfigurationSetEventDestinations",
+        "PutConfigurationSetTrackingOptions",
+        "SendEmail"
+      ]
+    },
+    "sfn": {
+      "passed": 1712,
+      "failed": 79,
+      "skipped": 7,
+      "total": 1798,
+      "fidelity_pct": 95.2,
+      "unsupported_or_failing_apis": [
+        "DescribeExecution",
+        "StartSyncExecution",
+        "TestState",
+        "ValidateStateMachineDefinition"
+      ]
+    },
+    "shield": {
+      "passed": 18,
+      "failed": 7,
+      "skipped": 0,
+      "total": 25,
+      "fidelity_pct": 72.0,
+      "unsupported_or_failing_apis": [
+        "AssociateDRTLogBucket",
+        "AssociateHealthCheck",
+        "AssociateProactiveEngagementDetails",
+        "DeleteSubscription",
+        "EnableApplicationLayerAutomaticResponse",
+        "UntagResource",
+        "UpdateProtectionGroup"
+      ]
+    },
+    "signer": {
+      "passed": 50,
+      "failed": 5,
+      "skipped": 0,
+      "total": 55,
+      "fidelity_pct": 90.9,
+      "unsupported_or_failing_apis": [
+        "ListProfilePermissions"
+      ]
+    },
+    "signerdata": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "total": 6,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "signin": {
+      "passed": 15,
+      "failed": 12,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 55.6,
+      "unsupported_or_failing_apis": []
+    },
+    "simpledbv2": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "total": 19,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "sns": {
+      "passed": 903,
+      "failed": 44,
+      "skipped": 2,
+      "total": 949,
+      "fidelity_pct": 95.2,
+      "unsupported_or_failing_apis": [
+        "GetTopicAttributes",
+        "ReceiveMessage"
+      ]
+    },
+    "socialmessaging": {
+      "passed": 31,
+      "failed": 9,
+      "skipped": 0,
+      "total": 40,
+      "fidelity_pct": 77.5,
+      "unsupported_or_failing_apis": [
+        "CreateWhatsAppMessageTemplateFromLibrary",
+        "GetWhatsAppCallPermission",
+        "ListWhatsAppFlows",
+        "PostWhatsAppMessageMedia",
+        "PublishWhatsAppFlow",
+        "SendWhatsAppCallEvent",
+        "UpdateWhatsAppFlow"
+      ]
+    },
+    "sqs": {
+      "passed": 2154,
+      "failed": 184,
+      "skipped": 5,
+      "total": 2343,
+      "fidelity_pct": 91.9,
+      "unsupported_or_failing_apis": [
+        "CreateQueue",
+        "GetQueueUrl",
+        "ReceiveMessage",
+        "SetQueueAttributes"
+      ]
+    },
+    "ssm": {
+      "passed": 1345,
+      "failed": 126,
+      "skipped": 4,
+      "total": 1475,
+      "fidelity_pct": 91.2,
+      "unsupported_or_failing_apis": [
+        "CreateAssociation",
+        "CreateAssociationBatch",
+        "CreateDocument",
+        "DescribeAssociationExecutionTargets",
+        "DescribeAutomationExecutions",
+        "DescribeAutomationStepExecutions",
+        "DescribeAvailablePatches",
+        "DescribeEffectivePatchesForPatchBaseline",
+        "DescribeMaintenanceWindowExecutions",
+        "DescribeMaintenanceWindowSchedule",
+        "DescribeParameters",
+        "GetAutomationExecution",
+        "GetInventorySchema",
+        "GetParametersByPath",
+        "ListCommandInvocations",
+        "ListDocumentVersions",
+        "ListDocuments",
+        "RegisterTaskWithMaintenanceWindow",
+        "StartAccessRequest",
+        "StartSession"
+      ]
+    },
+    "ssmguiconnect": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "total": 19,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "ssmquicksetup": {
+      "passed": 29,
+      "failed": 3,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 90.6,
+      "unsupported_or_failing_apis": []
+    },
+    "ssmsap": {
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0,
+      "total": 31,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "sso": {
+      "passed": 22,
+      "failed": 1,
+      "skipped": 0,
+      "total": 23,
+      "fidelity_pct": 95.7,
+      "unsupported_or_failing_apis": [
+        "ListAccounts"
+      ]
+    },
+    "ssoadmin": {
+      "passed": 41,
+      "failed": 1,
+      "skipped": 0,
+      "total": 42,
+      "fidelity_pct": 97.6,
+      "unsupported_or_failing_apis": [
+        "ListApplicationProviders"
+      ]
+    },
+    "ssooidc": {
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "total": 32,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "storagegateway": {
+      "passed": 13,
+      "failed": 37,
+      "skipped": 0,
+      "total": 50,
+      "fidelity_pct": 26.0,
+      "unsupported_or_failing_apis": [
+        "AddCache",
+        "CancelCacheReport",
+        "CreateCachediSCSIVolume",
+        "DeleteBandwidthRateLimit",
+        "DeleteCacheReport",
+        "DeleteChapCredentials",
+        "DescribeBandwidthRateLimit",
+        "DescribeBandwidthRateLimitSchedule",
+        "DescribeCacheReport",
+        "DescribeCachediSCSIVolumes",
+        "DescribeChapCredentials",
+        "DescribeMaintenanceStartTime",
+        "DescribeSMBFileShares",
+        "DescribeSnapshotSchedule",
+        "DescribeTapeArchives",
+        "DisableGateway",
+        "EvictFilesFailingUpload",
+        "JoinDomain",
+        "ListAutomaticTapeCreationPolicies",
+        "ListCacheReports"
+      ]
+    },
+    "sts": {
+      "passed": 433,
+      "failed": 78,
+      "skipped": 0,
+      "total": 511,
+      "fidelity_pct": 84.7,
+      "unsupported_or_failing_apis": [
+        "AssumeRole",
+        "CreateWorkloadIdentityProvider",
+        "DecodeAuthorizationMessage",
+        "GetCertificate",
+        "GetFederationToken",
+        "GetSessionToken",
+        "IssueWorkloadIdentityContext"
+      ]
+    },
+    "supplychain": {
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "total": 35,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "supportapp": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "supportauthz": {
+      "passed": 0,
+      "failed": 2,
+      "skipped": 0,
+      "total": 2,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": []
+    },
+    "sustainability": {
+      "passed": 0,
+      "failed": 46,
+      "skipped": 0,
+      "total": 46,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": [
+        "GetEstimatedCarbonEmissions",
+        "GetEstimatedCarbonEmissionsDimensionValues",
+        "GetEstimatedWaterAllocation",
+        "GetEstimatedWaterAllocationDimensionValues"
+      ]
+    },
+    "swf": {
+      "passed": 179,
+      "failed": 4,
+      "skipped": 0,
+      "total": 183,
+      "fidelity_pct": 97.8,
+      "unsupported_or_failing_apis": []
+    },
+    "synthetics": {
+      "passed": 31,
+      "failed": 5,
+      "skipped": 0,
+      "total": 36,
+      "fidelity_pct": 86.1,
+      "unsupported_or_failing_apis": [
+        "DescribeCanariesLastRun",
+        "DescribeRuntimeVersions",
+        "DisassociateResource"
+      ]
+    },
+    "taxsettings": {
+      "passed": 21,
+      "failed": 1,
+      "skipped": 0,
+      "total": 22,
+      "fidelity_pct": 95.5,
+      "unsupported_or_failing_apis": [
+        "GetTaxExemptionTypes"
+      ]
+    },
+    "textract": {
+      "passed": 81,
+      "failed": 18,
+      "skipped": 0,
+      "total": 99,
+      "fidelity_pct": 81.8,
+      "unsupported_or_failing_apis": [
+        "AnalyzeDocument",
+        "CreateAdapterVersion",
+        "GetObject",
+        "ListBlueprints",
+        "StartExpenseAnalysis"
+      ]
+    },
+    "timestreaminfluxdb": {
+      "passed": 24,
+      "failed": 2,
+      "skipped": 0,
+      "total": 26,
+      "fidelity_pct": 92.3,
+      "unsupported_or_failing_apis": []
+    },
+    "transcribe": {
+      "passed": 63,
+      "failed": 13,
+      "skipped": 0,
+      "total": 76,
+      "fidelity_pct": 82.9,
+      "unsupported_or_failing_apis": [
+        "GetObject",
+        "TranscribeAudio"
+      ]
+    },
+    "transcribestreaming": {
+      "passed": 0,
+      "failed": 21,
+      "skipped": 0,
+      "total": 21,
+      "fidelity_pct": 0.0,
+      "unsupported_or_failing_apis": []
+    },
+    "transfer": {
+      "passed": 287,
+      "failed": 44,
+      "skipped": 0,
+      "total": 331,
+      "fidelity_pct": 86.7,
+      "unsupported_or_failing_apis": [
+        "DescribeCertificate",
+        "DescribeSecurityPolicy"
+      ]
+    },
+    "translate": {
+      "passed": 27,
+      "failed": 28,
+      "skipped": 0,
+      "total": 55,
+      "fidelity_pct": 49.1,
+      "unsupported_or_failing_apis": [
+        "ImportTerminology",
+        "ListLanguages",
+        "ListParallelData",
+        "TranslateText"
+      ]
+    },
+    "trustedadvisor": {
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "total": 27,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "uxc": {
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 100.0,
+      "unsupported_or_failing_apis": []
+    },
+    "verifiedpermissions": {
+      "passed": 86,
+      "failed": 2,
+      "skipped": 0,
+      "total": 88,
+      "fidelity_pct": 97.7,
+      "unsupported_or_failing_apis": []
+    },
+    "vpclattice": {
+      "passed": 24,
+      "failed": 6,
+      "skipped": 0,
+      "total": 30,
+      "fidelity_pct": 80.0,
+      "unsupported_or_failing_apis": [
+        "ListListeners",
+        "UpdateTargetGroup"
+      ]
+    },
+    "wafv2": {
+      "passed": 420,
+      "failed": 60,
+      "skipped": 0,
+      "total": 480,
+      "fidelity_pct": 87.5,
+      "unsupported_or_failing_apis": [
+        "AssociateWebACL",
+        "CheckCapacity",
+        "CreateAPIKey",
+        "CreateRuleGroup",
+        "DescribeAllManagedProducts",
+        "GetDecryptedAPIKey",
+        "GetRevenueStatistics",
+        "GetTopPathStatisticsByTraffic",
+        "ListAPIKeys",
+        "ListAvailableManagedRuleGroups",
+        "ListEventActors",
+        "ListEvents",
+        "ListEventsByWebACL",
+        "ListIPSets",
+        "ListLoggingConfigurations",
+        "ListManagedRuleSets",
+        "ListRegexPatternSets",
+        "ListRuleGroups"
+      ]
+    },
+    "wellarchitected": {
+      "passed": 73,
+      "failed": 12,
+      "skipped": 0,
+      "total": 85,
+      "fidelity_pct": 85.9,
+      "unsupported_or_failing_apis": [
+        "GetAgentOrganizationalReport",
+        "GetProfile",
+        "GetProfileTemplate",
+        "ListAnswers",
+        "ListLenses"
+      ]
+    },
+    "wickr": {
+      "passed": 12,
+      "failed": 1,
+      "skipped": 0,
+      "total": 13,
+      "fidelity_pct": 92.3,
+      "unsupported_or_failing_apis": [
+        "DeleteSecurityGroup"
+      ]
+    },
+    "wisdom": {
+      "passed": 81,
+      "failed": 7,
+      "skipped": 0,
+      "total": 88,
+      "fidelity_pct": 92.0,
+      "unsupported_or_failing_apis": [
+        "CreateAssistant",
+        "DeleteImportJob",
+        "ListImportJobs",
+        "SearchSessions",
+        "UpdateKnowledgeBaseTemplateUri"
+      ]
+    },
+    "workspaces": {
+      "passed": 14,
+      "failed": 14,
+      "skipped": 0,
+      "total": 28,
+      "fidelity_pct": 50.0,
+      "unsupported_or_failing_apis": [
+        "AssociateConnectionAlias",
+        "AssociateIpGroups",
+        "DescribeWorkspaceDirectories",
+        "UpdateConnectionAliasPermission"
+      ]
+    },
+    "workspacesinstances": {
+      "passed": 32,
+      "failed": 1,
+      "skipped": 0,
+      "total": 33,
+      "fidelity_pct": 97.0,
+      "unsupported_or_failing_apis": [
+        "DescribeInstances"
+      ]
+    },
+    "xray": {
+      "passed": 305,
+      "failed": 25,
+      "skipped": 0,
+      "total": 330,
+      "fidelity_pct": 92.4,
+      "unsupported_or_failing_apis": [
+        "CreateGroup",
+        "GetGroups"
+      ]
+    }
+  }
+}
