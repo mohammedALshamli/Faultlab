@@ -1,0 +1,1840 @@
+{
+  "scaffolded_services": [
+    {
+      "shape_id": "com.amazonaws.abusesignal#AbuseReportApi",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/d504436b2739873d202b10a26bdecb620fa1e4f0/models/abuse-signal/service/2026-01-12/abuse-signal-2026-01-12.json"
+    },
+    {
+      "shape_id": "com.amazonaws.accessanalyzer#AccessAnalyzer",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/accessanalyzer/service/2019-11-01/accessanalyzer-2019-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.account#Account",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/account/service/2021-02-01/account-2021-02-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.accountaccess#AWSAccountAccess",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/account-access/service/2018-05-10/account-access-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.accountaccessruntime#AWSAccountAccessRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/account-access-runtime/service/2018-05-10/account-access-runtime-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.acm#CertificateManager",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/acm/service/2015-12-08/acm-2015-12-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.acmpca#ACMPrivateCA",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/acm-pca/service/2017-08-22/acm-pca-2017-08-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.agentdiscovery#BelfryGlobalDP",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/d504436b2739873d202b10a26bdecb620fa1e4f0/models/agent-discovery/service/2022-07-26/agent-discovery-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.agentregistry#AgentRegistry",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/agent-registry/service/2025-12-01/agent-registry-2025-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.agentregistrycontrol#AgentRegistryControl",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/agent-registry-control/service/2025-12-01/agent-registry-control-2025-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.aiops#AIOps",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/aiops/service/2018-05-10/aiops-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.amp#AmazonPrometheusService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/amp/service/2020-08-01/amp-2020-08-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.amplify#Amplify",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/amplify/service/2017-07-25/amplify-2017-07-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.amplifybackend#AmplifyBackend",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/amplifybackend/service/2020-08-11/amplifybackend-2020-08-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.amplifygen3#Omega",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/af28e49ad417154714d7255ab058535ea19889c1/models/amplifygen3/service/2025-09-18/amplifygen3-2025-09-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.amplifyuibuilder#AmplifyUIBuilder",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/amplifyuibuilder/service/2021-08-11/amplifyuibuilder-2021-08-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.apigateway#BackplaneControlService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/api-gateway/service/2015-07-09/api-gateway-2015-07-09.json"
+    },
+    {
+      "shape_id": "com.amazonaws.apigatewaymanagementapi#ApiGatewayManagementApi",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/apigatewaymanagementapi/service/2018-11-29/apigatewaymanagementapi-2018-11-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.apigatewayv2#ApiGatewayV2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/apigatewayv2/service/2018-11-29/apigatewayv2-2018-11-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.apiportal#APIPortalControlService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/d504436b2739873d202b10a26bdecb620fa1e4f0/models/apiportal/service/2026-04-30/apiportal-2026-04-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appconfig#AmazonAppConfig",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/appconfig/service/2019-10-09/appconfig-2019-10-09.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appconfigcloudextension#AppConfig",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/a1da0bc9d6861a87acff780146319b8a05e48b59/models/appconfigcloudextension/service/2024-10-09/appconfigcloudextension-2024-10-09.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appconfigdata#AppConfigData",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/appconfigdata/service/2021-11-11/appconfigdata-2021-11-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appfabric#FabricFrontEndService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/appfabric/service/2023-05-19/appfabric-2023-05-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appflow#SandstoneConfigurationServiceLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/appflow/service/2020-08-23/appflow-2020-08-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appintegrations#AmazonAppIntegrationService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/appintegrations/service/2020-07-29/appintegrations-2020-07-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.applicationautoscaling#AnyScaleFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/application-auto-scaling/service/2016-02-06/application-auto-scaling-2016-02-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.applicationcostprofiler#AWSApplicationCostProfiler",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/applicationcostprofiler/service/2020-09-10/applicationcostprofiler-2020-09-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.applicationdiscoveryservice#AWSPoseidonService_V2015_11_01",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/application-discovery-service/service/2015-11-01/application-discovery-service-2015-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.applicationinsights#EC2WindowsBarleyService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/application-insights/service/2018-11-25/application-insights-2018-11-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.applicationsignals#ApplicationSignals",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/application-signals/service/2024-04-15/application-signals-2024-04-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appmesh#AppMesh",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/app-mesh/service/2019-01-25/app-mesh-2019-01-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appmonetization#AWSMonetizationAIFrontEnd",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/a1da0bc9d6861a87acff780146319b8a05e48b59/models/appmonetization/service/2022-07-26/appmonetization-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.apprunner#AppRunner",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/apprunner/service/2020-05-15/apprunner-2020-05-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appstream#PhotonAdminProxyService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/appstream/service/2016-12-01/appstream-2016-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.appsync#AWSDeepdishControlPlaneService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/appsync/service/2017-07-25/appsync-2017-07-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.arcregionswitch#ArcRegionSwitch",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/arc-region-switch/service/2022-07-26/arc-region-switch-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.arczonalshift#PercDataPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/arc-zonal-shift/service/2022-10-30/arc-zonal-shift-2022-10-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.artifact#Artifact",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/artifact/service/2018-05-10/artifact-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.assurance#Assurance",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/5462a37df8b904d46e4eaf734b813fb194dba656/models/assurance/service/2022-07-26/assurance-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.athena#AmazonAthena",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/athena/service/2017-05-18/athena-2017-05-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.auditmanager#BedrockAssessmentManagerLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/auditmanager/service/2017-07-25/auditmanager-2017-07-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.autoscaling#AutoScaling_2011_01_01",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/auto-scaling/service/2011-01-01/auto-scaling-2011-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.autoscalingplans#AnyScaleScalingPlannerFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/auto-scaling-plans/service/2018-01-06/auto-scaling-plans-2018-01-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.b2bi#B2BI",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/b2bi/service/2022-06-23/b2bi-2022-06-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.backup#CryoControllerUserManager",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/backup/service/2018-11-15/backup-2018-11-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.backupexternal#BackupExternal",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/a1da0bc9d6861a87acff780146319b8a05e48b59/models/backup-external/service/2026-01-01/backup-external-2026-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.backupgateway#BackupOnPremises_v20210101",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/backup-gateway/service/2021-01-01/backup-gateway-2021-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.backupsearch#CryoBackupSearchService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/backupsearch/service/2018-05-10/backupsearch-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.batch#AWSBatchV20160810",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/batch/service/2016-08-10/batch-2016-08-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bcmdashboards#AWSBCMDashboardsService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bcm-dashboards/service/2025-08-18/bcm-dashboards-2025-08-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bcmdataexports#AWSBillingAndCostManagementDataExports",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bcm-data-exports/service/2023-11-26/bcm-data-exports-2023-11-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bcmpricingcalculator#AWSBCMPricingCalculator",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bcm-pricing-calculator/service/2024-06-19/bcm-pricing-calculator-2024-06-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bcmrecommendedactions#AWSBillingAndCostManagementRecommendedActions",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bcm-recommended-actions/service/2024-11-14/bcm-recommended-actions-2024-11-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrock#AmazonBedrockControlPlaneService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock/service/2023-04-20/bedrock-2023-04-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrockagent#AmazonBedrockAgentBuildTimeLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock-agent/service/2023-06-05/bedrock-agent-2023-06-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrockagentcore#AmazonBedrockAgentCore",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock-agentcore/service/2024-02-28/bedrock-agentcore-2024-02-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrockagentcorecontrol#AmazonBedrockAgentCoreControl",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock-agentcore-control/service/2023-06-05/bedrock-agentcore-control-2023-06-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrockagentruntime#AmazonBedrockAgentRunTimeService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock-agent-runtime/service/2023-07-26/bedrock-agent-runtime-2023-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrockdataautomation#AmazonBedrockKeystoneBuildTimeService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock-data-automation/service/2023-07-26/bedrock-data-automation-2023-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrockdataautomationruntime#AmazonBedrockKeystoneRuntimeService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock-data-automation-runtime/service/2024-06-13/bedrock-data-automation-runtime-2024-06-13.json"
+    },
+    {
+      "shape_id": "com.amazonaws.bedrockruntime#AmazonBedrockFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/bedrock-runtime/service/2023-09-30/bedrock-runtime-2023-09-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.billing#AWSBilling",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/billing/service/2023-09-07/billing-2023-09-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.billingconductor#AWSBillingConductor",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/billingconductor/service/2021-07-30/billingconductor-2021-07-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.braket#Braket",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/braket/service/2019-09-01/braket-2019-09-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.budgets#AWSBudgetServiceGateway",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/budgets/service/2016-10-20/budgets-2016-10-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.chatbot#WheatleyOrchestration_20171011",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/chatbot/service/2017-10-11/chatbot-2017-10-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.chime#UCBuzzConsoleService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/chime/service/2018-05-01/chime-2018-05-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.chimesdkidentity#ChimeIdentityService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/chime-sdk-identity/service/2021-04-20/chime-sdk-identity-2021-04-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.chimesdkmediapipelines#ChimeSDKMediaPipelinesService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/chime-sdk-media-pipelines/service/2021-07-15/chime-sdk-media-pipelines-2021-07-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.chimesdkmeetings#ChimeMeetingsSDKService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/chime-sdk-meetings/service/2021-07-15/chime-sdk-meetings-2021-07-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.chimesdkmessaging#ChimeMessagingService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/chime-sdk-messaging/service/2021-05-15/chime-sdk-messaging-2021-05-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.chimesdkvoice#ChimeSDKTelephonyService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/chime-sdk-voice/service/2022-08-03/chime-sdk-voice-2022-08-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cleanrooms#AWSBastionControlPlaneServiceLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cleanrooms/service/2022-02-17/cleanrooms-2022-02-17.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cleanroomsml#AWSStarkControlService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cleanroomsml/service/2023-09-06/cleanroomsml-2023-09-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloud9#AWSCloud9WorkspaceManagementService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloud9/service/2017-09-23/cloud9-2017-09-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudcontrol#CloudApiService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudcontrol/service/2021-09-30/cloudcontrol-2021-09-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.clouddirectory#AmazonCloudDirectory_20170111",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/clouddirectory/service/2017-01-11/clouddirectory-2017-01-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudextensions#ControlPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/a1da0bc9d6861a87acff780146319b8a05e48b59/models/cloudextensions/service/2026-11-29/cloudextensions-2026-11-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudformation#CloudFormation",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudformation/service/2010-05-15/cloudformation-2010-05-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudfront#Cloudfront2020_05_31",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudfront/service/2020-05-31/cloudfront-2020-05-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudfrontkeyvaluestore#CloudFrontKeyValueStore",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudfront-keyvaluestore/service/2022-07-26/cloudfront-keyvaluestore-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudhsm#CloudHsmFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudhsm/service/2014-05-30/cloudhsm-2014-05-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudhsmv2#BaldrApiService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudhsm-v2/service/2017-04-28/cloudhsm-v2-2017-04-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudsearch#A9SearchCloudConfigService2013",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudsearch/service/2013-01-01/cloudsearch-2013-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudsearchdomain#AmazonCloudSearch2013",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudsearch-domain/service/2013-01-01/cloudsearch-domain-2013-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudtrail#CloudTrail_20131101",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudtrail/service/2013-11-01/cloudtrail-2013-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudtraildata#CloudTrailDataService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudtrail-data/service/2021-08-11/cloudtrail-data-2021-08-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudwatch#GraniteServiceVersion20100801",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudwatch/service/2010-08-01/cloudwatch-2010-08-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudwatchevents#AWSEvents",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudwatch-events/service/2015-10-07/cloudwatch-events-2015-10-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudwatchlogs#Logs_20140328",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudwatch-logs/service/2014-03-28/cloudwatch-logs-2014-03-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cloudwatchomni#CloudWatchOmniFrontend",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cloudwatchomni/service/2025-01-01/cloudwatchomni-2025-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.coda#CODA_20261007",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/b31319e3813d8737c5930cb477e9edc0857d2df2/models/coda/service/2026-10-07/coda-2026-10-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codaaccess#CODAAccess_20261007",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/b31319e3813d8737c5930cb477e9edc0857d2df2/models/coda-access/service/2026-10-07/coda-access-2026-10-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codeartifact#CodeArtifactControlPlaneService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codeartifact/service/2018-09-22/codeartifact-2018-09-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codebuild#CodeBuild_20161006",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codebuild/service/2016-10-06/codebuild-2016-10-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codecatalyst#CodeCatalyst",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codecatalyst/service/2022-09-28/codecatalyst-2022-09-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codecommit#CodeCommit_20150413",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codecommit/service/2015-04-13/codecommit-2015-04-13.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codeconnections#CodeConnections_20231201",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codeconnections/service/2023-12-01/codeconnections-2023-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codedeploy#CodeDeploy_20141006",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codedeploy/service/2014-10-06/codedeploy-2014-10-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codeguruprofiler#CodeGuruProfiler",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codeguruprofiler/service/2019-07-18/codeguruprofiler-2019-07-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codegurureviewer#AWSGuruFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codeguru-reviewer/service/2019-09-19/codeguru-reviewer-2019-09-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codegurusecurity#AwsCodeGuruSecurity",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codeguru-security/service/2018-05-10/codeguru-security-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codepipeline#CodePipeline_20150709",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codepipeline/service/2015-07-09/codepipeline-2015-07-09.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codestarconnections#CodeStar_connections_20191201",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codestar-connections/service/2019-12-01/codestar-connections-2019-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.codestarnotifications#CodeStarNotifications_20191015",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/codestar-notifications/service/2019-10-15/codestar-notifications-2019-10-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cognitoidentity#AWSCognitoIdentityService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cognito-identity/service/2014-06-30/cognito-identity-2014-06-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cognitoidentityprovider#AWSCognitoIdentityProviderService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cognito-identity-provider/service/2016-04-18/cognito-identity-provider-2016-04-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.cognitosync#AWSCognitoSyncService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cognito-sync/service/2014-06-30/cognito-sync-2014-06-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.comprehend#Comprehend_20171127",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/comprehend/service/2017-11-27/comprehend-2017-11-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.comprehendmedical#ComprehendMedical_20181030",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/comprehendmedical/service/2018-10-30/comprehendmedical-2018-10-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.computeoptimizer#ComputeOptimizerService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/compute-optimizer/service/2019-11-01/compute-optimizer-2019-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.computeoptimizerautomation#ComputeOptimizerAutomationService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/compute-optimizer-automation/service/2025-09-22/compute-optimizer-automation-2025-09-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.configservice#StarlingDoveService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/config-service/service/2014-11-12/config-service-2014-11-12.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connect#AmazonConnectService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/connect/service/2017-08-08/connect-2017-08-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connectcampaigns#AmazonConnectCampaignService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/connectcampaigns/service/2021-01-30/connectcampaigns-2021-01-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connectcampaignsv2#AmazonConnectCampaignServiceV2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/connectcampaignsv2/service/2024-04-23/connectcampaignsv2-2024-04-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connectcases#AmazonConnectCases",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/connectcases/service/2022-10-03/connectcases-2022-10-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connectcontactlens#AmazonConnectContactLens",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/connect-contact-lens/service/2020-08-21/connect-contact-lens-2020-08-21.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connecthealth#ConnectHealth",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/connecthealth/service/2025-01-29/connecthealth-2025-01-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connectparticipant#AmazonConnectParticipantServiceLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/connectparticipant/service/2018-09-07/connectparticipant-2018-09-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.connectscheduling#AmazonConnectScheduling",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/d504436b2739873d202b10a26bdecb620fa1e4f0/models/connectscheduling/service/2026-07-16/connectscheduling-2026-07-16.json"
+    },
+    {
+      "shape_id": "com.amazonaws.context#Context",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/5462a37df8b904d46e4eaf734b813fb194dba656/models/context/service/2022-07-26/context-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.continuum#ContinuumControlPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/continuum/service/2022-07-26/continuum-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.controlcatalog#ControlCatalog",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/controlcatalog/service/2018-05-10/controlcatalog-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.controltower#AWSControlTowerApis",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/controltower/service/2018-05-10/controltower-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.costandusagereportservice#AWSOrigamiServiceGatewayService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cost-and-usage-report-service/service/2017-01-06/cost-and-usage-report-service-2017-01-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.costexplorer#AWSInsightsIndexService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cost-explorer/service/2017-10-25/cost-explorer-2017-10-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.costoptimizationhub#CostOptimizationHubService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/cost-optimization-hub/service/2022-07-26/cost-optimization-hub-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.credentialbroker#AWSTesseraDataPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/5f67801665323ce243c208079783ed895324e99a/models/credentialbroker/service/2026-07-01/credentialbroker-2026-07-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.credentialbrokercontrol#AWSTesseraControlPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/5f67801665323ce243c208079783ed895324e99a/models/credentialbroker-control/service/2026-09-30/credentialbroker-control-2026-09-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.customerprofiles#CustomerProfiles_20200815",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/customer-profiles/service/2020-08-15/customer-profiles-2020-08-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.databasemigrationservice#AmazonDMSv20160101",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/database-migration-service/service/2016-01-01/database-migration-service-2016-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.databrew#AWSGlueDataBrew",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/databrew/service/2017-07-25/databrew-2017-07-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.dataexchange#DataExchange",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/dataexchange/service/2017-07-25/dataexchange-2017-07-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.datapipeline#DataPipeline",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/data-pipeline/service/2012-10-29/data-pipeline-2012-10-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.datasync#FmrsService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/datasync/service/2018-11-09/datasync-2018-11-09.json"
+    },
+    {
+      "shape_id": "com.amazonaws.datazone#DataZone",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/datazone/service/2018-05-10/datazone-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.dax#AmazonDAXV3",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/dax/service/2017-04-19/dax-2017-04-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.deadline#Deadline",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/deadline/service/2023-10-12/deadline-2023-10-12.json"
+    },
+    {
+      "shape_id": "com.amazonaws.detective#AmazonDetective",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/detective/service/2018-10-26/detective-2018-10-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.devicefarm#DeviceFarm_20150623",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/device-farm/service/2015-06-23/device-farm-2015-06-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.devopsagent#DevOpsAgent",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/devops-agent/service/2026-01-01/devops-agent-2026-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.devopsguru#CapstoneControlPlaneService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/devops-guru/service/2020-12-01/devops-guru-2020-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.directconnect#OvertureService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/direct-connect/service/2012-10-25/direct-connect-2012-10-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.directoryservice#DirectoryService_20150416",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/directory-service/service/2015-04-16/directory-service-2015-04-16.json"
+    },
+    {
+      "shape_id": "com.amazonaws.directoryservicedata#DirectoryServiceData",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/directory-service-data/service/2023-05-31/directory-service-data-2023-05-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.dlm#dlm_20180112",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/dlm/service/2018-01-12/dlm-2018-01-12.json"
+    },
+    {
+      "shape_id": "com.amazonaws.docdb#AmazonRDSv19",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/docdb/service/2014-10-31/docdb-2014-10-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.docdbelastic#ChimeraDbLionfishServiceLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/docdb-elastic/service/2022-11-28/docdb-elastic-2022-11-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.drs#ElasticDisasterRecoveryService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/drs/service/2020-02-26/drs-2020-02-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.dsql#DSQL",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/dsql/service/2018-05-10/dsql-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.dynamodb#DynamoDB_20120810",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/dynamodb/service/2012-08-10/dynamodb-2012-08-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.dynamodbstreams#DynamoDBStreams_20120810",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/dynamodb-streams/service/2012-08-10/dynamodb-streams-2012-08-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ebs#Ebs",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ebs/service/2019-11-02/ebs-2019-11-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ec2#AmazonEC2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ec2/service/2016-11-15/ec2-2016-11-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ec2instanceconnect#AWSEC2InstanceConnectService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ec2-instance-connect/service/2018-04-02/ec2-instance-connect-2018-04-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ecr#AmazonEC2ContainerRegistry_V20150921",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ecr/service/2015-09-21/ecr-2015-09-21.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ecrpublic#SpencerFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ecr-public/service/2020-10-30/ecr-public-2020-10-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ecs#AmazonEC2ContainerServiceV20141113",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ecs/service/2014-11-13/ecs-2014-11-13.json"
+    },
+    {
+      "shape_id": "com.amazonaws.efs#MagnolioAPIService_v20150201",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/efs/service/2015-02-01/efs-2015-02-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.eks#AWSWesleyFrontend",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/eks/service/2017-11-01/eks-2017-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.eksauth#EKSAuthFrontend",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/eks-auth/service/2023-11-26/eks-auth-2023-11-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.elasticache#AmazonElastiCacheV9",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/elasticache/service/2015-02-02/elasticache-2015-02-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.elasticbeanstalk#AWSElasticBeanstalkService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/elastic-beanstalk/service/2010-12-01/elastic-beanstalk-2010-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.elasticloadbalancing#ElasticLoadBalancing_v7",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/elastic-load-balancing/service/2012-06-01/elastic-load-balancing-2012-06-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.elasticloadbalancingv2#ElasticLoadBalancing_v10",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/elastic-load-balancing-v2/service/2015-12-01/elastic-load-balancing-v2-2015-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.elasticsearchservice#AmazonElasticsearchService2015",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/elasticsearch-service/service/2015-01-01/elasticsearch-service-2015-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.elbproxy#ELBProxy",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/d504436b2739873d202b10a26bdecb620fa1e4f0/models/elb-proxy/service/2026-11-20/elb-proxy-2026-11-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.elementalinference#ElementalInference",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/elementalinference/service/2018-11-14/elementalinference-2018-11-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.emr#ElasticMapReduce",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/emr/service/2009-03-31/emr-2009-03-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.emrcontainers#AwsChicagoWebService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/emr-containers/service/2020-10-01/emr-containers-2020-10-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.emrserverless#AwsToledoWebService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/emr-serverless/service/2021-07-13/emr-serverless-2021-07-13.json"
+    },
+    {
+      "shape_id": "com.amazonaws.endusermessaging#EndUserMessaging",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/endusermessaging/service/2026-09-21/endusermessaging-2026-09-21.json"
+    },
+    {
+      "shape_id": "com.amazonaws.entityresolution#AWSVeniceService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/entityresolution/service/2018-05-10/entityresolution-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.eventbridge#AWSEvents",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/eventbridge/service/2015-10-07/eventbridge-2015-10-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.eventbridgev2#AWSEventsV2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/eventbridgev2/service/2025-05-15/eventbridgev2-2025-05-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.evs#AmazonElasticVMwareService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/evs/service/2023-07-27/evs-2023-07-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.firehose#Firehose_20150804",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/firehose/service/2015-08-04/firehose-2015-08-04.json"
+    },
+    {
+      "shape_id": "com.amazonaws.fis#FaultInjectionSimulator",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/fis/service/2020-12-01/fis-2020-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.fms#AWSFMS_20180101",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/fms/service/2018-01-01/fms-2018-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.forecast#AmazonForecast",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/forecast/service/2018-06-26/forecast-2018-06-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.forecastquery#AmazonForecastRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/forecastquery/service/2018-06-26/forecastquery-2018-06-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.frauddetector#AWSHawksNestServiceFacade",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/frauddetector/service/2019-11-15/frauddetector-2019-11-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.freetier#AWSFreeTierService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/freetier/service/2023-09-07/freetier-2023-09-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.fsx#AWSSimbaAPIService_v20180301",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/fsx/service/2018-03-01/fsx-2018-03-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.gamelift#GameLift",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/gamelift/service/2015-10-01/gamelift-2015-10-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.gameliftstreams#GameLiftStreams",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/gameliftstreams/service/2018-05-10/gameliftstreams-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.geomaps#MapsService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/geo-maps/service/2020-11-19/geo-maps-2020-11-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.geoplaces#PlacesService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/geo-places/service/2020-11-19/geo-places-2020-11-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.georoutes#RoutesService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/geo-routes/service/2020-11-19/geo-routes-2020-11-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.glacier#Glacier",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/glacier/service/2012-06-01/glacier-2012-06-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.globalaccelerator#GlobalAccelerator_V20180706",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/global-accelerator/service/2018-08-08/global-accelerator-2018-08-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.glue#AWSGlue",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/glue/service/2017-03-31/glue-2017-03-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.grafana#AWSGrafanaControlPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/grafana/service/2020-08-18/grafana-2020-08-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.greengrass#Greengrass",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/greengrass/service/2017-06-07/greengrass-2017-06-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.greengrassv2#GreengrassV2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/greengrassv2/service/2020-11-30/greengrassv2-2020-11-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.groundstation#GroundStation",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/groundstation/service/2019-05-23/groundstation-2019-05-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.guardduty#GuardDutyAPIService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/guardduty/service/2017-11-28/guardduty-2017-11-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.health#AWSHealth_20160804",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/health/service/2016-08-04/health-2016-08-04.json"
+    },
+    {
+      "shape_id": "com.amazonaws.healthlake#HealthLake",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/healthlake/service/2017-07-01/healthlake-2017-07-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iam#AWSIdentityManagementV20100508",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iam/service/2010-05-08/iam-2010-05-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iamtoolbox#AuthRequestService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iam-toolbox/service/2018-05-10/iam-toolbox-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.identitystore#AWSIdentityStore",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/identitystore/service/2020-06-15/identitystore-2020-06-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.imagebuilder#imagebuilder",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/imagebuilder/service/2019-12-02/imagebuilder-2019-12-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.inspector#InspectorService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/inspector/service/2016-02-16/inspector-2016-02-16.json"
+    },
+    {
+      "shape_id": "com.amazonaws.inspector2#Inspector2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/inspector2/service/2020-06-08/inspector2-2020-06-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.inspectorscan#InspectorScan",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/inspector-scan/service/2023-08-08/inspector-scan-2023-08-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.interconnect#Interconnect",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/interconnect/service/2022-07-26/interconnect-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.internetmonitor#InternetMonitor20210603",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/internetmonitor/service/2021-06-03/internetmonitor-2021-06-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.invoicing#Invoicing",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/invoicing/service/2024-12-01/invoicing-2024-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iot#AWSIotService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iot/service/2015-05-28/iot-2015-05-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotdataplane#IotMoonrakerService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iot-data-plane/service/2015-05-28/iot-data-plane-2015-05-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotdeviceadvisor#IotSenateService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iotdeviceadvisor/service/2020-09-18/iotdeviceadvisor-2020-09-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotfleetwise#IoTAutobahnControlPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iotfleetwise/service/2021-06-17/iotfleetwise-2021-06-17.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotjobsdataplane#IotLaserThingJobManagerExternalService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iot-jobs-data-plane/service/2017-09-29/iot-jobs-data-plane-2017-09-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotmanagedintegrations#IotManagedIntegrations",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iot-managed-integrations/service/2025-03-03/iot-managed-integrations-2025-03-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotsecuretunneling#IoTSecuredTunneling",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iotsecuretunneling/service/2018-10-05/iotsecuretunneling-2018-10-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotsitewise#AWSIoTSiteWise",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iotsitewise/service/2019-12-02/iotsitewise-2019-12-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotthingsgraph#IotThingsGraphFrontEndService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iotthingsgraph/service/2018-09-06/iotthingsgraph-2018-09-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iottwinmaker#AWSIoTTwinMaker",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iottwinmaker/service/2021-11-29/iottwinmaker-2021-11-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.iotwireless#iotwireless",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/iot-wireless/service/2020-11-22/iot-wireless-2020-11-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ivs#AmazonInteractiveVideoService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ivs/service/2020-07-14/ivs-2020-07-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ivschat#AmazonInteractiveVideoServiceChat",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ivschat/service/2020-07-14/ivschat-2020-07-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ivsrealtime#AmazonInteractiveVideoServiceRealTime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ivs-realtime/service/2020-07-14/ivs-realtime-2020-07-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kafka#Kafka",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kafka/service/2018-11-14/kafka-2018-11-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kafkaconnect#KafkaConnect",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kafkaconnect/service/2021-09-14/kafkaconnect-2021-09-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kendra#AWSKendraFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kendra/service/2019-02-03/kendra-2019-02-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kendraranking#AWSKendraRerankingFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kendra-ranking/service/2022-10-19/kendra-ranking-2022-10-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.keyspaces#KeyspacesService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/keyspaces/service/2022-02-10/keyspaces-2022-02-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.keyspacesstreams#KeyspacesStreams",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/keyspacesstreams/service/2024-09-09/keyspacesstreams-2024-09-09.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesis#Kinesis_20131202",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis/service/2013-12-02/kinesis-2013-12-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesisanalytics#KinesisAnalytics_20150814",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis-analytics/service/2015-08-14/kinesis-analytics-2015-08-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesisanalyticsv2#KinesisAnalytics_20180523",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis-analytics-v2/service/2018-05-23/kinesis-analytics-v2-2018-05-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesisvideo#KinesisVideo_20170930",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis-video/service/2017-09-30/kinesis-video-2017-09-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesisvideoarchivedmedia#AWSAcuityReader",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis-video-archived-media/service/2017-09-30/kinesis-video-archived-media-2017-09-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesisvideomedia#AWSAcuityInletService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis-video-media/service/2017-09-30/kinesis-video-media-2017-09-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesisvideosignaling#AWSAcuitySignalingService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis-video-signaling/service/2019-12-04/kinesis-video-signaling-2019-12-04.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kinesisvideowebrtcstorage#AWSAcuityRoutingServiceLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kinesis-video-webrtc-storage/service/2018-05-10/kinesis-video-webrtc-storage-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.kms#TrentService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/kms/service/2014-11-01/kms-2014-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lakeformation#AWSLakeFormation",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lakeformation/service/2017-03-31/lakeformation-2017-03-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lambda#AWSGirApiService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lambda/service/2015-03-31/lambda-2015-03-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lambdacore#LambdaCoreApiService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lambda-core/service/2026-04-30/lambda-core-2026-04-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lambdamicrovms#LambdaMicrovms",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lambda-microvms/service/2025-09-09/lambda-microvms-2025-09-09.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lambdaweb#LambdaWeb",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lambda-web/service/2025-03-07/lambda-web-2025-03-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.launchwizard#LaunchWizard",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/launch-wizard/service/2018-05-10/launch-wizard-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lexmodelbuildingservice#AWSDeepSenseModelBuildingService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lex-model-building-service/service/2017-04-19/lex-model-building-service-2017-04-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lexmodelsv2#LexModelBuildingServiceV2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lex-models-v2/service/2020-08-07/lex-models-v2-2020-08-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lexruntimeservice#AWSDeepSenseRunTimeService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lex-runtime-service/service/2016-11-28/lex-runtime-service-2016-11-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lexruntimev2#AWSDeepSenseRunTimeServiceApi2_0",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lex-runtime-v2/service/2020-08-07/lex-runtime-v2-2020-08-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.licensemanager#AWSLicenseManager",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/license-manager/service/2018-08-01/license-manager-2018-08-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.licensemanagerlinuxsubscriptions#LicenseManagerLinuxSubscriptions",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/license-manager-linux-subscriptions/service/2018-05-10/license-manager-linux-subscriptions-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.licensemanagerusersubscriptions#LicenseManagerUserSubscriptions",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/license-manager-user-subscriptions/service/2018-05-10/license-manager-user-subscriptions-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lightsail#Lightsail_20161128",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lightsail/service/2016-11-28/lightsail-2016-11-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.location#LocationService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/location/service/2020-11-19/location-2020-11-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.lookoutequipment#AWSLookoutEquipmentFrontendService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/lookoutequipment/service/2020-12-15/lookoutequipment-2020-12-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.m2#AwsSupernovaControlPlaneService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/m2/service/2021-04-28/m2-2021-04-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.machinelearning#AmazonML_20141212",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/machine-learning/service/2014-12-12/machine-learning-2014-12-12.json"
+    },
+    {
+      "shape_id": "com.amazonaws.macie2#Macie2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/macie2/service/2020-01-01/macie2-2020-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mailmanager#MailManagerSvc",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mailmanager/service/2023-10-17/mailmanager-2023-10-17.json"
+    },
+    {
+      "shape_id": "com.amazonaws.managedblockchain#TaigaWebService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/managedblockchain/service/2018-09-24/managedblockchain-2018-09-24.json"
+    },
+    {
+      "shape_id": "com.amazonaws.managedblockchainquery#TietonChainQueryService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/managedblockchain-query/service/2023-05-04/managedblockchain-query-2023-05-04.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplaceagreement#AWSMPCommerceService_v20200301",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-agreement/service/2020-03-01/marketplace-agreement-2020-03-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplacecatalog#AWSMPSeymour",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-catalog/service/2018-09-17/marketplace-catalog-2018-09-17.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplacecommerceanalytics#MarketplaceCommerceAnalytics20150701",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-commerce-analytics/service/2015-07-01/marketplace-commerce-analytics-2015-07-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplacedeployment#AWSMPDeploymentParametersService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-deployment/service/2023-01-25/marketplace-deployment-2023-01-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplacediscovery#AWSMarketplaceDiscovery",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-discovery/service/2026-02-05/marketplace-discovery-2026-02-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplaceentitlementservice#AWSMPEntitlementService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-entitlement-service/service/2017-01-11/marketplace-entitlement-service-2017-01-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplacemetering#AWSMPMeteringService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-metering/service/2016-01-14/marketplace-metering-2016-01-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.marketplacereporting#AWSMarketplaceReporting",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/marketplace-reporting/service/2018-05-10/marketplace-reporting-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediaconnect#MediaConnect",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediaconnect/service/2018-11-14/mediaconnect-2018-11-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediaconvert#MediaConvert",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediaconvert/service/2017-08-29/mediaconvert-2017-08-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.medialive#MediaLive",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/medialive/service/2017-10-14/medialive-2017-10-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediapackage#MediaPackage",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediapackage/service/2017-10-12/mediapackage-2017-10-12.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediapackagev2#mediapackagev2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediapackagev2/service/2022-12-25/mediapackagev2-2022-12-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediapackagevod#MediaPackageVod",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediapackage-vod/service/2018-11-07/mediapackage-vod-2018-11-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediastore#MediaStore_20170901",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediastore/service/2017-09-01/mediastore-2017-09-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediastoredata#MediaStoreObject_20170901",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediastore-data/service/2017-09-01/mediastore-data-2017-09-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mediatailor#MediaTailor",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mediatailor/service/2018-04-23/mediatailor-2018-04-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.medicalimaging#AHIGatewayService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/medical-imaging/service/2023-07-19/medical-imaging-2023-07-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.memorydb#AmazonMemoryDB",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/memorydb/service/2021-01-01/memorydb-2021-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mgn#ApplicationMigrationService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mgn/service/2020-02-26/mgn-2020-02-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.migrationhub#AWSMigrationHub",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/migration-hub/service/2017-05-31/migration-hub-2017-05-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.migrationhubconfig#AWSMigrationHubMultiAccountService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/migrationhub-config/service/2019-06-30/migrationhub-config-2019-06-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.migrationhuborchestrator#AWSMigrationHubOrchestrator",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/migrationhuborchestrator/service/2021-08-28/migrationhuborchestrator-2021-08-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.migrationhubrefactorspaces#RefactorSpaces",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/migration-hub-refactor-spaces/service/2021-10-26/migration-hub-refactor-spaces-2021-10-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.migrationhubstrategy#AWSMigrationHubStrategyRecommendation",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/migrationhubstrategy/service/2020-02-19/migrationhubstrategy-2020-02-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mpa#AWSFluffyCoreService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mpa/service/2022-07-26/mpa-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mq#mq",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mq/service/2017-11-27/mq-2017-11-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mturk#MTurkRequesterServiceV20170117",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mturk/service/2017-01-17/mturk-2017-01-17.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mwaa#AmazonMWAA",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mwaa/service/2020-07-01/mwaa-2020-07-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.mwaaserverless#AmazonMWAAServerless",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/mwaa-serverless/service/2024-07-26/mwaa-serverless-2024-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.neptune#AmazonRDSv19",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/neptune/service/2014-10-31/neptune-2014-10-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.neptunedata#AmazonNeptuneDataplane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/neptunedata/service/2023-08-01/neptunedata-2023-08-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.neptunegraph#AmazonNeptuneGraph",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/neptune-graph/service/2023-11-29/neptune-graph-2023-11-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.networkfirewall#NetworkFirewall_20201112",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/network-firewall/service/2020-11-12/network-firewall-2020-11-12.json"
+    },
+    {
+      "shape_id": "com.amazonaws.networkflowmonitor#NetworkFlowMonitor",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/networkflowmonitor/service/2023-04-19/networkflowmonitor-2023-04-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.networkmanager#NetworkManager",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/networkmanager/service/2019-07-05/networkmanager-2019-07-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.networkmonitor#NetworkMonitor",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/networkmonitor/service/2023-08-01/networkmonitor-2023-08-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.networksecuritymanager#PiccoloCustomerAPIService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/network-security-manager/service/2025-10-30/network-security-manager-2025-10-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.notifications#Notifications",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/notifications/service/2018-05-10/notifications-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.notificationscontacts#NotificationsContacts",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/notificationscontacts/service/2018-05-10/notificationscontacts-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.novaact#AmazonNovaAgentsDataPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/nova-act/service/2025-08-22/nova-act-2025-08-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.oam#oamservice",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/oam/service/2022-06-10/oam-2022-06-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.observabilityadmin#ObservabilityAdmin",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/observabilityadmin/service/2018-05-10/observabilityadmin-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.odb#Odb",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/odb/service/2024-08-20/odb-2024-08-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.omics#Omics",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/omics/service/2022-11-28/omics-2022-11-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.opensearch#AmazonOpenSearchService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/opensearch/service/2021-01-01/opensearch-2021-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.opensearchmemory#OpenSearchMemory",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/c017e19db1da3c456cbf8f8cd3f6a4b9922c5bcf/models/opensearchmemory/service/2026-08-24/opensearchmemory-2026-08-24.json"
+    },
+    {
+      "shape_id": "com.amazonaws.opensearchserverless#OpenSearchServerless",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/opensearchserverless/service/2021-11-01/opensearchserverless-2021-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.organizations#AWSOrganizationsV20161128",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/organizations/service/2016-11-28/organizations-2016-11-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.osis#AmazonOpenSearchIngestionService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/osis/service/2022-01-01/osis-2022-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.outposts#OutpostsOlafService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/outposts/service/2019-12-03/outposts-2019-12-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.partnercentralaccount#PartnerCentralAccount",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/partnercentral-account/service/2025-04-04/partnercentral-account-2025-04-04.json"
+    },
+    {
+      "shape_id": "com.amazonaws.partnercentralanalytics#PartnerCentralAnalytics",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/81e275e7532ce51dbbd1af7b0c15491dc4d39b16/models/partnercentral-analytics/service/2018-05-10/partnercentral-analytics-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.partnercentralbenefits#PartnerCentralBenefitsService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/partnercentral-benefits/service/2018-05-10/partnercentral-benefits-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.partnercentralchannel#PartnerCentralChannel",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/partnercentral-channel/service/2024-03-18/partnercentral-channel-2024-03-18.json"
+    },
+    {
+      "shape_id": "com.amazonaws.partnercentralmarketing#AWSPartnerDemandGenerator",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/c017e19db1da3c456cbf8f8cd3f6a4b9922c5bcf/models/partnercentral-marketing/service/2026-05-31/partnercentral-marketing-2026-05-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.partnercentralrevenuemeasurement#PartnerCentralRevenueMeasurement",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/partnercentral-revenue-measurement/service/2022-07-26/partnercentral-revenue-measurement-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.partnercentralselling#AWSPartnerCentralSelling",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/partnercentral-selling/service/2022-07-26/partnercentral-selling-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.paymentcryptography#PaymentCryptographyControlPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/payment-cryptography/service/2021-09-14/payment-cryptography-2021-09-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.paymentcryptographydata#PaymentCryptographyDataPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/payment-cryptography-data/service/2022-02-03/payment-cryptography-data-2022-02-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.payments#AWSPayments",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/c017e19db1da3c456cbf8f8cd3f6a4b9922c5bcf/models/payments/service/2026-09-23/payments-2026-09-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pcaconnectorad#PcaConnectorAd",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pca-connector-ad/service/2018-05-10/pca-connector-ad-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pcaconnectorscep#PcaConnectorScep",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pca-connector-scep/service/2018-05-10/pca-connector-scep-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pcs#AWSParallelComputingService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pcs/service/2023-02-10/pcs-2023-02-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.personalize#AmazonPersonalize",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/personalize/service/2018-05-22/personalize-2018-05-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.personalizeevents#AmazonPersonalizeEvents",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/personalize-events/service/2018-03-22/personalize-events-2018-03-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.personalizeruntime#AmazonPersonalizeRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/personalize-runtime/service/2018-05-22/personalize-runtime-2018-05-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pi#PerformanceInsightsv20180227",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pi/service/2018-02-27/pi-2018-02-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pinpoint#Pinpoint",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pinpoint/service/2016-12-01/pinpoint-2016-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pinpointemail#AmazonPinpointEmailService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pinpoint-email/service/2018-07-26/pinpoint-email-2018-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pinpointsmsvoice#PinpointSMSVoice",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pinpoint-sms-voice/service/2018-09-05/pinpoint-sms-voice-2018-09-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pinpointsmsvoicev2#PinpointSMSVoiceV2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pinpoint-sms-voice-v2/service/2022-03-31/pinpoint-sms-voice-v2-2022-03-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pipes#Pipes",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pipes/service/2015-10-07/pipes-2015-10-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.polly#Parrot_v1",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/polly/service/2016-06-10/polly-2016-06-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pricing#AWSPriceListService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pricing/service/2017-10-15/pricing-2017-10-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.pricingplanmanager#AWSPricingPlanManager",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/pricing-plan-manager/service/2025-08-05/pricing-plan-manager-2025-08-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.proton#AwsProton20200720",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/proton/service/2020-07-20/proton-2020-07-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.qapps#QAppsService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/qapps/service/2023-11-27/qapps-2023-11-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.qbusiness#ExpertQ",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/qbusiness/service/2023-11-27/qbusiness-2023-11-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.qconnect#WisdomService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/qconnect/service/2020-10-19/qconnect-2020-10-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.quicksight#QuickSight_20180401",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/quicksight/service/2018-04-01/quicksight-2018-04-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ram#AmazonResourceSharing",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ram/service/2018-01-04/ram-2018-01-04.json"
+    },
+    {
+      "shape_id": "com.amazonaws.rbin#AmazonRecycleBin",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/rbin/service/2021-06-15/rbin-2021-06-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.rds#AmazonRDSv19",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/rds/service/2014-10-31/rds-2014-10-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.rdsdata#RdsDataService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/rds-data/service/2018-08-01/rds-data-2018-08-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.redshift#RedshiftServiceVersion20121201",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/redshift/service/2012-12-01/redshift-2012-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.redshiftdata#RedshiftData",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/redshift-data/service/2019-12-20/redshift-data-2019-12-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.redshiftserverless#RedshiftServerless",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/redshift-serverless/service/2021-04-21/redshift-serverless-2021-04-21.json"
+    },
+    {
+      "shape_id": "com.amazonaws.rekognition#RekognitionService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/rekognition/service/2016-06-27/rekognition-2016-06-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.repostspace#RepostSpace",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/repostspace/service/2022-05-13/repostspace-2022-05-13.json"
+    },
+    {
+      "shape_id": "com.amazonaws.resiliencehub#AwsResilienceHub",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/resiliencehub/service/2020-04-30/resiliencehub-2020-04-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.resiliencehubv2#NGRHServiceCore",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/resiliencehubv2/service/2026-02-17/resiliencehubv2-2026-02-17.json"
+    },
+    {
+      "shape_id": "com.amazonaws.resourceexplorer2#ResourceExplorer",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/resource-explorer-2/service/2022-07-28/resource-explorer-2-2022-07-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.resourcegroups#Ardi",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/resource-groups/service/2017-11-27/resource-groups-2017-11-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.resourcegroupstaggingapi#ResourceGroupsTaggingAPI_20170126",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/resource-groups-tagging-api/service/2017-01-26/resource-groups-tagging-api-2017-01-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.rolesanywhere#RolesAnywhere",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/rolesanywhere/service/2018-05-10/rolesanywhere-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53#AWSDnsV20130401",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route-53/service/2013-04-01/route-53-2013-04-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53domains#Route53Domains_v20140515",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route-53-domains/service/2014-05-15/route-53-domains-2014-05-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53globalresolver#EC2DNSGlobalResolverCustomerAPI",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route53globalresolver/service/2022-09-27/route53globalresolver-2022-09-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53profiles#Route53Profiles",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route53profiles/service/2018-05-10/route53profiles-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53recoverycluster#ToggleCustomerAPI",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route53-recovery-cluster/service/2019-12-02/route53-recovery-cluster-2019-12-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53recoverycontrolconfig#Route53RecoveryControlConfig",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route53-recovery-control-config/service/2020-11-02/route53-recovery-control-config-2020-11-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53recoveryreadiness#Route53RecoveryReadiness",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route53-recovery-readiness/service/2019-12-02/route53-recovery-readiness-2019-12-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.route53resolver#Route53Resolver",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/route53resolver/service/2018-04-01/route53resolver-2018-04-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.rtbfabric#RTBFabric",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/rtbfabric/service/2023-05-15/rtbfabric-2023-05-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.rum#RUM",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/rum/service/2018-05-10/rum-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.s3#AmazonS3",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/s3/service/2006-03-01/s3-2006-03-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.s3control#AWSS3ControlServiceV20180820",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/s3-control/service/2018-08-20/s3-control-2018-08-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.s3files#S3Files",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/s3files/service/2025-05-05/s3files-2025-05-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.s3outposts#S3Outposts",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/s3outposts/service/2017-07-25/s3outposts-2017-07-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.s3tables#S3TableBuckets",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/s3tables/service/2018-05-10/s3tables-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.s3vectors#S3Vectors",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/s3vectors/service/2025-07-15/s3vectors-2025-07-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemaker#SageMaker",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker/service/2017-07-24/sagemaker-2017-07-24.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakera2iruntime#AmazonSageMakerA2IRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker-a2i-runtime/service/2019-11-07/sagemaker-a2i-runtime-2019-11-07.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakeredge#AmazonSageMakerEdge",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker-edge/service/2020-09-23/sagemaker-edge-2020-09-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakerfeaturestoreruntime#AmazonSageMakerFeatureStoreRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker-featurestore-runtime/service/2020-07-01/sagemaker-featurestore-runtime-2020-07-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakergatewayruntime#GlobalInferenceGatewayRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/c017e19db1da3c456cbf8f8cd3f6a4b9922c5bcf/models/sagemaker-gateway-runtime/service/2026-10-01/sagemaker-gateway-runtime-2026-10-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakergeospatial#SageMakerGeospatial",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker-geospatial/service/2020-05-27/sagemaker-geospatial-2020-05-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakerinferencerouterruntime#SageMakerInferenceRouterRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/c017e19db1da3c456cbf8f8cd3f6a4b9922c5bcf/models/sagemaker-inference-router-runtime/service/2026-01-01/sagemaker-inference-router-runtime-2026-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakerjobruntime#AgenticRFTRuntimeService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemakerjobruntime/service/2026-02-01/sagemakerjobruntime-2026-02-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakermetrics#SageMakerMetricsService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker-metrics/service/2022-09-30/sagemaker-metrics-2022-09-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakerruntime#AmazonSageMakerRuntime",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker-runtime/service/2017-05-13/sagemaker-runtime-2017-05-13.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakerruntimehttp2#AmazonSageMakerRuntimeHttp2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemaker-runtime-http2/service/2025-10-01/sagemaker-runtime-http2-2025-10-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sagemakertrainingsessionruntime#LegoRouterService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sagemakertrainingsessionruntime/service/2025-02-10/sagemakertrainingsessionruntime-2025-02-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.savingsplans#AWSSavingsPlan",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/savingsplans/service/2019-06-28/savingsplans-2019-06-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.scheduler#AWSChronosService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/scheduler/service/2021-06-30/scheduler-2021-06-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.schemas#schemas",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/schemas/service/2019-12-02/schemas-2019-12-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.secretsmanager#secretsmanager",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/secrets-manager/service/2017-10-17/secrets-manager-2017-10-17.json"
+    },
+    {
+      "shape_id": "com.amazonaws.securityagent#SecurityAgent",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/securityagent/service/2025-09-06/securityagent-2025-09-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.securityhub#SecurityHubAPIService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/securityhub/service/2018-10-26/securityhub-2018-10-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.securityir#SecurityIncidentResponse",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/security-ir/service/2018-05-10/security-ir-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.securitylake#SecurityLake",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/securitylake/service/2018-05-10/securitylake-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.serverlessapplicationrepository#ServerlessApplicationRepository",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/serverlessapplicationrepository/service/2017-09-08/serverlessapplicationrepository-2017-09-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.servicecatalog#AWS242ServiceCatalogService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/service-catalog/service/2015-12-10/service-catalog-2015-12-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.servicecatalogappregistry#AWS242AppRegistry",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/service-catalog-appregistry/service/2020-06-24/service-catalog-appregistry-2020-06-24.json"
+    },
+    {
+      "shape_id": "com.amazonaws.servicediscovery#Route53AutoNaming_v20170314",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/servicediscovery/service/2017-03-14/servicediscovery-2017-03-14.json"
+    },
+    {
+      "shape_id": "com.amazonaws.servicequotas#ServiceQuotasV20190624",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/service-quotas/service/2019-06-24/service-quotas-2019-06-24.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ses#SimpleEmailService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ses/service/2010-12-01/ses-2010-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sesv2#SimpleEmailService_v2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sesv2/service/2019-09-27/sesv2-2019-09-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sfn#AWSStepFunctions",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sfn/service/2016-11-23/sfn-2016-11-23.json"
+    },
+    {
+      "shape_id": "com.amazonaws.shield#AWSShield_20160616",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/shield/service/2016-06-02/shield-2016-06-02.json"
+    },
+    {
+      "shape_id": "com.amazonaws.signer#WallabyService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/signer/service/2017-08-25/signer-2017-08-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.signerdata#SignerDataPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/signer-data/service/2017-08-25/signer-data-2017-08-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.signin#Signin",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/signin/service/2023-01-01/signin-2023-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.simpledbv2#SimpleDBv2",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/simpledbv2/service/2025-09-26/simpledbv2-2025-09-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.snowball#AWSIESnowballJobManagementService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/snowball/service/2016-06-30/snowball-2016-06-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.snowdevicemanagement#SnowDeviceManagement",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/snow-device-management/service/2021-08-04/snow-device-management-2021-08-04.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sns#AmazonSimpleNotificationService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sns/service/2010-03-31/sns-2010-03-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.socialmessaging#SocialMessaging",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/socialmessaging/service/2024-01-01/socialmessaging-2024-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sqs#AmazonSQS",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sqs/service/2012-11-05/sqs-2012-11-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssm#AmazonSSM",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ssm/service/2014-11-06/ssm-2014-11-06.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssmcontacts#SSMContacts",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ssm-contacts/service/2021-05-03/ssm-contacts-2021-05-03.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssmguiconnect#SSMGuiConnect",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ssm-guiconnect/service/2021-05-01/ssm-guiconnect-2021-05-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssmincidents#SSMIncidents",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ssm-incidents/service/2018-05-10/ssm-incidents-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssmquicksetup#QuickSetup",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ssm-quicksetup/service/2018-05-10/ssm-quicksetup-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssmsap#SsmSap",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/ssm-sap/service/2018-05-10/ssm-sap-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sso#SWBPortalService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sso/service/2019-06-10/sso-2019-06-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssoadmin#SWBExternalService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sso-admin/service/2020-07-20/sso-admin-2020-07-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.ssooidc#AWSSSOOIDCService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sso-oidc/service/2019-06-10/sso-oidc-2019-06-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.startups#Startups",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/8f2baf9e71af5891fb864286b42f19c4ad93a44a/models/startups/service/2026-05-15/startups-2026-05-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.storagegateway#StorageGateway_20130630",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/storage-gateway/service/2013-06-30/storage-gateway-2013-06-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sts#AWSSecurityTokenServiceV20110615",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sts/service/2011-06-15/sts-2011-06-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.supplychain#GalaxyPublicAPIGateway",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/supplychain/service/2024-01-01/supplychain-2024-01-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.support#AWSSupport_20130415",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/support/service/2013-04-15/support-2013-04-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.supportapp#SupportApp",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/support-app/service/2021-08-20/support-app-2021-08-20.json"
+    },
+    {
+      "shape_id": "com.amazonaws.supportauthz#SupportAuthZ",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/supportauthz/service/2026-06-30/supportauthz-2026-06-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.sustainability#AwsSustainabilityApiService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/sustainability/service/2018-05-10/sustainability-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.swf#SimpleWorkflowService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/swf/service/2012-01-25/swf-2012-01-25.json"
+    },
+    {
+      "shape_id": "com.amazonaws.synthetics#Synthetics",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/synthetics/service/2017-10-11/synthetics-2017-10-11.json"
+    },
+    {
+      "shape_id": "com.amazonaws.taxsettings#TaxSettings",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/taxsettings/service/2018-05-10/taxsettings-2018-05-10.json"
+    },
+    {
+      "shape_id": "com.amazonaws.textract#Textract",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/textract/service/2018-06-27/textract-2018-06-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.timestreaminfluxdb#AmazonTimestreamInfluxDB",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/timestream-influxdb/service/2023-01-27/timestream-influxdb-2023-01-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.timestreamquery#Timestream_20181101",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/timestream-query/service/2018-11-01/timestream-query-2018-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.timestreamwrite#Timestream_20181101",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/timestream-write/service/2018-11-01/timestream-write-2018-11-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.transcribe#Transcribe",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/transcribe/service/2017-10-26/transcribe-2017-10-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.transcribestreaming#Transcribe",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/transcribe-streaming/service/2017-10-26/transcribe-streaming-2017-10-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.transfer#TransferService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/transfer/service/2018-11-05/transfer-2018-11-05.json"
+    },
+    {
+      "shape_id": "com.amazonaws.translate#AWSShineFrontendService_20170701",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/translate/service/2017-07-01/translate-2017-07-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.trustedadvisor#TrustedAdvisor",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/trustedadvisor/service/2022-09-15/trustedadvisor-2022-09-15.json"
+    },
+    {
+      "shape_id": "com.amazonaws.uxc#AWSAccountUXSetting",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/uxc/service/2024-07-01/uxc-2024-07-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.verifiedpermissions#VerifiedPermissions",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/verifiedpermissions/service/2021-12-01/verifiedpermissions-2021-12-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.voiceid#VoiceID",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/voice-id/service/2021-09-27/voice-id-2021-09-27.json"
+    },
+    {
+      "shape_id": "com.amazonaws.vpclattice#MercuryControlPlane",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/vpc-lattice/service/2022-11-30/vpc-lattice-2022-11-30.json"
+    },
+    {
+      "shape_id": "com.amazonaws.waf#AWSWAF_20150824",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/waf/service/2015-08-24/waf-2015-08-24.json"
+    },
+    {
+      "shape_id": "com.amazonaws.wafregional#AWSWAF_Regional_20161128",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/waf-regional/service/2016-11-28/waf-regional-2016-11-28.json"
+    },
+    {
+      "shape_id": "com.amazonaws.wafv2#AWSWAF_20190729",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/wafv2/service/2019-07-29/wafv2-2019-07-29.json"
+    },
+    {
+      "shape_id": "com.amazonaws.wellarchitected#WellArchitectedApiServiceLambda",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/wellarchitected/service/2020-03-31/wellarchitected-2020-03-31.json"
+    },
+    {
+      "shape_id": "com.amazonaws.wickr#WickrAdminApi",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/wickr/service/2024-02-01/wickr-2024-02-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.wisdom#WisdomService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/wisdom/service/2020-10-19/wisdom-2020-10-19.json"
+    },
+    {
+      "shape_id": "com.amazonaws.workdocs#AWSGorillaBoyService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/workdocs/service/2016-05-01/workdocs-2016-05-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.workmail#WorkMailService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/workmail/service/2017-10-01/workmail-2017-10-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.workmailmessageflow#GiraffeMessageInTransitService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/workmailmessageflow/service/2019-05-01/workmailmessageflow-2019-05-01.json"
+    },
+    {
+      "shape_id": "com.amazonaws.workspaces#WorkspacesService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/workspaces/service/2015-04-08/workspaces-2015-04-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.workspacesinstances#EUCMIFrontendAPIService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/workspaces-instances/service/2022-07-26/workspaces-instances-2022-07-26.json"
+    },
+    {
+      "shape_id": "com.amazonaws.workspacesthinclient#ThinClient",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/workspaces-thin-client/service/2023-08-22/workspaces-thin-client-2023-08-22.json"
+    },
+    {
+      "shape_id": "com.amazonaws.workspacesweb#AWSErmineControlPlaneService",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/workspaces-web/service/2020-07-08/workspaces-web-2020-07-08.json"
+    },
+    {
+      "shape_id": "com.amazonaws.xray#AWSXRay",
+      "spec_url": "https://raw.githubusercontent.com/aws/api-models-aws/refs/heads/main/models/xray/service/2016-04-12/xray-2016-04-12.json"
+    }
+  ]
+}

@@ -1,0 +1,1063 @@
+variable "storage_tags" {
+  description = "The storage account's tags; a test applies a changed set to exercise the tag update."
+  type        = map(string)
+  default     = { env = "floci-test" }
+}
+
+variable "location" {
+  type    = string
+  default = "eastus"
+}
+
+# Reads GET /subscriptions/{sub}/locations; azurerm matches the entry by name and regionType Physical.
+data "azurerm_location" "current" {
+  location = var.location
+}
+
+output "location_display_name" {
+  value = data.azurerm_location.current.display_name
+}
+
+output "location_zone_count" {
+  value = length(data.azurerm_location.current.zone_mappings)
+}
+
+resource "azurerm_resource_group" "rg" {
+  name     = "floci-test-rg"
+  location = var.location
+}
+
+resource "azurerm_storage_account" "sa" {
+  name                     = "flocitestsa"
+  resource_group_name      = azurerm_resource_group.rg.name
+  location                 = azurerm_resource_group.rg.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  blob_properties {
+    versioning_enabled = true
+
+    delete_retention_policy {
+      days = 7
+    }
+
+    container_delete_retention_policy {
+      days = 7
+    }
+
+    cors_rule {
+      allowed_headers    = ["*"]
+      allowed_methods    = ["GET", "PUT"]
+      allowed_origins    = ["https://example.com"]
+      exposed_headers    = ["*"]
+      max_age_in_seconds = 3600
+    }
+  }
+
+  tags = var.storage_tags
+}
+
+resource "azurerm_storage_management_policy" "mp" {
+  storage_account_id = azurerm_storage_account.sa.id
+
+  rule {
+    name    = "expire-logs"
+    enabled = true
+
+    filters {
+      blob_types   = ["blockBlob"]
+      prefix_match = ["logs/"]
+    }
+
+    actions {
+      base_blob {
+        delete_after_days_since_modification_greater_than = 30
+      }
+    }
+  }
+}
+
+resource "azurerm_storage_container" "sc" {
+  name               = "floci-test-container"
+  storage_account_id = azurerm_storage_account.sa.id
+}
+
+resource "azurerm_storage_queue" "sq" {
+  name               = "floci-test-queue"
+  storage_account_id = azurerm_storage_account.sa.id
+}
+
+resource "azurerm_eventgrid_topic" "egt" {
+  name                = "floci-test-egtopic"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  local_auth_enabled  = false
+
+  tags = {
+    env = "compat"
+  }
+}
+
+# The webhook is unreachable on purpose: the validation handshake fails quietly and the subscription is still created.
+resource "azurerm_eventgrid_event_subscription" "egs" {
+  name  = "floci-test-egsub"
+  scope = azurerm_eventgrid_topic.egt.id
+
+  webhook_endpoint {
+    url = "https://127.0.0.1:1/eventgrid"
+  }
+}
+
+resource "azurerm_key_vault" "kv" {
+  name                = "floci-test-kv"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  tenant_id           = var.tenant_id
+  sku_name            = "standard"
+
+  rbac_authorization_enabled = false
+  soft_delete_retention_days = 7
+  purge_protection_enabled   = false
+
+  tags = {
+    env = "compat"
+  }
+}
+
+resource "azurerm_key_vault_secret" "secret" {
+  name         = "floci-test-secret"
+  value        = "hello-from-opentofu"
+  key_vault_id = azurerm_key_vault.kv.id
+}
+
+# RBAC (#567): a managed identity granted a built-in role on the Key Vault, looked up by name, and Reader on the
+# resource group by the role's id from the data source. azurerm lists the role by name, checks the name is free,
+# PUTs, then reads the assignment until it answers five times in a row.
+resource "azurerm_user_assigned_identity" "rbac" {
+  name                = "floci-test-rbac-id"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+}
+
+data "azurerm_role_definition" "reader" {
+  name  = "Reader"
+  scope = azurerm_resource_group.rg.id
+}
+
+resource "azurerm_role_assignment" "kv_secrets_user" {
+  scope                = azurerm_key_vault.kv.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.rbac.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "rg_reader" {
+  scope              = azurerm_resource_group.rg.id
+  role_definition_id = data.azurerm_role_definition.reader.id
+  principal_id       = azurerm_user_assigned_identity.rbac.principal_id
+}
+
+output "role_assignment_kv_id" {
+  value = azurerm_role_assignment.kv_secrets_user.id
+}
+
+output "role_definition_reader_id" {
+  value = data.azurerm_role_definition.reader.id
+}
+
+resource "azurerm_virtual_network" "vnet" {
+  name                = "floci-test-vnet"
+  address_space       = ["10.0.0.0/16"]
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+}
+
+resource "azurerm_subnet" "subnet" {
+  name                 = "floci-test-subnet"
+  resource_group_name  = azurerm_resource_group.rg.name
+  virtual_network_name = azurerm_virtual_network.vnet.name
+  address_prefixes     = ["10.0.1.0/24"]
+}
+
+resource "azurerm_network_interface" "nic" {
+  name                = "floci-test-nic"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+
+  ip_configuration {
+    name                          = "internal"
+    subnet_id                     = azurerm_subnet.subnet.id
+    private_ip_address_allocation = "Dynamic"
+  }
+}
+
+resource "azurerm_linux_virtual_machine" "vm" {
+  name                  = "floci-test-vm"
+  resource_group_name   = azurerm_resource_group.rg.name
+  location              = azurerm_resource_group.rg.location
+  size                  = "Standard_B1s"
+  admin_username        = "azureuser"
+  network_interface_ids = [azurerm_network_interface.nic.id]
+
+  admin_password                  = "FlociAz_Strong123!"
+  disable_password_authentication = false
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Standard_LRS"
+  }
+
+  source_image_reference {
+    publisher = "Canonical"
+    offer     = "0001-com-ubuntu-server-jammy"
+    sku       = "22_04-lts"
+    version   = "latest"
+  }
+}
+
+# protected_settings is write-only: Azure never returns it, and neither does floci-az. The script is the only
+# entry point: Custom Script refuses one that also sets commandToExecute.
+resource "azurerm_virtual_machine_extension" "vm_script" {
+  name                       = "floci-test-vm-script"
+  virtual_machine_id         = azurerm_linux_virtual_machine.vm.id
+  publisher                  = "Microsoft.Azure.Extensions"
+  type                       = "CustomScript"
+  type_handler_version       = "2.1"
+  auto_upgrade_minor_version = true
+
+  settings = jsonencode({
+    timestamp = 20261208
+  })
+
+  protected_settings = jsonencode({
+    script = "ZWNobyBmbG9jaQ=="
+  })
+
+  tags = {
+    purpose = "compat"
+  }
+}
+
+# A data disk attached the way azurerm attaches one: it reads the VM, appends the disk to storageProfile.dataDisks
+# and writes the VM back.
+resource "azurerm_managed_disk" "data" {
+  name                 = "floci-test-data-disk"
+  resource_group_name  = azurerm_resource_group.rg.name
+  location             = azurerm_resource_group.rg.location
+  storage_account_type = "Standard_LRS"
+  create_option        = "Empty"
+  disk_size_gb         = 4
+
+  tags = {
+    purpose = "compat"
+  }
+}
+
+resource "azurerm_virtual_machine_data_disk_attachment" "data" {
+  managed_disk_id    = azurerm_managed_disk.data.id
+  virtual_machine_id = azurerm_linux_virtual_machine.vm.id
+  lun                = 0
+  caching            = "ReadWrite"
+}
+
+resource "azurerm_redis_cache" "redis" {
+  name                 = "floci-test-redis"
+  resource_group_name  = azurerm_resource_group.rg.name
+  location             = azurerm_resource_group.rg.location
+  capacity             = 0
+  family               = "C"
+  sku_name             = "Basic"
+  non_ssl_port_enabled = true
+  minimum_tls_version  = "1.2"
+}
+
+# azurerm dereferences storage.autoGrow, autoIoScaling and logOnDisk on every read, so a server answered without
+# them crashes the provider. The non-default values check that each one is stored.
+resource "azurerm_mysql_flexible_server" "mysql" {
+  name                   = "floci-test-mysql"
+  resource_group_name    = azurerm_resource_group.rg.name
+  location               = azurerm_resource_group.rg.location
+  version                = "8.0.21"
+  administrator_login    = "mysqladmin"
+  administrator_password = "FlociAz_Strong123!"
+  sku_name               = "B_Standard_B1ms"
+  backup_retention_days  = 1
+
+  storage {
+    size_gb           = 32
+    auto_grow_enabled = false
+  }
+
+  maintenance_window {
+    day_of_week  = 3
+    start_hour   = 2
+    start_minute = 30
+  }
+}
+
+resource "azurerm_postgresql_flexible_server" "pg" {
+  name                          = "floci-test-pg"
+  resource_group_name           = azurerm_resource_group.rg.name
+  location                      = azurerm_resource_group.rg.location
+  version                       = "16"
+  administrator_login           = "psqladmin"
+  administrator_password        = "FlociAz_Strong123!"
+  storage_mb                    = 32768
+  sku_name                      = "B_Standard_B1ms"
+  public_network_access_enabled = false
+
+  lifecycle {
+    ignore_changes = [zone]
+  }
+}
+
+resource "azurerm_postgresql_flexible_server_database" "pgdb" {
+  name      = "floci-test-db"
+  server_id = azurerm_postgresql_flexible_server.pg.id
+  charset   = "UTF8"
+  collation = "en_US.utf8"
+}
+
+resource "azurerm_postgresql_flexible_server_firewall_rule" "pgfw" {
+  name             = "AllowAll"
+  server_id        = azurerm_postgresql_flexible_server.pg.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "255.255.255.255"
+}
+
+# Entra-only: password sign-in off, so the provider sends no administrator login.
+resource "azurerm_postgresql_flexible_server" "pg_entra" {
+  name                          = "floci-test-pg-entra"
+  resource_group_name           = azurerm_resource_group.rg.name
+  location                      = azurerm_resource_group.rg.location
+  version                       = "16"
+  storage_mb                    = 32768
+  sku_name                      = "B_Standard_B1ms"
+  public_network_access_enabled = true
+
+  authentication {
+    active_directory_auth_enabled = true
+    password_auth_enabled         = false
+    tenant_id                     = var.tenant_id
+  }
+
+  lifecycle {
+    ignore_changes = [zone]
+  }
+}
+
+resource "azurerm_postgresql_flexible_server_active_directory_administrator" "pg_entra_admin" {
+  server_name         = azurerm_postgresql_flexible_server.pg_entra.name
+  resource_group_name = azurerm_resource_group.rg.name
+  tenant_id           = var.tenant_id
+  object_id           = "22222222-2222-2222-2222-222222222222"
+  principal_name      = "floci-test-pg-admin"
+  principal_type      = "ServicePrincipal"
+}
+
+resource "azurerm_subnet" "pe_subnet" {
+  name                 = "floci-test-pe-subnet"
+  resource_group_name  = azurerm_resource_group.rg.name
+  virtual_network_name = azurerm_virtual_network.vnet.name
+  address_prefixes     = ["10.0.2.0/24"]
+}
+
+resource "azurerm_private_dns_zone" "pdz" {
+  name                = "privatelink.blob.core.windows.net"
+  resource_group_name = azurerm_resource_group.rg.name
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "pdzvnl" {
+  name                  = "floci-test-pdzvnl"
+  resource_group_name   = azurerm_resource_group.rg.name
+  private_dns_zone_name = azurerm_private_dns_zone.pdz.name
+  virtual_network_id    = azurerm_virtual_network.vnet.id
+}
+
+resource "azurerm_private_endpoint" "pe" {
+  name                = "floci-test-pe"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  subnet_id           = azurerm_subnet.pe_subnet.id
+
+  private_service_connection {
+    name                           = "floci-test-psc"
+    private_connection_resource_id = azurerm_storage_account.sa.id
+    subresource_names              = ["blob"]
+    is_manual_connection           = false
+  }
+
+  private_dns_zone_group {
+    name                 = "floci-test-pdzg"
+    private_dns_zone_ids = [azurerm_private_dns_zone.pdz.id]
+  }
+}
+
+output "private_dns_zone_id" {
+  value = azurerm_private_dns_zone.pdz.id
+}
+
+output "private_endpoint_id" {
+  value = azurerm_private_endpoint.pe.id
+}
+
+output "vm_id" {
+  value = azurerm_linux_virtual_machine.vm.id
+}
+
+output "postgres_fqdn" {
+  value = azurerm_postgresql_flexible_server.pg.fqdn
+}
+
+output "redis_hostname" {
+  value = azurerm_redis_cache.redis.hostname
+}
+
+output "redis_primary_access_key" {
+  value     = azurerm_redis_cache.redis.primary_access_key
+  sensitive = true
+}
+
+output "storage_account_name" {
+  value = azurerm_storage_account.sa.name
+}
+
+output "key_vault_name" {
+  value = azurerm_key_vault.kv.name
+}
+
+output "key_vault_uri" {
+  value = azurerm_key_vault.kv.vault_uri
+}
+
+resource "azurerm_container_registry" "acr" {
+  name                = "flocitestacr"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  sku                 = "Basic"
+  admin_enabled       = true
+}
+
+output "acr_login_server" {
+  value = azurerm_container_registry.acr.login_server
+}
+
+# ── Network type synthesis: NSG / Load Balancer / Application Gateway ────────
+
+resource "azurerm_network_security_group" "nsg" {
+  name                = "floci-test-nsg"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+
+  security_rule {
+    name                       = "allow-https"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "443"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+}
+
+resource "azurerm_network_security_rule" "ssh" {
+  name                        = "allow-ssh"
+  priority                    = 200
+  direction                   = "Inbound"
+  access                      = "Allow"
+  protocol                    = "Tcp"
+  source_port_range           = "*"
+  destination_port_range      = "22"
+  source_address_prefix       = "10.0.0.0/8"
+  destination_address_prefix  = "*"
+  resource_group_name         = azurerm_resource_group.rg.name
+  network_security_group_name = azurerm_network_security_group.nsg.name
+}
+
+resource "azurerm_public_ip" "lb_pip" {
+  name                = "floci-test-lb-pip"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
+resource "azurerm_lb" "lb" {
+  name                = "floci-test-lb"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  sku                 = "Standard"
+
+  frontend_ip_configuration {
+    name                 = "frontend"
+    public_ip_address_id = azurerm_public_ip.lb_pip.id
+  }
+}
+
+resource "azurerm_lb_backend_address_pool" "pool" {
+  name            = "floci-test-lb-pool"
+  loadbalancer_id = azurerm_lb.lb.id
+}
+
+resource "azurerm_lb_probe" "probe" {
+  name            = "floci-test-lb-probe"
+  loadbalancer_id = azurerm_lb.lb.id
+  port            = 8080
+}
+
+resource "azurerm_lb_rule" "rule" {
+  name                           = "floci-test-lb-rule"
+  loadbalancer_id                = azurerm_lb.lb.id
+  protocol                       = "Tcp"
+  frontend_port                  = 80
+  backend_port                   = 8080
+  frontend_ip_configuration_name = "frontend"
+  backend_address_pool_ids       = [azurerm_lb_backend_address_pool.pool.id]
+  probe_id                       = azurerm_lb_probe.probe.id
+}
+
+resource "azurerm_subnet" "agw_subnet" {
+  name                 = "floci-test-agw-subnet"
+  resource_group_name  = azurerm_resource_group.rg.name
+  virtual_network_name = azurerm_virtual_network.vnet.name
+  address_prefixes     = ["10.0.3.0/24"]
+}
+
+resource "azurerm_public_ip" "agw_pip" {
+  name                = "floci-test-agw-pip"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
+resource "azurerm_application_gateway" "agw" {
+  name                = "floci-test-agw"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+
+  sku {
+    name     = "Standard_v2"
+    tier     = "Standard_v2"
+    capacity = 1
+  }
+
+  gateway_ip_configuration {
+    name      = "gwip"
+    subnet_id = azurerm_subnet.agw_subnet.id
+  }
+
+  frontend_port {
+    name = "port80"
+    port = 80
+  }
+
+  frontend_ip_configuration {
+    name                 = "feip"
+    public_ip_address_id = azurerm_public_ip.agw_pip.id
+  }
+
+  backend_address_pool {
+    name = "bepool"
+  }
+
+  backend_http_settings {
+    name                  = "behttp"
+    cookie_based_affinity = "Disabled"
+    port                  = 8080
+    protocol              = "Http"
+    request_timeout       = 30
+  }
+
+  http_listener {
+    name                           = "listener"
+    frontend_ip_configuration_name = "feip"
+    frontend_port_name             = "port80"
+    protocol                       = "Http"
+  }
+
+  request_routing_rule {
+    name                       = "rule1"
+    priority                   = 100
+    rule_type                  = "Basic"
+    http_listener_name         = "listener"
+    backend_address_pool_name  = "bepool"
+    backend_http_settings_name = "behttp"
+  }
+}
+
+output "lb_id" {
+  value = azurerm_lb.lb.id
+}
+
+output "nsg_id" {
+  value = azurerm_network_security_group.nsg.id
+}
+
+output "application_gateway_id" {
+  value = azurerm_application_gateway.agw.id
+}
+
+# ── Azure Container Instances ────────────────────────────────────────────────
+
+resource "azurerm_container_group" "aci" {
+  name                = "floci-test-cg"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  os_type             = "Linux"
+  ip_address_type     = "Public"
+  restart_policy      = "Always"
+
+  container {
+    name   = "web"
+    image  = "hashicorp/http-echo:latest"
+    cpu    = "0.5"
+    memory = "0.5"
+
+    ports {
+      port     = 5678
+      protocol = "TCP"
+    }
+
+    environment_variables = {
+      PLAIN = "visible"
+    }
+
+    secure_environment_variables = {
+      SECRET = "hunter2"
+    }
+  }
+}
+
+output "aci_ip" {
+  value = azurerm_container_group.aci.ip_address
+}
+
+# ── Azure SQL Database ───────────────────────────────────────────────────────
+# azurerm reads the server's connection policy, restorable dropped databases (and, from 4.x, its Express
+# vulnerability assessment), and the database's transparent data encryption, security alert policy and backup
+# retention policies on every refresh, so each must answer for the plan after apply to be empty.
+
+resource "azurerm_mssql_server" "sql" {
+  name                         = "floci-test-sql"
+  resource_group_name          = azurerm_resource_group.rg.name
+  location                     = azurerm_resource_group.rg.location
+  version                      = "12.0"
+  administrator_login          = "sqladmin"
+  administrator_login_password = "FlociAz_Strong123!"
+  minimum_tls_version          = "1.2"
+}
+
+resource "azurerm_mssql_database" "sqldb" {
+  name      = "floci-test-sqldb"
+  server_id = azurerm_mssql_server.sql.id
+  sku_name  = "S0"
+
+  tags = {
+    env = "floci-test"
+  }
+}
+
+output "mssql_server_fqdn" {
+  value = azurerm_mssql_server.sql.fully_qualified_domain_name
+}
+
+# ── ARM template deployment ──────────────────────────────────────────────────
+
+resource "azurerm_resource_group_template_deployment" "tpl" {
+  name                = "floci-test-deployment"
+  resource_group_name = azurerm_resource_group.rg.name
+  deployment_mode     = "Incremental"
+
+  parameters_content = jsonencode({
+    accountName = { value = "flocitesttplsa" }
+  })
+
+  template_content = jsonencode({
+    "$schema"      = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
+    contentVersion = "1.0.0.0"
+    parameters = {
+      accountName = { type = "string" }
+    }
+    resources = [
+      {
+        type       = "Microsoft.Storage/storageAccounts"
+        apiVersion = "2023-01-01"
+        name       = "[parameters('accountName')]"
+        location   = "[resourceGroup().location]"
+        kind       = "StorageV2"
+        sku        = { name = "Standard_LRS" }
+      },
+      {
+        type       = "Microsoft.Storage/storageAccounts/blobServices/containers"
+        apiVersion = "2023-01-01"
+        name       = "[concat(parameters('accountName'), '/default/tplcontainer')]"
+        dependsOn  = ["[resourceId('Microsoft.Storage/storageAccounts', parameters('accountName'))]"]
+        properties = {}
+      },
+      {
+        type       = "Microsoft.Resources/deployments"
+        apiVersion = "2022-09-01"
+        name       = "floci-test-module"
+        properties = {
+          mode = "Incremental"
+          template = {
+            "$schema"      = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#"
+            contentVersion = "1.0.0.0"
+            resources = [
+              {
+                type       = "Microsoft.ManagedIdentity/userAssignedIdentities"
+                apiVersion = "2023-01-31"
+                name       = "floci-test-module-identity"
+                location   = "[resourceGroup().location]"
+              }
+            ]
+          }
+        }
+      }
+    ]
+    outputs = {
+      blobEndpoint = {
+        type  = "string"
+        value = "[reference(parameters('accountName')).primaryEndpoints.blob]"
+      }
+    }
+  })
+}
+
+output "template_blob_endpoint" {
+  value = jsondecode(azurerm_resource_group_template_deployment.tpl.output_content).blobEndpoint.value
+}
+
+resource "azurerm_search_service" "search" {
+  name                = "floci-test-search"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  sku                 = "basic"
+}
+
+# azurerm purges the soft-deleted service on destroy (purge_soft_delete_on_destroy defaults to true), so the destroy
+# test below goes through DeletedServices_GetByName and DeletedServices_Purge. Consumption skips the portal settings.
+resource "azurerm_api_management" "apim" {
+  name                = "floci-test-apim"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  publisher_name      = "floci-az"
+  publisher_email     = "iac@example.com"
+  sku_name            = "Consumption_0"
+}
+
+output "search_service_id" {
+  value = azurerm_search_service.search.id
+}
+
+output "search_primary_key" {
+  value     = azurerm_search_service.search.primary_key
+  sensitive = true
+}
+
+resource "azurerm_iothub" "iothub" {
+  name                = "floci-test-iothub"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  tags                = { env = "floci-test" }
+
+  sku {
+    name     = "S1"
+    capacity = 1
+  }
+
+  # Inline, so the route adds no hub write: azurerm waits about two minutes after each one, and the separate
+  # azurerm_iothub_route resource would write the hub again.
+  route {
+    name           = "floci-route"
+    source         = "DeviceMessages"
+    condition      = "$body.temperature > 30"
+    endpoint_names = ["events"]
+    enabled        = true
+  }
+}
+
+output "iothub_id" {
+  value = azurerm_iothub.iothub.id
+}
+
+output "iothub_hostname" {
+  value = azurerm_iothub.iothub.hostname
+}
+
+output "iothub_owner_primary_key" {
+  value     = one([for policy in azurerm_iothub.iothub.shared_access_policy : policy.primary_key if policy.key_name == "iothubowner"])
+  sensitive = true
+}
+
+# The account's data plane is served at {endpoint}, i.e. /floci-test-cosmos-cosmos/ on floci-az; its database and
+# container are the data plane's own. azurerm waits 30 s after the account PUT before it polls, whatever the answer.
+resource "azurerm_cosmosdb_account" "cosmos" {
+  name                = "floci-test-cosmos"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  offer_type          = "Standard"
+  kind                = "GlobalDocumentDB"
+  tags                = { env = "floci-test" }
+
+  consistency_policy {
+    consistency_level = "Session"
+  }
+
+  geo_location {
+    location          = azurerm_resource_group.rg.location
+    failover_priority = 0
+  }
+}
+
+resource "azurerm_cosmosdb_sql_database" "cosmos" {
+  name                = "floci-db"
+  resource_group_name = azurerm_resource_group.rg.name
+  account_name        = azurerm_cosmosdb_account.cosmos.name
+}
+
+resource "azurerm_cosmosdb_sql_container" "cosmos" {
+  name                = "floci-items"
+  resource_group_name = azurerm_resource_group.rg.name
+  account_name        = azurerm_cosmosdb_account.cosmos.name
+  database_name       = azurerm_cosmosdb_sql_database.cosmos.name
+  partition_key_paths = ["/category"]
+  throughput          = 400
+  default_ttl         = 3600
+}
+
+output "cosmos_endpoint" {
+  value = azurerm_cosmosdb_account.cosmos.endpoint
+}
+
+output "cosmos_primary_key" {
+  value     = azurerm_cosmosdb_account.cosmos.primary_key
+  sensitive = true
+}
+
+resource "azurerm_servicebus_namespace" "sb" {
+  name                = "floci-test-sbns"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  sku                 = "Standard"
+
+  tags = {
+    env = "floci-test"
+  }
+}
+
+resource "azurerm_servicebus_queue" "sb" {
+  name                                 = "orders"
+  namespace_id                         = azurerm_servicebus_namespace.sb.id
+  max_delivery_count                   = 5
+  lock_duration                        = "PT30S"
+  dead_lettering_on_message_expiration = true
+}
+
+resource "azurerm_servicebus_topic" "sb" {
+  name         = "events"
+  namespace_id = azurerm_servicebus_namespace.sb.id
+}
+
+resource "azurerm_servicebus_subscription" "sb" {
+  name               = "audit"
+  topic_id           = azurerm_servicebus_topic.sb.id
+  max_delivery_count = 3
+}
+
+resource "azurerm_servicebus_subscription_rule" "sb" {
+  name            = "high-priority"
+  subscription_id = azurerm_servicebus_subscription.sb.id
+  filter_type     = "SqlFilter"
+  sql_filter      = "priority > 5"
+}
+
+resource "azurerm_servicebus_namespace_authorization_rule" "sb" {
+  name         = "sender"
+  namespace_id = azurerm_servicebus_namespace.sb.id
+  listen       = false
+  send         = true
+  manage       = false
+}
+
+output "servicebus_namespace_id" {
+  value = azurerm_servicebus_namespace.sb.id
+}
+
+output "servicebus_root_connection_string" {
+  value     = azurerm_servicebus_namespace.sb.default_primary_connection_string
+  sensitive = true
+}
+
+output "servicebus_sender_primary_key" {
+  value     = azurerm_servicebus_namespace_authorization_rule.sb.primary_key
+  sensitive = true
+}
+
+resource "azurerm_iothub_consumer_group" "iothub_cg" {
+  name                   = "floci-cg"
+  iothub_name            = azurerm_iothub.iothub.name
+  eventhub_endpoint_name = "events"
+  resource_group_name    = azurerm_resource_group.rg.name
+}
+
+output "iothub_consumer_group_id" {
+  value = azurerm_iothub_consumer_group.iothub_cg.id
+}
+
+# A Linux function app on a consumption plan, with a system-assigned identity and the Application
+# Insights component it reports to. azurerm reads the app back through its config documents,
+# publishing credentials and basic auth policies, and the component through its billing features;
+# a plan after apply checks that both read back what was sent.
+resource "azurerm_service_plan" "func" {
+  name                = "floci-test-func-plan"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  os_type             = "Linux"
+  sku_name            = "Y1"
+}
+
+resource "azurerm_application_insights" "appi" {
+  name                 = "floci-test-appi"
+  location             = azurerm_resource_group.rg.location
+  resource_group_name  = azurerm_resource_group.rg.name
+  application_type     = "web"
+  daily_data_cap_in_gb = 5
+}
+
+resource "azurerm_monitor_action_group" "ops" {
+  name                = "floci-test-ops"
+  resource_group_name = azurerm_resource_group.rg.name
+  short_name          = "flociops"
+
+  email_receiver {
+    name                    = "oncall"
+    email_address           = "oncall@example.com"
+    use_common_alert_schema = true
+  }
+
+  webhook_receiver {
+    name        = "hook"
+    service_uri = "https://example.com/hook"
+  }
+
+  tags = {
+    purpose = "compat"
+  }
+}
+
+resource "azurerm_monitor_metric_alert" "sa_transactions" {
+  name                = "floci-test-sa-transactions"
+  resource_group_name = azurerm_resource_group.rg.name
+  scopes              = [azurerm_storage_account.sa.id]
+  description         = "Storage account transactions above the threshold"
+  severity            = 2
+  frequency           = "PT5M"
+  window_size         = "PT15M"
+
+  criteria {
+    metric_namespace = "Microsoft.Storage/storageAccounts"
+    metric_name      = "Transactions"
+    aggregation      = "Total"
+    operator         = "GreaterThan"
+    threshold        = 50
+
+    dimension {
+      name     = "ApiName"
+      operator = "Include"
+      values   = ["*"]
+    }
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.ops.id
+  }
+
+  tags = {
+    purpose = "compat"
+  }
+}
+
+resource "azurerm_linux_function_app" "func" {
+  name                       = "floci-test-func"
+  resource_group_name        = azurerm_resource_group.rg.name
+  location                   = azurerm_resource_group.rg.location
+  service_plan_id            = azurerm_service_plan.func.id
+  storage_account_name       = azurerm_storage_account.sa.name
+  storage_account_access_key = azurerm_storage_account.sa.primary_access_key
+
+  app_settings = {
+    FLOCI_TEST_MODE = "compat"
+  }
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  site_config {
+    application_insights_connection_string = azurerm_application_insights.appi.connection_string
+
+    application_stack {
+      python_version = "3.11"
+    }
+  }
+}
+
+# A system topic for the storage account's events, with a system-assigned identity: azurerm reads
+# back its source, topic type, metric resource id and principal, and a plan after apply checks them.
+resource "azurerm_eventgrid_system_topic" "st" {
+  name                = "floci-test-systopic"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  source_resource_id  = azurerm_storage_account.sa.id
+  topic_type          = "Microsoft.Storage.StorageAccounts"
+
+  identity {
+    type = "SystemAssigned"
+  }
+}
+
+# An Event Hubs namespace with its network rule set: azurerm writes the rule set after the namespace, reads both
+# back with the root rule's keys, and a plan after apply checks that all three read back what was sent.
+resource "azurerm_eventhub_namespace" "eh" {
+  name                = "floci-test-ehns"
+  location            = azurerm_resource_group.rg.location
+  resource_group_name = azurerm_resource_group.rg.name
+  sku                 = "Standard"
+  capacity            = 1
+
+  network_rulesets {
+    default_action                 = "Allow"
+    public_network_access_enabled  = true
+    trusted_service_access_enabled = false
+  }
+}
+
+output "eventhub_namespace_connection_string" {
+  value     = azurerm_eventhub_namespace.eh.default_primary_connection_string
+  sensitive = true
+}
+
+# An event subscription on the system topic, delivering blob-created events to the storage queue. floci-az raises
+# no events, so nothing is delivered; azurerm still writes it, reads it back (with getFullUrl, which answers 400 for
+# a destination other than a WebHook) and a plan after apply checks it. The destination is the storage queue rather
+# than the Service Bus topic because the Service Bus namespace is destroyed by an earlier test, which would take the
+# subscription with it.
+resource "azurerm_eventgrid_system_topic_event_subscription" "sts" {
+  name                 = "floci-test-systopic-sub"
+  system_topic         = azurerm_eventgrid_system_topic.st.name
+  resource_group_name  = azurerm_resource_group.rg.name
+  included_event_types = ["Microsoft.Storage.BlobCreated"]
+
+  storage_queue_endpoint {
+    storage_account_id = azurerm_storage_account.sa.id
+    queue_name         = azurerm_storage_queue.sq.name
+  }
+
+  subject_filter {
+    subject_begins_with = "/blobServices/default/containers/uploads/"
+  }
+}

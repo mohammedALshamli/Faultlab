@@ -1,0 +1,748 @@
+package io.floci.oci.services.objectstorage;
+
+import io.floci.oci.config.EmulatorConfig;
+import io.floci.oci.core.common.Resettable;
+import io.floci.oci.testing.TestCompartments;
+import io.floci.oci.testing.TestRegions;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@QuarkusTest
+class ObjectStorageRestIntegrationTest {
+
+    private static final String NS = "floci-test";
+    private static String compartment;
+
+    @Inject
+    EmulatorConfig config;
+
+    @Inject
+    Instance<Resettable> resettables;
+
+    @Test
+    void stateResetReachesTheService() {
+        assertTrue(resettables.stream().anyMatch(ObjectStorageService.class::isInstance));
+    }
+
+    private static String uniqueBucket(String prefix) {
+        return prefix + "-" + System.nanoTime();
+    }
+
+    private void createBucket(String name) {
+        given()
+            .contentType("application/json")
+            .body(Map.of("name", name, "compartmentId", compartment))
+            .when().post("/n/" + NS + "/b")
+            .then().statusCode(200)
+                .header("etag", notNullValue())
+                .body("namespace", equalTo(NS))
+                .body("versioning", equalTo("Disabled"));
+    }
+
+    @Test
+    void createBucket_invalidStorageTier_returns400AndCreatesNothing() {
+        String bucket = uniqueBucket("tier");
+        given()
+            .contentType("application/json")
+            .body(Map.of("name", bucket, "compartmentId", compartment, "storageTier", "Glacier"))
+            .when().post("/n/" + NS + "/b")
+            .then().statusCode(400)
+                .header("opc-request-id", notNullValue())
+                .body("code", equalTo("InvalidStorageTier"))
+                .body("message", equalTo("Invalid storageTier 'Glacier'. Supported values are: Standard, Archive"));
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket)
+            .then().statusCode(404)
+                .body("code", equalTo("BucketNotFound"));
+    }
+
+    @Test
+    void createBucket_nonStringOrBlankStorageTier_returns400AndCreatesNothing() {
+        for (Object tier : List.of(42, "", List.of("Archive"))) {
+            String bucket = uniqueBucket("tiertype");
+            given()
+                .contentType("application/json")
+                .body(Map.of("name", bucket, "compartmentId", compartment, "storageTier", tier))
+                .when().post("/n/" + NS + "/b")
+                .then().statusCode(400)
+                    .body("code", equalTo("InvalidStorageTier"));
+
+            given()
+                .when().get("/n/" + NS + "/b/" + bucket)
+                .then().statusCode(404);
+        }
+    }
+
+    @Test
+    void createBucket_archiveStorageTier_isEchoed() {
+        String bucket = uniqueBucket("archive");
+        given()
+            .contentType("application/json")
+            .body(Map.of("name", bucket, "compartmentId", compartment, "storageTier", "Archive"))
+            .when().post("/n/" + NS + "/b")
+            .then().statusCode(200)
+                .body("storageTier", equalTo("Archive"));
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket)
+            .then().statusCode(200)
+                .body("storageTier", equalTo("Archive"));
+    }
+
+    @BeforeEach
+    void createTestCompartment() {
+        if (compartment == null) {
+            compartment = TestCompartments.create("ittestcompartment");
+        }
+    }
+
+    @Test
+    void denyPolicyRefusesNothingWhilePolicyEnforcementIsOff() {
+        String bucket = uniqueBucket("not-enforced");
+        createBucket(bucket);
+        String policy = given()
+            .contentType("application/json")
+            .body(Map.of("compartmentId", config.defaultTenancyId(), "name", "p-" + System.nanoTime(),
+                    "description", "d", "statements", List.of("Deny any-user to inspect all-resources in tenancy")))
+            .when().post("/20160918/policies")
+            .then().statusCode(200)
+                .extract().path("id");
+
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+
+        given().when().delete("/20160918/policies/" + policy).then().statusCode(204);
+    }
+
+    @Test
+    void namespaceEndpoints() {
+        given()
+            .when().get("/n")
+            .then().statusCode(200)
+                .header("opc-request-id", notNullValue())
+                .body(equalTo("\"" + NS + "\""));
+
+        given()
+            .when().get("/n/" + NS)
+            .then().statusCode(200)
+                .body("namespace", equalTo(NS));
+    }
+
+    @Test
+    void bucketCrudRoundtrip() {
+        String bucket = uniqueBucket("it-bucket");
+        createBucket(bucket);
+
+        given()
+            .contentType("application/json")
+            .body(Map.of("name", bucket, "compartmentId", compartment))
+            .when().post("/n/" + NS + "/b")
+            .then().statusCode(409)
+                .body("code", equalTo("BucketAlreadyExists"));
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket)
+            .then().statusCode(200)
+                .header("etag", notNullValue())
+                .body("name", equalTo(bucket))
+                .body("id", startsWith("ocid1.bucket."));
+
+        given()
+            .when().head("/n/" + NS + "/b/" + bucket)
+            .then().statusCode(200).header("etag", notNullValue());
+
+        given()
+            .queryParam("compartmentId", compartment)
+            .when().get("/n/" + NS + "/b")
+            .then().statusCode(200)
+                .body("find { it.name == '" + bucket + "' }.namespace", equalTo(NS));
+
+        given()
+            .when().delete("/n/" + NS + "/b/" + bucket)
+            .then().statusCode(204);
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket)
+            .then().statusCode(404)
+                .body("code", equalTo("BucketNotFound"));
+    }
+
+    @Test
+    void objectPutGetHeadDeleteWithMetadataAndRange() {
+        String bucket = uniqueBucket("it-objects");
+        createBucket(bucket);
+
+        given()
+            .contentType("text/plain")
+            .header("opc-meta-owner", "integration-test")
+            .body("hello object storage")
+            .when().put("/n/" + NS + "/b/" + bucket + "/o/greeting.txt")
+            .then().statusCode(200)
+                .header("etag", notNullValue())
+                .header("opc-content-md5", notNullValue());
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/o/greeting.txt")
+            .then().statusCode(200)
+                .header("etag", notNullValue())
+                .header("opc-meta-owner", equalTo("integration-test"))
+                .body(equalTo("hello object storage"));
+
+        given()
+            .header("Range", "bytes=0-4")
+            .when().get("/n/" + NS + "/b/" + bucket + "/o/greeting.txt")
+            .then().statusCode(206)
+                .header("content-range", equalTo("bytes 0-4/20"))
+                .body(equalTo("hello"));
+
+        given()
+            .when().head("/n/" + NS + "/b/" + bucket + "/o/greeting.txt")
+            .then().statusCode(200)
+                .header("content-length", equalTo("20"))
+                .header("etag", notNullValue());
+
+        given()
+            .when().delete("/n/" + NS + "/b/" + bucket + "/o/greeting.txt")
+            .then().statusCode(204);
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/o/greeting.txt")
+            .then().statusCode(404)
+                .body("code", equalTo("ObjectNotFound"));
+
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void objectNamesWithSlashesAndListing() {
+        String bucket = uniqueBucket("it-list");
+        createBucket(bucket);
+
+        for (String name : List.of("logs/2026/01.log", "logs/2026/02.log", "readme.md")) {
+            given().contentType("application/octet-stream").body("x".getBytes())
+                .when().put("/n/" + NS + "/b/" + bucket + "/o/" + name)
+                .then().statusCode(200);
+        }
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/o")
+            .then().statusCode(200)
+                .body("objects", hasSize(3))
+                .body("objects[0].name", equalTo("logs/2026/01.log"))
+                .body("objects[0].size", equalTo(1))
+                .body("objects[0].md5", notNullValue());
+
+        given()
+            .queryParam("delimiter", "/")
+            .when().get("/n/" + NS + "/b/" + bucket + "/o")
+            .then().statusCode(200)
+                .body("objects", hasSize(1))
+                .body("prefixes", equalTo(List.of("logs/")));
+
+        given()
+            .queryParam("prefix", "logs/")
+            .queryParam("limit", 1)
+            .when().get("/n/" + NS + "/b/" + bucket + "/o")
+            .then().statusCode(200)
+                .body("objects", hasSize(1))
+                .body("nextStartWith", equalTo("logs/2026/02.log"));
+
+        for (String name : List.of("logs/2026/01.log", "logs/2026/02.log", "readme.md")) {
+            given().when().delete("/n/" + NS + "/b/" + bucket + "/o/" + name).then().statusCode(204);
+        }
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void renameAndCopyActions() {
+        String bucket = uniqueBucket("it-actions");
+        createBucket(bucket);
+        given().contentType("text/plain").body("payload")
+            .when().put("/n/" + NS + "/b/" + bucket + "/o/original.txt")
+            .then().statusCode(200);
+
+        given()
+            .contentType("application/json")
+            .body(Map.of("sourceName", "original.txt", "newName", "renamed.txt"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/actions/renameObject")
+            .then().statusCode(200)
+                .header("etag", notNullValue());
+
+        String workRequestId = given()
+                .contentType("application/json")
+                .body(Map.of("sourceObjectName", "renamed.txt",
+                        "destinationRegion", "us-ashburn-1",
+                        "destinationNamespace", NS,
+                        "destinationBucket", bucket,
+                        "destinationObjectName", "copied.txt"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/actions/copyObject")
+            .then().statusCode(202)
+                .header("opc-work-request-id", notNullValue())
+                .extract().header("opc-work-request-id");
+
+        // Object Storage exposes work requests unversioned at the root.
+        given()
+            .when().get("/workRequests/" + workRequestId)
+            .then().statusCode(200)
+                .body("status", equalTo("COMPLETED"))
+                .body("operationType", equalTo("COPY_OBJECT"));
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/o/copied.txt")
+            .then().statusCode(200).body(equalTo("payload"));
+
+        for (String name : List.of("renamed.txt", "copied.txt")) {
+            given().when().delete("/n/" + NS + "/b/" + bucket + "/o/" + name).then().statusCode(204);
+        }
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void batchDeleteObjectsAction() {
+        String bucket = uniqueBucket("it-batch-delete");
+        createBucket(bucket);
+        for (String name : List.of("a.txt", "b.txt", "c.txt")) {
+            given().contentType("text/plain").body("payload")
+                .when().put("/n/" + NS + "/b/" + bucket + "/o/" + name)
+                .then().statusCode(200);
+        }
+
+        // Mixed batch: two deletes succeed, a missing object and a stale ifMatch fail per-entry.
+        given()
+            .contentType("application/json")
+            .body(Map.of("objects", List.of(
+                    Map.of("objectName", "a.txt"),
+                    Map.of("objectName", "b.txt"),
+                    Map.of("objectName", "missing.txt"),
+                    Map.of("objectName", "c.txt", "ifMatch", "stale-etag"))))
+            .when().post("/n/" + NS + "/b/" + bucket + "/actions/batchDeleteObjects")
+            .then().statusCode(200)
+                .body("deleted.objectName", contains("a.txt", "b.txt"))
+                .body("deleted[0].timeLastModified", notNullValue())
+                .body("failed.objectName", contains("missing.txt", "c.txt"))
+                .body("failed[0].statusCode", equalTo(404))
+                .body("failed[1].statusCode", equalTo(412));
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/o/a.txt")
+            .then().statusCode(404);
+
+        // isSkipDeletedResult suppresses the deleted details; failed is omitted when empty.
+        given()
+            .contentType("application/json")
+            .body(Map.of("isSkipDeletedResult", true,
+                    "objects", List.of(Map.of("objectName", "c.txt"))))
+            .when().post("/n/" + NS + "/b/" + bucket + "/actions/batchDeleteObjects")
+            .then().statusCode(200)
+                .body("deleted", empty())
+                .body("$", not(hasKey("failed")));
+
+        given()
+            .contentType("application/json")
+            .body(Map.of("objects", List.of()))
+            .when().post("/n/" + NS + "/b/" + bucket + "/actions/batchDeleteObjects")
+            .then().statusCode(400)
+                .body("code", equalTo("MissingParameter"));
+
+        given()
+            .contentType("application/json")
+            .body(Map.of("objects", List.of(Map.of("objectName", "x.txt"))))
+            .when().post("/n/" + NS + "/b/no-such-bucket/actions/batchDeleteObjects")
+            .then().statusCode(404)
+                .body("code", equalTo("BucketNotFound"));
+
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void multipartUploadRoundtrip() {
+        String bucket = uniqueBucket("it-multipart");
+        createBucket(bucket);
+
+        String uploadId = given()
+                .contentType("application/json")
+                .body(Map.of("object", "assembled.bin"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/u")
+            .then().statusCode(200)
+                .body("bucket", equalTo(bucket))
+                .body("object", equalTo("assembled.bin"))
+                .extract().path("uploadId");
+
+        String etag1 = given()
+                .contentType("application/octet-stream").body("hello ".getBytes())
+                .queryParam("uploadId", uploadId).queryParam("uploadPartNum", 1)
+            .when().put("/n/" + NS + "/b/" + bucket + "/u/assembled.bin")
+            .then().statusCode(200)
+                .header("opc-content-md5", notNullValue())
+                .extract().header("etag");
+
+        String etag2 = given()
+                .contentType("application/octet-stream").body("multipart".getBytes())
+                .queryParam("uploadId", uploadId).queryParam("uploadPartNum", 2)
+            .when().put("/n/" + NS + "/b/" + bucket + "/u/assembled.bin")
+            .then().statusCode(200).extract().header("etag");
+
+        given()
+            .contentType("application/json")
+            .queryParam("uploadId", uploadId)
+            .body(Map.of("partsToCommit", List.of(
+                    Map.of("partNum", 1, "etag", etag1),
+                    Map.of("partNum", 2, "etag", etag2))))
+            .when().post("/n/" + NS + "/b/" + bucket + "/u/assembled.bin")
+            .then().statusCode(200)
+                .header("etag", notNullValue())
+                .header("opc-multipart-md5", equalTo("aMNH1FXeMAO9uahcKdysYw==-2"));
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/o/assembled.bin")
+            .then().statusCode(200)
+                .body(equalTo("hello multipart"))
+                .header("opc-multipart-md5", equalTo("aMNH1FXeMAO9uahcKdysYw==-2"))
+                .header("content-md5", nullValue());
+
+        given()
+            .when().head("/n/" + NS + "/b/" + bucket + "/o/assembled.bin")
+            .then().statusCode(200)
+                .header("opc-multipart-md5", equalTo("aMNH1FXeMAO9uahcKdysYw==-2"))
+                .header("content-md5", nullValue());
+
+        given().contentType("text/plain").body("hello multipart")
+            .when().put("/n/" + NS + "/b/" + bucket + "/o/assembled.bin")
+            .then().statusCode(200);
+
+        given()
+            .when().head("/n/" + NS + "/b/" + bucket + "/o/assembled.bin")
+            .then().statusCode(200)
+                .header("content-md5", equalTo("b/2jdk+pb3Wctpm9JbEWlA=="))
+                .header("opc-multipart-md5", nullValue());
+
+        given().when().delete("/n/" + NS + "/b/" + bucket + "/o/assembled.bin").then().statusCode(204);
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void preauthenticatedRequestGrantsAnonymousAccess() {
+        String bucket = uniqueBucket("it-par");
+        createBucket(bucket);
+        given().contentType("text/plain").body("par-payload")
+            .when().put("/n/" + NS + "/b/" + bucket + "/o/shared.txt")
+            .then().statusCode(200);
+
+        String accessUri = given()
+                .contentType("application/json")
+                .body(Map.of("name", "share", "accessType", "ObjectRead",
+                        "timeExpires", "2999-01-01T00:00:00Z", "objectName", "shared.txt"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/p")
+            .then().statusCode(200)
+                .body("id", notNullValue())
+                .body("accessUri", startsWith("/p/"))
+                .extract().path("accessUri");
+
+        // Anonymous data-path read through the PAR.
+        given()
+            .when().get(accessUri)
+            .then().statusCode(200).body(equalTo("par-payload"));
+
+        // A read-only PAR must not allow writes.
+        given().contentType("text/plain").body("overwrite")
+            .when().put(accessUri)
+            .then().statusCode(404);
+
+        String parId = given()
+                .when().get("/n/" + NS + "/b/" + bucket + "/p")
+                .then().statusCode(200).body("$", hasSize(1))
+                .extract().path("[0].id");
+
+        given().when().delete("/n/" + NS + "/b/" + bucket + "/p/" + parId).then().statusCode(204);
+        given().when().get(accessUri).then().statusCode(404);
+
+        given().when().delete("/n/" + NS + "/b/" + bucket + "/o/shared.txt").then().statusCode(204);
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void preauthenticatedRequestFullPathIsAbsoluteAndOnlyReturnedOnCreate() {
+        String bucket = uniqueBucket("it-par-fullpath");
+        createBucket(bucket);
+        given().contentType("text/plain").body("full-path-payload")
+            .when().put("/n/" + NS + "/b/" + bucket + "/o/report.txt")
+            .then().statusCode(200);
+
+        Map<String, Object> created = given()
+                .contentType("application/json")
+                .body(Map.of("name", "share", "accessType", "ObjectRead",
+                        "timeExpires", "2999-01-01T00:00:00Z", "objectName", "report.txt"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/p")
+            .then().statusCode(200)
+                .header("opc-request-id", notNullValue())
+                .extract().path("$");
+        String accessUri = (String) created.get("accessUri");
+        String fullPath = (String) created.get("fullPath");
+        assertEquals(config.effectiveBaseUrl() + accessUri, fullPath);
+
+        given()
+            .when().get(fullPath.substring(config.effectiveBaseUrl().length()))
+            .then().statusCode(200).body(equalTo("full-path-payload"));
+
+        String parId = (String) created.get("id");
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/p/" + parId)
+            .then().statusCode(200)
+                .body("id", equalTo(parId))
+                .body("$", not(hasKey("accessUri")))
+                .body("$", not(hasKey("fullPath")));
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/p")
+            .then().statusCode(200)
+                .body("$", hasSize(1))
+                .body("[0]", not(hasKey("accessUri")))
+                .body("[0]", not(hasKey("fullPath")));
+
+        given().when().delete("/n/" + NS + "/b/" + bucket + "/p/" + parId).then().statusCode(204);
+        given().when().delete("/n/" + NS + "/b/" + bucket + "/o/report.txt").then().statusCode(204);
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void preauthenticatedRequestFullPathUsesTheRegionalHostOfTheRequest() {
+        String host = "objectstorage.us-ashburn-1.localhost.floci.io";
+        String bucket = uniqueBucket("it-par-host");
+        createBucket(bucket);
+
+        String fullPath = given().header("Host", host)
+                .contentType("application/json")
+                .body(Map.of("name", "uploads", "accessType", "AnyObjectWrite",
+                        "timeExpires", "2999-01-01T00:00:00Z"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/p")
+            .then().statusCode(200)
+                .extract().path("fullPath");
+        assertTrue(fullPath.startsWith("http://" + host + "/p/"), fullPath);
+        assertTrue(fullPath.endsWith("/n/" + NS + "/b/" + bucket + "/o/"), fullPath);
+
+        String parId = given().when().get("/n/" + NS + "/b/" + bucket + "/p")
+                .then().statusCode(200).extract().path("[0].id");
+        given().when().delete("/n/" + NS + "/b/" + bucket + "/p/" + parId).then().statusCode(204);
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void prefixPreauthenticatedRequestGrantsWriteUnderPrefix() {
+        String bucket = uniqueBucket("it-par-prefix");
+        createBucket(bucket);
+
+        String accessUri = given()
+                .contentType("application/json")
+                .body(Map.of("name", "uploads", "accessType", "AnyObjectWrite",
+                        "timeExpires", "2999-01-01T00:00:00Z", "objectName", "uploads/"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/p")
+            .then().statusCode(200)
+                .body("accessUri", startsWith("/p/"))
+                .extract().path("accessUri");
+
+        // A prefix PAR must allow writes to any object name under that prefix.
+        given().contentType("text/plain").body("under-prefix")
+            .when().put(accessUri + "file.txt")
+            .then().statusCode(200);
+
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/o/uploads/file.txt")
+            .then().statusCode(200).body(equalTo("under-prefix"));
+
+        // Writes outside the granted prefix must still be rejected — same PAR token,
+        // an object name that does not start with "uploads/".
+        String parBasePath = accessUri.substring(0, accessUri.length() - "uploads/".length());
+        given().contentType("text/plain").body("outside-prefix")
+            .when().put(parBasePath + "other/file.txt")
+            .then().statusCode(404);
+
+        given().when().delete("/n/" + NS + "/b/" + bucket + "/o/uploads/file.txt").then().statusCode(204);
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void listRetentionRulesAnswersEmptyCollection() {
+        // Terraform's bucket Read calls ListRetentionRules unconditionally — a 404 here
+        // makes the provider silently drop the bucket from state.
+        String bucket = uniqueBucket("it-retention");
+        createBucket(bucket);
+        given()
+            .when().get("/n/" + NS + "/b/" + bucket + "/retentionRules")
+            .then().statusCode(200)
+                .body("items", hasSize(0));
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void contentMd5MismatchIs400() {
+        String bucket = uniqueBucket("it-md5");
+        createBucket(bucket);
+        given()
+            .contentType("application/octet-stream")
+            .header("Content-MD5", "bm90LXRoZS1yaWdodC1tZDU=")
+            .body("abc".getBytes())
+            .when().put("/n/" + NS + "/b/" + bucket + "/o/bad.bin")
+            .then().statusCode(400)
+                .body("code", equalTo("InvalidParameter"));
+        given().when().delete("/n/" + NS + "/b/" + bucket).then().statusCode(204);
+    }
+
+    @Test
+    void namespaceDefaultsAndBucketCreatorComeFromTheSigningKey() {
+        String tenancy = "ocid1.tenancy.oc1..itossigner";
+        String user = "ocid1.user.oc1..itossuser";
+        String auth = "Signature version=\"1\",keyId=\"" + tenancy + "/" + user + "/aa:bb\","
+                + "algorithm=\"rsa-sha256\",headers=\"date (request-target) host\","
+                + "signature=\"ZmFrZXNpZ25hdHVyZQ==\"";
+
+        String namespace = given().header("Authorization", auth)
+            .when().get("/n")
+            .then().statusCode(200)
+                .extract().as(String.class);
+
+        given().header("Authorization", auth)
+            .when().get("/n/" + namespace)
+            .then().statusCode(200)
+                .body("defaultS3CompartmentId", equalTo(tenancy))
+                .body("defaultSwiftCompartmentId", equalTo(tenancy));
+
+        given().header("Authorization", auth)
+                .contentType("application/json")
+                .body(Map.of("name", "it-signed-" + System.nanoTime(), "compartmentId", tenancy))
+            .when().post("/n/" + namespace + "/b")
+            .then().statusCode(200)
+                .body("createdBy", equalTo(user));
+    }
+
+    @Test
+    void unsignedBucketCreatorFallsBackToTheDefaultTenancy() {
+        given()
+                .contentType("application/json")
+                .body(Map.of("name", "it-unsigned-" + System.nanoTime(), "compartmentId", compartment))
+            .when().post("/n/" + NS + "/b")
+            .then().statusCode(200)
+                .body("createdBy", equalTo(config.defaultTenancyId()));
+    }
+
+    @Test
+    void eachTenancyGetsItsOwnNamespace() {
+        String other = "ocid1.tenancy.oc1..itnamespacetenancy";
+        String signed = given()
+                .header("Authorization", "Signature version=\"1\",keyId=\"" + other
+                        + "/ocid1.user.oc1..ituser/aa:bb\",algorithm=\"rsa-sha256\",signature=\"x\"")
+            .when().get("/n")
+            .then().statusCode(200)
+                .header("opc-request-id", notNullValue())
+                .extract().as(String.class);
+        assertTrue(signed.matches("[a-z0-9]{12}"), signed);
+
+        given().queryParam("compartmentId", other)
+            .when().get("/n")
+            .then().statusCode(200).body(equalTo("\"" + signed + "\""));
+
+        given()
+            .when().get("/n")
+            .then().statusCode(200).body(equalTo("\"" + NS + "\""));
+    }
+
+    @Test
+    void preauthenticatedRequestOfAnotherTenancyIsReachable() {
+        String tenancy = "ocid1.tenancy.oc1..itpartenancy";
+        String signer = "Signature version=\"1\",keyId=\"" + tenancy
+                + "/ocid1.user.oc1..ituser/aa:bb\",algorithm=\"rsa-sha256\",signature=\"x\"";
+        String ns = given().header("Authorization", signer)
+            .when().get("/n").then().statusCode(200).extract().as(String.class);
+        String bucket = uniqueBucket("it-par-tenancy");
+        given().header("Authorization", signer).contentType("application/json")
+                .body(Map.of("name", bucket, "compartmentId", tenancy))
+            .when().post("/n/" + ns + "/b")
+            .then().statusCode(200);
+        given().header("Authorization", signer).contentType("text/plain").body("tenancy-payload")
+            .when().put("/n/" + ns + "/b/" + bucket + "/o/shared.txt")
+            .then().statusCode(200);
+        String accessUri = given().header("Authorization", signer)
+                .contentType("application/json")
+                .body(Map.of("name", "share", "accessType", "ObjectRead",
+                        "timeExpires", "2999-01-01T00:00:00Z", "objectName", "shared.txt"))
+            .when().post("/n/" + ns + "/b/" + bucket + "/p")
+            .then().statusCode(200)
+                .body("accessUri", startsWith("/p/"))
+                .extract().path("accessUri");
+
+        given()
+            .when().get(accessUri)
+            .then().statusCode(200).body(equalTo("tenancy-payload"));
+
+        given()
+            .when().get(accessUri.replace("/n/" + ns + "/", "/n/" + NS + "/"))
+            .then().statusCode(404)
+                .header("opc-request-id", notNullValue())
+                .body("code", equalTo("NotAuthorizedOrNotFound"));
+    }
+
+    @Test
+    void copyObjectWritesIntoTheDestinationRegion() {
+        String phoenix = "objectstorage.us-phoenix-1.oraclecloud.com";
+        TestRegions.subscribe("ocid1.tenancy.oc1..flocitesttenancy00000000000000000000000000000000000000000", "PHX");
+        String source = uniqueBucket("it-copy-src");
+        String target = uniqueBucket("it-copy-dst");
+        createBucket(source);
+        given().header("Host", phoenix).contentType("application/json")
+                .body(Map.of("name", target, "compartmentId", compartment))
+            .when().post("/n/" + NS + "/b")
+            .then().statusCode(200);
+        given().contentType("text/plain").body("cross-region")
+            .when().put("/n/" + NS + "/b/" + source + "/o/original.txt")
+            .then().statusCode(200);
+
+        String workRequestId = given().contentType("application/json")
+                .body(Map.of("sourceObjectName", "original.txt", "destinationRegion", "us-phoenix-1",
+                        "destinationNamespace", NS, "destinationBucket", target,
+                        "destinationObjectName", "copied.txt"))
+            .when().post("/n/" + NS + "/b/" + source + "/actions/copyObject")
+            .then().statusCode(202)
+                .extract().header("opc-work-request-id");
+
+        given()
+            .when().get("/workRequests/" + workRequestId)
+            .then().statusCode(200).body("status", equalTo("COMPLETED"));
+        given().header("Host", phoenix)
+            .when().get("/n/" + NS + "/b/" + target + "/o/copied.txt")
+            .then().statusCode(200).body(equalTo("cross-region"));
+        given()
+            .when().get("/n/" + NS + "/b/" + source + "/o/copied.txt")
+            .then().statusCode(404);
+    }
+
+    @Test
+    void copyObjectRequiresAKnownDestinationRegion() {
+        String bucket = uniqueBucket("it-copy-region");
+        createBucket(bucket);
+        given().contentType("text/plain").body("x")
+            .when().put("/n/" + NS + "/b/" + bucket + "/o/o.txt")
+            .then().statusCode(200);
+
+        given().contentType("application/json")
+                .body(Map.of("sourceObjectName", "o.txt", "destinationNamespace", NS,
+                        "destinationBucket", bucket, "destinationObjectName", "c.txt"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/actions/copyObject")
+            .then().statusCode(400).body("code", equalTo("MissingParameter"));
+
+        given().contentType("application/json")
+                .body(Map.of("sourceObjectName", "o.txt", "destinationRegion", "xx-nowhere-1",
+                        "destinationNamespace", NS, "destinationBucket", bucket,
+                        "destinationObjectName", "c.txt"))
+            .when().post("/n/" + NS + "/b/" + bucket + "/actions/copyObject")
+            .then().statusCode(400).body("code", equalTo("InvalidParameter"));
+    }
+}

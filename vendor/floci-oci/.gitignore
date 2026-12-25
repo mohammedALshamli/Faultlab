@@ -1,0 +1,44 @@
+target/
+data/
+*.class
+*.jar
+!vendor/maven/**/*.jar
+*.war
+.idea/
+*.iml
+.settings/
+.project
+.classpath
+.vscode/
+.zed/settings.json
+.DS_Store
+.zed/settings.json
+.kiro/
+
+CLAUDE.md
+GEMINI.md
+COPILOT.md
+.claude
+.aid/
+.agent/
+
+posts
+local
+
+.terraform.lock.hcl
+go.sum
+package-lock.json
+test-results.xml
+
+*.log
+test-results
+
+scripts/node_modules/
+
+# Python tooling caches
+__pycache__/
+*.pyc
+
+# The Release Cut toolchain is pinned; its lockfile must be committed
+# (npm ci fails without it) despite the global package-lock.json ignore.
+!.github/release-tooling/package-lock.json

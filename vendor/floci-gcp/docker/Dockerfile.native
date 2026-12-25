@@ -1,0 +1,42 @@
+# Stage 1: Build native executable
+FROM quay.io/quarkus/ubi-quarkus-mandrel-builder-image:jdk-25 AS build
+USER root
+WORKDIR /app
+
+# Install Maven 3.9.x
+RUN curl -fsSL https://archive.apache.org/dist/maven/maven-3/3.9.12/binaries/apache-maven-3.9.12-bin.tar.gz | tar xz -C /opt \
+    && ln -sf /opt/apache-maven-3.9.12/bin/mvn /usr/local/bin/mvn
+
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+COPY src ./src
+
+RUN mvn clean package -Dnative -DskipTests -B
+
+# Stage 2: Minimal runtime. Same base and user setup as Dockerfile.native-package.
+FROM registry.access.redhat.com/ubi9-micro:9.7
+
+WORKDIR /app
+RUN echo 'floci:x:1001:0:Floci:/app:/sbin/nologin' >> /etc/passwd \
+    && mkdir -p /app/data \
+    && chown -R 1001:root /app \
+    && chmod -R g+rwX /app
+VOLUME /app/data
+
+EXPOSE 4588
+
+HEALTHCHECK --interval=5s --timeout=3s --retries=5 CMD ["/usr/local/bin/healthcheck.sh"]
+
+ARG VERSION=latest
+ENV FLOCI_GCP_VERSION=${VERSION}
+ENV FLOCI_GCP_STORAGE_PERSISTENT_PATH=/app/data
+
+# The builder image has no zlib-static, so native-image links zlib dynamically and the
+# runner needs libz.so.1, which ubi9-micro does not ship. Take it from the builder image.
+COPY --from=build /usr/lib64/libz.so.1 /usr/lib64/libz.so.1
+COPY --chmod=755 --from=build /app/target/*-runner /app/application
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY --chmod=755 docker/healthcheck.sh /usr/local/bin/healthcheck.sh
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["/app/application"]

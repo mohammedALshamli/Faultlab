@@ -1,0 +1,95 @@
+name: Cloud Data
+
+# Checks that the vendored cloud catalog (src/main/resources/azure/clouds.json) keeps the shape
+# io.floci.az.core.cloud.CloudCatalog loads, and runs the generator's unit tests. CI has no local/
+# reference checkouts, so the check here is shape-only; a regeneration against local/azure
+# (`make az-data-sync`) is what catches stale values. Python-only, so it is fast and independent
+# of the Java build job. The same job checks providers.json (tools/arm/gen_providers.py) the same way.
+#
+# The second job is the cloud literal ratchet: tools/cloud/literals.py inventories the hardcoded
+# cloud hosts, the "eastus" default, ARM scope re-parsing in services and the per-service
+# global-name guards in src/main/java against tools/cloud/literals-baseline.tsv. A new file with an
+# occurrence fails, growth fails, and a drop fails until the baseline is regenerated, so the
+# remaining count stays exact.
+
+on:
+  pull_request:
+    paths:
+      - 'src/main/java/**'
+      - 'src/main/resources/azure/**'
+      - 'tools/cloud/**'
+      - 'tools/arm/**'
+      - 'Makefile'
+      - '.github/workflows/cloud-data.yml'
+      - '.github/workflows/actions.lock'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/main/java/**'
+      - 'src/main/resources/azure/**'
+      - 'tools/cloud/**'
+      - 'tools/arm/**'
+      - 'Makefile'
+      - '.github/workflows/cloud-data.yml'
+      - '.github/workflows/actions.lock'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cloud-data:
+    name: Vendored cloud data well-formed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.x"
+
+      - name: Install tooling deps
+        run: pip install -r tools/cloud/requirements.txt
+
+      - name: Run generator tests
+        run: make az-data-test
+
+      - name: Check clouds.json
+        run: make az-data-check
+
+      - name: Run the provider generator tests
+        run: make arm-data-test
+
+      - name: Check providers.json
+        run: make arm-data-check
+
+  cloud-literals:
+    name: Cloud literals match baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.x"
+
+      - name: Install tooling deps
+        run: pip install -r tools/cloud/requirements.txt
+
+      - name: Run the ratchet tests
+        run: python -m pytest tools/cloud/test_literals.py -q
+
+      - name: Check cloud literals against the baseline
+        run: make cloud-literals-check
+
+      - name: Print the remaining-literal audit
+        if: always()
+        run: make cloud-literals-audit

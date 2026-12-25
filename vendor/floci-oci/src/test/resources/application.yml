@@ -1,0 +1,43 @@
+quarkus:
+  log:
+    level: WARN
+    category:
+      "io.floci.oci":
+        level: INFO
+
+floci-oci:
+  default-tenancy-id: "ocid1.tenancy.oc1..flocitesttenancy00000000000000000000000000000000000000000"
+  default-namespace: floci-test
+  storage:
+    mode: memory
+  services:
+    functions:
+      mock: true
+    oke:
+      mock: true
+    artifacts:
+      mock: true
+    psql:
+      mock: true
+    mysql:
+      mock: true
+    database:
+      mock: true
+    redis:
+      mock: true
+    streaming:
+      mock: true
+    containerinstances:
+      mock: true
+    loadbalancer:
+      mock: true
+    compute:
+      mock: true
+    monitoring:
+      # Alarm tests wait for a transition; set here rather than in a test profile, which would cost the
+      # test JVM a Quarkus application of its own for the rest of the run.
+      alarm-evaluation-interval-seconds: 1
+  init-hooks:
+    shell-executable: /bin/sh
+    timeout-seconds: 5
+    shutdown-grace-period-seconds: 2

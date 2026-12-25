@@ -46,15 +46,29 @@ See [LICENSE](LICENSE) (Apache-2.0) and [CONTRIBUTING.md](CONTRIBUTING.md).
 | 15 | **Visual Fault Injection** | **Built & Verified** | Declarative fault catalog where one definition produces (1) runnable execution command + Toxiproxy rule, (2) `PREDICTED` topology propagation map, and (3) bilingual EN/AR explanation + Prometheus alert expression. |
 | 16 | **Repurposed Device Server (QR Pairing)** | **Built & Verified** | Pure-Python ISO/IEC 18004 scannable inline SVG QR pairing backed by SQLite, real host hardware probe, SMART/battery-as-UPS assessment, role recommendation, and Linux/Docker/80%-battery auto-config bundle. |
 
-### Vendored Local Emulator Tools (Pinned Release Tags & Commits)
-All 7 open-source emulator repositories are pinned in `.gitmodules` and documented with verbatim preserved licenses in [`vendor/VERSIONS.json`](vendor/VERSIONS.json), [`vendor/README.md`](vendor/README.md), and [`vendor/LICENSES/`](vendor/LICENSES/):
-1. `aws/aws-emulator` (`v1.0.1391`, `dabbeb276549`, `CC0-1.0` + `vendor/` `Apache-2.0` + `NOTICE`)
-2. `floci-io/floci` (`2.7.0`, `a1562d0e8111`, `MIT`)
-3. `floci-io/floci-az` (`0.20.0`, `56c5d113e590`, `MIT`)
-4. `floci-io/floci-gcp` (`0.16.0`, `ab2a2a8722fb`, `MIT`)
-5. `floci-io/floci-oci` (`0.9.1`, `e1aa667e3e4a`, `MIT`)
-6. `Azure/Azurite` (`v3.38.0`, `f049fde4517a`, `MIT`)
-7. `firebase/firebase-tools` (`v16.0.1`, `d6c5cc868ce7`, `MIT`)
+## أدوات مفتوحة منسوخة
+
+يضم مستودع FaultLab نسخاً كاملة من الكود المصدري لسبع أدوات محاكاة سحابية محلية مفتوحة المصدر داخل المجلد [`vendor/`](vendor/README.md) (مع حفظ جميع ملفات التراخيص الأصلية وإشعارات الحقوق في مكانها، وتوثيق كل أداة في [`NOTICE`](NOTICE) و[`vendor/README.md`](vendor/README.md) و[`vendor/VERSIONS.json`](vendor/VERSIONS.json)).
+
+> **إخلاء مسؤولية وإسناد صريح:** الكود المنسوخ داخل مجلد `vendor/` **ليس من عمل أو تأليف FaultLab** بأي حال من الأحوال؛ جميع الحقوق الفكرية والعلامات التجارية والتراخيص تعود بالكامل لمشاريعها الأصلية ومساهميها. يقتصر دور FaultLab على تنسيق تشغيل هذه الأدوات محلياً في وضع المحاكاة (`SIMULATED`) مع تعطيل التتبع (`--telemetry off`) وبدون أي حسابات سحابية أو خطوات مدفوعة.
+
+نشكر جميع فرق ومجتمعات المشاريع المفتوحة التالية على جهودهم الرائعة:
+
+| # | المشروع | الرابط المصدر | النسخة المثبتة | الترخيص الأصلي |
+|---|---|---|---|---|
+| 1 | **AWS Emulator (Official)** | [github.com/aws/aws-emulator](https://github.com/aws/aws-emulator) | `v1.0.1391` (`dabbeb276549`) | `CC0-1.0` (الجذر) + `Apache-2.0` (`vendor/` مع `NOTICE`) |
+| 2 | **Floci (AWS)** | [github.com/floci-io/floci](https://github.com/floci-io/floci) | `2.7.0` (`a1562d0e8111`) | `MIT` |
+| 3 | **Floci AZ (Azure)** | [github.com/floci-io/floci-az](https://github.com/floci-io/floci-az) | `0.20.0` (`56c5d113e590`) | `MIT` |
+| 4 | **Floci GCP (Google Cloud)** | [github.com/floci-io/floci-gcp](https://github.com/floci-io/floci-gcp) | `0.16.0` (`ab2a2a8722fb`) | `MIT` |
+| 5 | **Floci OCI (Oracle Cloud)** | [github.com/floci-io/floci-oci](https://github.com/floci-io/floci-oci) | `0.9.1` (`e1aa667e3e4a`) | `MIT` |
+| 6 | **Azure Azurite** | [github.com/Azure/Azurite](https://github.com/Azure/Azurite) | `v3.38.0` (`f049fde4517a`) | `MIT` |
+| 7 | **Firebase Emulator Suite (`firebase-tools`)** | [github.com/firebase/firebase-tools](https://github.com/firebase/firebase-tools) | `v16.0.1` (`d6c5cc868ce7`) | `MIT` (وفق ملف `LICENSE` الأصلي، مع مكونات محاكاة مرخصة بـ `Apache-2.0`) |
+
+لتحديث الأدوات المنسوخة يدوياً إلى أحدث إصدار (ولا يُشغَّل تلقائياً في CI أبداً):
+```bash
+./vendor-update.sh           # تحديث كل الأدوات السبع وعرض الفروقات
+./vendor-update.sh floci-az  # تحديث أداة محددة فقط
+```
 
 ### Future Roadmap (Planned Post-v1)
 - Multi-tenant RBAC & OIDC SSO login for shared team workspaces.

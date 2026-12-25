@@ -1,0 +1,104 @@
+site_name: floci-gcp
+site_description: Free, open-source local GCP emulator
+site_url: https://floci.io/floci-gcp/
+repo_url: https://github.com/floci-io/floci-gcp
+repo_name: floci-io/floci-gcp
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  custom_dir: overrides
+  logo: assets/floci-header.svg
+  favicon: assets/floci.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.instant
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+extra_css:
+  - assets/extra.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.inlinehilite
+  - tables
+  - attr_list
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Quick Start: getting-started/quick-start.md
+    - Installation: getting-started/installation.md
+    - GCP CLI & SDK Setup: getting-started/gcp-setup.md
+  - Configuration:
+    - Environment Variables: configuration/environment-variables.md
+    - Docker Compose: configuration/docker-compose.md
+    - Multi-Project Isolation: configuration/multi-project.md
+    - Storage Modes: configuration/storage.md
+    - Control Plane Endpoints: configuration/control-plane.md
+    - Advanced:
+      - application.yml Reference: configuration/advanced/application-yml.md
+      - TLS / HTTPS: configuration/advanced/tls.md
+  - Services:
+    - Overview: services/index.md
+    - Compute Engine: services/compute.md
+    - Locations: services/locations.md
+    - Cloud Storage (GCS): services/gcs.md
+    - Pub/Sub: services/pubsub.md
+    - Firestore: services/firestore.md
+    - Datastore: services/datastore.md
+    - Secret Manager: services/secret-manager.md
+    - Cloud Logging: services/logging.md
+    - Cloud KMS: services/kms.md
+    - IAM: services/iam.md
+    - Resource Manager: services/resource-manager.md
+    - IAM Credentials: services/iam-credentials.md
+    - Security Token Service (STS): services/sts.md
+    - Managed Kafka: services/managed-kafka.md
+    - GKE (Kubernetes Engine): services/gke.md
+    - Cloud SQL (PostgreSQL, MySQL): services/cloud-sql-postgres.md
+    - Cloud Run: services/cloud-run.md
+    - Cloud Functions: services/cloud-functions.md
+    - Cloud Tasks: services/cloud-tasks.md
+    - Cloud Scheduler: services/scheduler.md
+    - Cloud Monitoring: services/cloud-monitoring.md
+    - Eventarc: services/eventarc.md
+    - Service Usage: services/service-usage.md
+    - Cloud Billing: services/cloud-billing.md
+    - Cloud Billing Budgets: services/billing-budgets.md
+    - Cloud DNS: services/cloud-dns.md
+    - Firebase Auth: services/firebase-auth.md
+    - BigQuery: services/bigquery.md
+  - Contributing:
+    - Overview: contributing.md
+    - IAM Enforcement Adapters: iam-enforcement.md

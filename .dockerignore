@@ -1,0 +1,9 @@
+.git
+.venv
+target
+data
+deploy/emulators/.aws-emulator-home
+apps/web/node_modules
+apps/web/dist
+vendor/*
+!vendor/VERSIONS.json

@@ -1,0 +1,309 @@
+import { NextFunction, Request, RequestHandler, Response } from "express";
+import { randomUUID as uuid } from "crypto";
+
+import logger from "../../common/Logger";
+import { IP_REGEX } from "../../common/utils/constants";
+import { NO_ACCOUNT_HOST_NAMES } from "../../common/utils/constants";
+import BlobStorageContext from "../context/BlobStorageContext";
+import StorageErrorFactory from "../errors/StorageErrorFactory";
+import IRequest from "../generated/IRequest";
+import IResponse from "../generated/IResponse";
+import {
+  DEFAULT_CONTEXT_PATH,
+  HeaderConstants,
+  SECONDARY_SUFFIX,
+  ValidAPIVersions,
+  VERSION
+} from "../utils/constants";
+import { checkApiVersion, validateContainerName } from "../utils/utils";
+
+/**
+ * Resolves whether blob versioning is enabled for an account.
+ */
+export type BlobVersioningResolver = (account: string) => boolean;
+
+export default function createStorageBlobContextMiddleware(
+  skipApiVersionCheck?: boolean,
+  disableProductStyleUrl?: boolean,
+  loose?: boolean,
+  resolveBlobVersioning?: BlobVersioningResolver
+): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction) => {
+    return blobStorageContextMiddleware(
+      req,
+      res,
+      next,
+      skipApiVersionCheck,
+      disableProductStyleUrl,
+      loose,
+      resolveBlobVersioning);
+  };
+}
+
+/**
+ * A middleware extract related blob service context.
+ *
+ * @export
+ * @param {Request} req An express compatible Request object
+ * @param {Response} res An express compatible Response object
+ * @param {NextFunction} next An express middleware next callback
+ */
+export function internalBlobStorageContextMiddleware(
+  blobContext: BlobStorageContext,
+  req: IRequest,
+  res: IResponse,
+  reqHost: string,
+  reqPath: string,
+  next: NextFunction,
+  skipApiVersionCheck?: boolean,
+  disableProductStyleUrl?: boolean,
+  loose?: boolean,
+  resolveBlobVersioning?: BlobVersioningResolver
+): void {
+  // Set server header in every Azurite response
+  res.setHeader(HeaderConstants.SERVER, `Azurite-Blob/${VERSION}`);
+  const requestID = uuid();
+
+  if (!skipApiVersionCheck) {
+    const apiVersion = req.getHeader(HeaderConstants.X_MS_VERSION);
+    if (apiVersion !== undefined) {
+      checkApiVersion(apiVersion, ValidAPIVersions, requestID);
+    }
+  }
+
+  blobContext.startTime = new Date();
+  blobContext.disableProductStyleUrl = disableProductStyleUrl;
+  blobContext.loose = loose;
+
+  blobContext.xMsRequestID = requestID;
+
+  logger.info(
+    `BlobStorageContextMiddleware: RequestMethod=${req.getMethod()} RequestURL=${req.getUrl()} RequestHeaders:${JSON.stringify(
+      req.getHeaders()
+    )} ClientIP=${req.getEndpoint()} Protocol=${req.getProtocol()} HTTPVersion=version`,
+    requestID
+  );
+
+  const [account, container, blob, isSecondary] = extractStoragePartsFromPath(
+    reqHost,
+    reqPath,
+    disableProductStyleUrl
+  );
+
+  blobContext.account = account;
+  blobContext.container = container;
+  blobContext.blob = blob;
+  blobContext.isSecondary = isSecondary;
+
+  // Emulator's URL pattern is like http://hostname[:port]/account/container
+  // (or, alternatively, http[s]://account.localhost[:port]/container)
+  // Create a router to exclude account name from req.path, as url path in swagger doesn't include account
+  // Exclude account name from req.path for dispatchMiddleware
+  blobContext.dispatchPattern = container
+    ? blob
+      ? `/container/blob`
+      : `/container`
+    : "/";
+
+  blobContext.authenticationPath = reqPath;
+  if (isSecondary) {
+    const pos = blobContext.authenticationPath!.search(SECONDARY_SUFFIX);
+    if (pos !== -1)
+    {
+      blobContext.authenticationPath =
+      blobContext.authenticationPath!.substr(0, pos) +
+      blobContext.authenticationPath!.substr(pos + SECONDARY_SUFFIX.length);
+    }
+  }
+
+  if (!account) {
+    const handlerError = StorageErrorFactory.getInvalidQueryParameterValue(
+      requestID
+    );
+
+    logger.error(
+      `BlobStorageContextMiddleware: BlobStorageContextMiddleware: ${handlerError.message}`,
+      requestID
+    );
+
+    return next(handlerError);
+  }
+
+  // validate container name, when container name has value (not undefined or empty string)
+  // skip validate system container
+  if (container && !container.startsWith("$")) {
+    validateContainerName(requestID, container);
+  }
+
+  blobContext.isBlobVersioningEnabled =
+    resolveBlobVersioning !== undefined && resolveBlobVersioning(account);
+
+  logger.info(
+    `BlobStorageContextMiddleware: Account=${account} Container=${container} Blob=${blob}`,
+    requestID
+  );
+  next();
+}
+
+/**
+ * A middleware extract related blob service context.
+ *
+ * @export
+ * @param {Request} req An express compatible Request object
+ * @param {Response} res An express compatible Response object
+ * @param {NextFunction} next An express middleware next callback
+ */
+export function blobStorageContextMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+  skipApiVersionCheck?: boolean,
+  disableProductStyleUrl?: boolean,
+  loose?: boolean,
+  resolveBlobVersioning?: BlobVersioningResolver
+): void {
+  // Set server header in every Azurite response
+  res.setHeader(HeaderConstants.SERVER, `Azurite-Blob/${VERSION}`);
+  const requestID = uuid();
+
+  if (!skipApiVersionCheck) {
+    const apiVersion = req.header(HeaderConstants.X_MS_VERSION);
+    if (apiVersion !== undefined) {
+      checkApiVersion(apiVersion, ValidAPIVersions, requestID);
+    }
+  }
+
+  const blobContext = new BlobStorageContext(res.locals, DEFAULT_CONTEXT_PATH);
+  blobContext.startTime = new Date();
+  blobContext.disableProductStyleUrl = disableProductStyleUrl;
+  blobContext.loose = loose;
+
+  blobContext.xMsRequestID = requestID;
+
+  logger.info(
+    `BlobStorageContextMiddleware: RequestMethod=${req.method} RequestURL=${
+      req.protocol
+    }://${req.hostname}${req.url} RequestHeaders:${JSON.stringify(
+      req.headers
+    )} ClientIP=${req.ip} Protocol=${req.protocol} HTTPVersion=${
+      req.httpVersion
+    }`,
+    requestID
+  );
+
+  const [account, container, blob, isSecondary] = extractStoragePartsFromPath(
+    req.hostname,
+    req.path,
+    disableProductStyleUrl
+  );
+
+  blobContext.account = account;
+  blobContext.container = container;
+  blobContext.blob = blob;
+  blobContext.isSecondary = isSecondary;
+
+  // Emulator's URL pattern is like http://hostname[:port]/account/container
+  // (or, alternatively, http[s]://account.localhost[:port]/container)
+  // Create a router to exclude account name from req.path, as url path in swagger doesn't include account
+  // Exclude account name from req.path for dispatchMiddleware
+  blobContext.dispatchPattern = container
+    ? blob
+      ? `/container/blob`
+      : `/container`
+    : "/";
+
+  blobContext.authenticationPath = req.path;
+  if (isSecondary) {
+    const pos = blobContext.authenticationPath.search(SECONDARY_SUFFIX);
+    if (pos !== -1)
+    {
+      blobContext.authenticationPath =
+      blobContext.authenticationPath.substr(0, pos) +
+      blobContext.authenticationPath.substr(pos + SECONDARY_SUFFIX.length);
+    }
+  }
+
+  if (!account) {
+    const handlerError = StorageErrorFactory.getInvalidQueryParameterValue(
+      requestID
+    );
+
+    logger.error(
+      `BlobStorageContextMiddleware: BlobStorageContextMiddleware: ${handlerError.message}`,
+      requestID
+    );
+
+    return next(handlerError);
+  }
+
+  // validate container name, when container name has value (not undefined or empty string)
+  // skip validate system container
+  if (container && !container.startsWith("$")) {
+    validateContainerName(requestID, container);
+  }
+
+  blobContext.isBlobVersioningEnabled =
+    resolveBlobVersioning !== undefined && resolveBlobVersioning(account);
+
+  logger.info(
+    `BlobStorageContextMiddleware: Account=${account} Container=${container} Blob=${blob}`,
+    requestID
+  );
+  next();
+}
+
+/**
+ * Extract storage account, container, and blob from URL path.
+ *
+ * @param {string} path
+ * @returns {([string | undefined, string | undefined, string | undefined, boolean | undefined])}
+ */
+export function extractStoragePartsFromPath(
+  hostname: string,
+  path: string,
+  disableProductStyleUrl?: boolean,
+): [
+  string | undefined,
+  string | undefined,
+  string | undefined,
+  boolean | undefined
+] {
+  let account;
+  let container;
+  let blob;
+  let isSecondary = false;
+
+  const decodedPath = decodeURIComponent(path);
+  const normalizedPath = decodedPath.startsWith("/")
+    ? decodedPath.substr(1)
+    : decodedPath; // Remove starting "/"
+
+  const parts = normalizedPath.split("/");
+
+  let urlPartIndex = 0;
+  const isIPAddress = IP_REGEX.test(hostname);
+  const isNoAccountHostName = NO_ACCOUNT_HOST_NAMES.has(hostname.toLowerCase());
+  const firstDotIndex = hostname.indexOf(".");
+  // If hostname is not an IP address or a known host name, and has a dot inside,
+  // we assume user wants to access emulator with a production-like URL.
+  if (!disableProductStyleUrl &&!isIPAddress && !isNoAccountHostName && firstDotIndex > 0) {
+    account = hostname.substring(
+      0,
+      firstDotIndex
+    );
+  } else {
+    account = parts[urlPartIndex++];
+  }
+  container = parts[urlPartIndex++];
+  blob = parts
+    .slice(urlPartIndex++)
+    .join("/")
+    .replace(/\\/g, "/"); // Azure Storage Server will replace "\" with "/" in the blob names
+
+  if (account.endsWith(SECONDARY_SUFFIX)) {
+    account = account.substr(0, account.length - SECONDARY_SUFFIX.length);
+    isSecondary = true;
+  }
+
+  return [account, container, blob, isSecondary];
+}

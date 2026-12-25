@@ -28,7 +28,11 @@
         }
       ],
       "default_port": 9297,
-      "telemetry_flag": "--telemetry off"
+      "telemetry_flag": "--telemetry off",
+      "synced_at": "2026-12-25",
+      "files_kept": 90,
+      "vendored_size_mb": 3.3,
+      "vendored_scope": "core_router_embedded_and_apache2_vendor_framework (all 463 generated service crates + 35,932 issues + 3,145 router tests omitted per >2.15 GB upstream size / GitHub 1 GB repo limit / AWS 100 GB Rust target/ build requirement; hydrate full tree via ./vendor-update.sh aws-emulator --full-aws)"
     },
     {
       "id": "floci",
@@ -45,7 +49,10 @@
           "preserved_file": "vendor/LICENSES/floci-MIT.LICENSE"
         }
       ],
-      "default_port": 4566
+      "default_port": 4566,
+      "synced_at": "2026-12-25",
+      "files_kept": 11179,
+      "vendored_size_mb": 159.22
     },
     {
       "id": "floci-az",
@@ -62,7 +69,10 @@
           "preserved_file": "vendor/LICENSES/floci-az-MIT.LICENSE"
         }
       ],
-      "default_port": 4577
+      "default_port": 4577,
+      "synced_at": "2026-12-25",
+      "files_kept": 1565,
+      "vendored_size_mb": 18.66
     },
     {
       "id": "floci-gcp",
@@ -79,7 +89,10 @@
           "preserved_file": "vendor/LICENSES/floci-gcp-MIT.LICENSE"
         }
       ],
-      "default_port": 4588
+      "default_port": 4588,
+      "synced_at": "2026-12-25",
+      "files_kept": 1280,
+      "vendored_size_mb": 14.44
     },
     {
       "id": "floci-oci",
@@ -96,7 +109,10 @@
           "preserved_file": "vendor/LICENSES/floci-oci-MIT.LICENSE"
         }
       ],
-      "default_port": 4599
+      "default_port": 4599,
+      "synced_at": "2026-12-25",
+      "files_kept": 916,
+      "vendored_size_mb": 8.32
     },
     {
       "id": "azurite",
@@ -113,7 +129,10 @@
           "preserved_file": "vendor/LICENSES/azurite-MIT.LICENSE"
         }
       ],
-      "default_port": 10000
+      "default_port": 10000,
+      "synced_at": "2026-12-25",
+      "files_kept": 623,
+      "vendored_size_mb": 7.23
     },
     {
       "id": "firebase-tools",
@@ -129,7 +148,10 @@
           "preserved_file": "vendor/LICENSES/firebase-tools.LICENSE"
         }
       ],
-      "default_port": 4000
+      "default_port": 4000,
+      "synced_at": "2026-12-25",
+      "files_kept": 2110,
+      "vendored_size_mb": 16.84
     }
   ]
 }

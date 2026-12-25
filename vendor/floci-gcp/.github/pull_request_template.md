@@ -1,0 +1,22 @@
+## Summary
+
+<!-- What does this PR do? Link any related issues with "Closes #N" -->
+
+## Type of change
+
+- [ ] Bug fix (`fix:`)
+- [ ] New feature (`feat:`)
+- [ ] Breaking change (`feat!:` or `fix!:`)
+- [ ] Docs / chore
+
+## GCP Compatibility
+
+<!-- For new features: which GCP SDK version and gcloud CLI version were used to verify the wire protocol? -->
+<!-- For bug fixes: what was the incorrect behavior and how was it verified against real GCP behavior? -->
+
+## Checklist
+
+- [ ] `./mvnw test` passes locally
+- [ ] New or updated integration test added
+- [ ] Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
+- [ ] I have no more than 2 open, non-draft pull requests and no more than 4 open pull requests in total (drafts included) in this repository (maintainers and dependency bots are exempt).

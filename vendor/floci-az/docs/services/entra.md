@@ -1,0 +1,397 @@
+# Microsoft Entra ID
+
+A local **OpenID Connect provider** that issues real **RS256-signed** JWTs with a published
+discovery document and JWKS. This replaces the previous static, unsigned-token stub so apps that
+*acquire* and *validate* Entra tokens can work fully offline.
+
+> **Phase 1** delivered the OIDC foundation and the two non-interactive grants (**client
+> credentials** and **resource-owner password / ROPC**). **Phase 2**
+> ([#120](https://github.com/floci-io/floci-az/issues/120)) adds the **authorization code + PKCE**
+> grant for interactive (browser SPA) sign-in, plus a narrow Microsoft Graph slice for group
+> membership. App registrations and their client secrets are managed through that slice too: see
+> [`services/graph.md`](graph.md). Full Graph CRUD is not implemented.
+
+## Features
+
+- **Signed tokens**: RS256 JWTs with a stable signing key persisted across restarts; app-only
+  tokens carry `idtyp=app`, user access tokens name the user (`upn` and `unique_name` in v1.0,
+  `preferred_username` in v2.0), and every token carries a unique `uti`, matching real Entra
+- **Discovery**: `/.well-known/openid-configuration` derived from the request base URL. It
+  advertises only what the emulator serves, see [Discovery document](#discovery-document)
+- **JWKS**: `/discovery/v2.0/keys` exposing the public signing key (`kty`, `use`, `alg`, `kid`,
+  `n`, `e`) plus the self-signed cert chain (`x5c`, `x5t`)
+- **Grants**: `client_credentials`, `password` (ROPC), and `authorization_code` (auth code + PKCE),
+  v1.0 and v2.0 token shapes; `refresh_token` at the v2.0 token endpoint
+- **Azure-shaped errors**: token errors return `error`, `error_description` (with the `AADSTS`
+  code), `error_codes`, `trace_id`, `correlation_id`, `timestamp`, and `error_uri`
+- **Dev seed**: a default tenant, a well-known dev app registration, a dev user and a dev group
+- **Permissive client authentication by default**: client secrets are not checked, so any
+  `client_id` and `client_secret` get a token and `ClientSecretCredential` works with zero setup.
+  Set `validate-client-credentials: true` to check them against the directory (see
+  [Client credential validation](#client-credential-validation))
+- **Optional directory password validation**: `validate-user-credentials: true` verifies
+  provisioned user passwords and account status. The default still accepts arbitrary passwords.
+
+## Endpoints
+
+All endpoints are tenant-rooted at the base URL (port `4577`). `{tenant}` may be a tenant id or
+`common` / `organizations` / `consumers`.
+
+| Path | Purpose |
+|---|---|
+| `GET /{tenant}/oauth2/v2.0/authorize` | Authorize endpoint (auth code + PKCE) |
+| `POST /{tenant}/oauth2/v2.0/token` | Token endpoint (v2.0) |
+| `POST /{tenant}/oauth2/token` | Token endpoint (v1.0) |
+| `GET /{tenant}/v2.0/.well-known/openid-configuration` | OpenID discovery |
+| `GET /{tenant}/.well-known/openid-configuration` | OpenID discovery |
+| `GET /oidc/userinfo`, `POST /oidc/userinfo` | Scoped profile for a locally signed delegated access token |
+| `GET /{tenant}/discovery/v2.0/keys` | JWKS |
+| `GET /common/userrealm/{username}?api-version=1.0` | Home realm discovery: always `account_type: Managed`, so MSAL username-password sign-in goes straight to the password grant |
+| `GET /common/discovery/instance?api-version=1.1&authorization_endpoint=...` | Instance discovery, which MSAL calls before a token request: `tenant_discovery_endpoint` names the OpenID configuration of the authorize URL's tenant on the emulator's own host (`v2.0` for a v2 authorize URL, `common` when none is sent), and the one `metadata` entry names the request host and the other login hosts of its cloud. Azure lists every public cloud there and answers `invalid_instance` for an unknown authority; floci-az answers any authorize URL |
+
+## Discovery document
+
+`GET /{tenant}/v2.0/.well-known/openid-configuration` lists only the grants, endpoints and
+response types the emulator implements, so a client that configures itself from discovery fails
+early with a clear message instead of calling a route that does not exist:
+
+| Field | Value |
+|---|---|
+| `issuer` | The configured `issuer`, or `{base}/{tenant}/v2.0` when unset (`common` stays `common`) |
+| `authorization_endpoint`, `token_endpoint`, `jwks_uri` | the routes in the table above |
+| `grant_types_supported` | `authorization_code`, `client_credentials`, `password`, `refresh_token` |
+| `response_types_supported` | `code` |
+| `response_modes_supported` | `query`, `fragment` |
+| `scopes_supported` | `openid`, `profile`, `email`, `offline_access` |
+| `end_session_endpoint` | `{base}/{tenant}/oauth2/v2.0/logout` |
+
+There is no `device_authorization_endpoint` and the device code grant is not listed, because it is
+not implemented yet. msal-python's `initiate_device_flow` therefore stops with "You need to provide
+device authorization endpoint" before sending any request. `end_session_endpoint` is listed even though logout is not served yet, because
+MSAL.js refuses to log out without it.
+
+When `FLOCI_AZ_SERVICES_ENTRA_ISSUER` is set, discovery and issued tokens use that same issuer,
+regardless of the hostname used to fetch discovery. This supports clients reaching Floci-AZ
+through different host and Docker addresses. Endpoint URLs still use the request base URL so
+the caller can reach them. Without an override, discovery keeps its request-derived issuer.
+
+## Default tenant & dev credentials
+
+| Value | Default |
+|---|---|
+| Tenant id | `00000000-0000-0000-0000-000000000002` |
+| Client id | `11111111-1111-1111-1111-111111111111` |
+| Client secret | `floci-az-dev-secret` (checked only when `validate-client-credentials` is on) |
+| Dev user (UPN) | `dev-user@floci-az.local` |
+| Dev group | `floci-az dev group` (the dev user is a direct member) |
+
+## Interactive sign-in (authorization code + PKCE)
+
+There is no real interactive consent screen: `GET /{tenant}/oauth2/v2.0/authorize` auto-approves
+against the seeded dev user (or a different seeded user, selected via `login_hint`) and redirects
+straight back to `redirect_uri` with a `code`: no login form, nothing to click through. This keeps
+the flow fully scriptable while still exercising the real auth-code+PKCE wire protocol that MSAL
+(`@azure/msal-browser`, `@azure/msal-react`, `@azure/msal-node`) speaks.
+
+```
+GET /{tenant}/oauth2/v2.0/authorize
+    ?client_id=11111111-1111-1111-1111-111111111111
+    &redirect_uri=https://app.local/callback
+    &response_type=code
+    &response_mode=query          # or "fragment"
+    &scope=openid profile
+    &state=...
+    &nonce=...
+    &code_challenge=...           # PKCE S256 challenge
+    &code_challenge_method=S256
+    &login_hint=dev-user@floci-az.local   # optional; defaults to the seeded dev user
+```
+
+`302`s to `{redirect_uri}?code=...&state=...` (or `#code=...&state=...` for `response_mode=fragment`).
+The issued code is bound to the tenant, `client_id`, and `redirect_uri` from this request: redemption
+must repeat the same `client_id`/`redirect_uri` and happen against the same tenant, or it fails with
+`invalid_grant`. Redeem the code with `grant_type=authorization_code`:
+
+```bash
+curl -s http://localhost:4577/00000000-0000-0000-0000-000000000002/oauth2/v2.0/token \
+  -d grant_type=authorization_code \
+  -d client_id=11111111-1111-1111-1111-111111111111 \
+  -d redirect_uri=https://app.local/callback \
+  -d code=<code from the redirect> \
+  -d code_verifier=<the PKCE verifier for the challenge you sent>
+```
+
+The response carries an `access_token`, plus an `id_token` when `openid` was requested. The ID token's `aud` is always the client
+id (per OIDC, regardless of v1.0/v2.0), and it echoes the `nonce` from the `/authorize` request:
+MSAL rejects an ID token whose nonce doesn't match. PKCE verification (`S256` or `plain`) is
+skipped when `/authorize` was called without a `code_challenge`: `client_id` is still required and
+bound to the code, so an omitted challenge no longer hands a usable code to a caller who doesn't
+know the client. There is no app-registration redirect-URI allow-list yet,
+so any `client_id` is accepted at `/authorize`, matching this phase's permissive client validation
+elsewhere (`client_credentials` is likewise accepted without strict validation).
+
+## Refreshing a session
+
+Include `offline_access` in the original authorization request or directory-backed password
+request to receive an opaque `refresh_token` at the v2.0 token endpoint. A request without
+this scope does not receive one. Synthetic password-grant identities do not receive refresh tokens.
+Renew the session without another authorization request:
+
+```bash
+curl -s http://localhost:4577/00000000-0000-0000-0000-000000000002/oauth2/v2.0/token \
+  -d grant_type=refresh_token \
+  -d client_id=11111111-1111-1111-1111-111111111111 \
+  --data-urlencode 'refresh_token=<refresh token from the code exchange>'
+```
+
+Send the client's secret too when the session used a confidential client and credential
+validation is enabled. HTTP Basic and form credentials follow the same policy as other grants.
+A code exchange that supplies a secret or assertion, or uses a registered `web.redirectUris`
+entry, binds a confidential session. Public-client sessions need no secret.
+
+The response contains a fresh access token and replacement refresh token. `openid` permits a
+fresh ID token for the same user, without repeating the authorization request's nonce. MSAL's
+`client_info=1` is supported for account caching. An optional `scope` selects the access token's
+scopes, including another resource such as Graph after an ARM sign-in. The emulator does not
+model consent, so additional scopes are accepted for the same client and user session.
+Omitting `scope` uses the original authorization scopes, even after a replacement was issued
+for a different resource. A narrowed access token does not remove those default scopes.
+
+Refresh tokens last 90 days by default, and a replacement starts a new 90-day lifetime. A redirect
+URI registered under the application's `spa.redirectUris` instead creates a 24-hour session;
+all replacements retain that original deadline. Replacement does not revoke the old token,
+matching [Microsoft's refresh-token contract](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens).
+
+Tokens remain bound to the client and resolved tenant that authorized them, and renewal resolves
+the same user in that directory. Invalid, revoked, expired or incorrectly bound tokens return
+`invalid_grant`. Expiry uses AADSTS700082, or AADSTS700084
+for the fixed SPA lifetime. Refresh state uses the existing Entra storage mode and persists only
+token digests. Issuance removes expired records at most once a minute, including on the first
+issuance after restart. Emulator reset clears all refresh state. Cross-tenant consent, B2B sessions, password-change
+revocation and Graph's `revokeSignInSessions` action are not modelled. The v1.0 refresh grant is
+not implemented.
+
+**Group membership** for the signed-in user is *not* embedded in the token (no `groups` claim, matching
+real Entra's default behavior): call the Graph `getMemberGroups` endpoint instead, see
+[`services/graph.md`](graph.md).
+
+## Acquiring a token
+
+=== "Python"
+
+    ```python
+    from azure.identity import ClientSecretCredential
+
+    cred = ClientSecretCredential(
+        tenant_id="00000000-0000-0000-0000-000000000002",
+        client_id="11111111-1111-1111-1111-111111111111",
+        client_secret="floci-az-dev-secret",  # any value works unless validate-client-credentials is on
+        authority="http://localhost:4577",
+    )
+    token = cred.get_token("api://resource/.default")
+    print(token.token)  # RS256-signed JWT
+    ```
+
+=== "curl"
+
+    ```bash
+    curl -s http://localhost:4577/00000000-0000-0000-0000-000000000002/oauth2/v2.0/token \
+      -d grant_type=client_credentials \
+      -d client_id=11111111-1111-1111-1111-111111111111 \
+      -d client_secret=floci-az-dev-secret \
+      -d scope=api://resource/.default
+    ```
+
+## Validating a token
+
+Fetch the JWKS and validate the signature, `iss`, `aud`, and `exp`:
+
+```python
+import jwt
+from jwt import PyJWKClient
+
+jwks = PyJWKClient("http://localhost:4577/00000000-0000-0000-0000-000000000002/discovery/v2.0/keys")
+signing_key = jwks.get_signing_key_from_jwt(token)
+claims = jwt.decode(token, signing_key.key, algorithms=["RS256"], audience="api://resource")
+```
+
+## Client credential validation
+
+By default the token endpoint accepts any client: an unregistered `client_id` and a wrong secret
+both get a token, and the first unregistered `client_id` is logged once at `WARN`. With
+`validate-client-credentials: true` the client is checked against the directory instead:
+
+| Request | Response |
+|---|---|
+| a `client_id` not registered in the tenant | `400` `unauthorized_client`, `AADSTS700016` |
+| a secret that matches none of the app's secrets, or one before its `startDateTime` | `401` `invalid_client`, `AADSTS7000215` |
+| a secret that matches but is past its `endDateTime` | `401` `invalid_client`, `AADSTS7000222` |
+| `client_credentials` with neither a secret nor a `client_assertion` | `401` `invalid_client`, `AADSTS7000218` |
+| no `client_id` at all | `400` `invalid_request`, `AADSTS900144` |
+
+The secret may be sent in the form (`client_secret_post`) or in an HTTP Basic header
+(`client_secret_basic`). The `password` and `authorization_code` grants need no secret, only a
+registered `client_id`. A `client_assertion` is accepted without verification. User passwords
+are checked separately only when `validate-user-credentials` is enabled. The seeded dev app
+(`11111111-...` with `floci-az-dev-secret`) is registered, so it keeps working. Secrets are stored as salted
+PBKDF2-HMAC-SHA256 hashes, never in plaintext.
+
+Tenants: `common`, `organizations` and `consumers` act in the default tenant. Any other tenant id
+is accepted as it is and served from the default tenant's directory, so the dev app authenticates
+under it too.
+
+## User credential validation
+
+Set `FLOCI_AZ_SERVICES_ENTRA_VALIDATE_USER_CREDENTIALS=true` (configuration key
+`floci-az.services.entra.validate-user-credentials`) to validate password grants against the
+directory. This is independent of client credential validation; enable both to check clients too.
+
+Strict password grants require nonblank `username`, `password` and `client_id` values. The client
+id may come from HTTP Basic. The username is matched case-insensitively within the resolved
+directory. With the built-in tenant resolver, use the configured default tenant or one of its
+aliases; arbitrary tenant ids cannot borrow the default directory's passwords.
+
+| Request | Response |
+|---|---|
+| Missing or blank required field | `400` `invalid_request`, `AADSTS900144` |
+| Unknown user, wrong password, missing or malformed password hash | `400` `invalid_grant`, `AADSTS50126` |
+| Disabled account (`accountEnabled: false`) | `400` `invalid_grant`, `AADSTS50057` |
+| Password change required on next sign-in | `400` `invalid_grant`, `AADSTS50055` |
+
+Provisioned users use their stored object id in `oid`, `sub` and `client_info`, matching code-flow
+sign-in and Graph memberships. Unprovisioned users retain synthetic identities when validation
+is off. The built-in dev user has no password: use a password-bearing user from the startup seed
+for strict ROPC.
+
+V2 password grants for directory users issue a refresh token only for an explicit `offline_access`
+scope and a supplied client id. Renewal uses the existing client, tenant and token checks. With
+user validation enabled, both password-flow and code-flow refresh sessions also reject disabled
+accounts and either forced-password-change flag, returning `invalid_grant`/`AADSTS70000`.
+Deleted users are rejected regardless of the setting. With validation off, account status is not checked.
+
+This subset follows the [ROPC grant](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth-ropc)
+and [passwordProfile](https://learn.microsoft.com/en-us/graph/api/resources/passwordprofile?view=graph-rest-1.0)
+contracts. MFA, federation, conditional access and complete password-change revocation are not
+modelled. Clearing a forced-change flag permits renewal again; changing a password alone does
+not revoke refresh tokens.
+
+## Configuration
+
+```yaml
+floci-az:
+  services:
+    entra:
+      enabled: true                 # local OIDC provider (default on)
+      default-tenant-id: "00000000-0000-0000-0000-000000000002"
+      # issuer:                     # optional override; default {baseUrl}/{tenant}/v2.0
+      token-lifetime-seconds: 3599
+      validate-tokens: false        # true: ARM requests must carry a valid token (same as parity-overrides.strict-tokens)
+      validate-client-credentials: false   # true: reject unregistered clients and wrong secrets
+      validate-user-credentials: false     # true: check directory passwords and account status
+      # signing-key-path:           # optional; default {storage.persistent-path}/entra
+```
+
+| Setting | Env var | Default |
+|---|---|---|
+| `enabled` | `FLOCI_AZ_SERVICES_ENTRA_ENABLED` | `true` |
+| `default-tenant-id` | `FLOCI_AZ_SERVICES_ENTRA_DEFAULT_TENANT_ID` | `00000000-0000-0000-0000-000000000002` |
+| `issuer` | `FLOCI_AZ_SERVICES_ENTRA_ISSUER` | _(derived from request)_ |
+| `token-lifetime-seconds` | `FLOCI_AZ_SERVICES_ENTRA_TOKEN_LIFETIME_SECONDS` | `3599` |
+| `validate-tokens` | `FLOCI_AZ_SERVICES_ENTRA_VALIDATE_TOKENS` | `false` |
+| `validate-client-credentials` | `FLOCI_AZ_SERVICES_ENTRA_VALIDATE_CLIENT_CREDENTIALS` | `false` |
+| `validate-user-credentials` | `FLOCI_AZ_SERVICES_ENTRA_VALIDATE_USER_CREDENTIALS` | `false` |
+| `signing-key-path` | `FLOCI_AZ_SERVICES_ENTRA_SIGNING_KEY_PATH` | `{storage.persistent-path}/entra` |
+
+> `validate-tokens: true` turns on [token verification](arm.md#token-verification) for ARM requests. Data planes
+> still accept any Bearer token whatever its value, except Blob, Queue and Table under
+> `parity-overrides.strict-storage-access`, which take only tokens this Entra issued for storage
+> ([Blob access checks](blob.md#access-checks)).
+
+> **Keep `enabled: true` unless you have a reason not to.** The OAuth2 token endpoint
+> (`/{tenant}/oauth2/v2.0/token`) is served by this service. Disabling Entra makes that endpoint
+> `404`, which breaks the ARM/Terraform and SDK sign-in handshakes that authenticate through it.
+
+## UserInfo
+
+Discovery advertises the request base URL plus `/oidc/userinfo`. Use GET or POST with an authorization-code
+access token as `Authorization: Bearer <token>`. The endpoint verifies the local RSA signature,
+issuer, expiry, not-before time and audience before reading the selected user from the directory.
+`openid` is required; `profile` permits `name`, while `email` permits `email` when present.
+`sub` matches the ID token from the same code exchange. `preferred_username` remains in the
+ID token and is not returned by UserInfo.
+
+The local authorization-code access token retains these OIDC scopes in `scp`; token response
+scope formatting is unchanged. UserInfo accepts the request cloud's Graph endpoint audience,
+Graph's application ID and the client audience used by existing local v2 delegated tokens.
+App-only tokens and tokens for other API audiences are
+rejected. This endpoint serves directory-backed code-flow users; synthetic password-grant
+identities are not directory provisioning. Invalid tokens return a Bearer 401, and missing
+`openid` permission returns a Bearer 403. It does not accept external Microsoft tokens.
+
+## Startup directory seed file
+
+Set `FLOCI_AZ_SERVICES_ENTRA_SEED_FILE` (configuration key
+`floci-az.services.entra.seed-file`) to a JSON file readable by the Floci-AZ process. This adds
+local applications, users, groups and direct memberships without editing the persisted store.
+Mount the file into the container and use its container path in the environment variable.
+
+```json
+{
+  "applications": [{
+    "id": "aaaaaaaa-0000-0000-0000-000000000001",
+    "appId": "aaaaaaaa-1111-1111-1111-111111111111",
+    "displayName": "Local app",
+    "clientSecret": "local-development-only"
+  }],
+  "users": [{
+    "id": "bbbbbbbb-0000-0000-0000-000000000001",
+    "userPrincipalName": "reader@example.test",
+    "displayName": "Local Reader",
+    "mail": "reader@example.test",
+    "accountEnabled": true,
+    "passwordProfile": {
+      "password": "local-user-development-only",
+      "forceChangePasswordNextSignIn": false
+    }
+  }],
+  "groups": [{
+    "id": "cccccccc-0000-0000-0000-000000000001",
+    "displayName": "Readers",
+    "securityEnabled": true,
+    "members": ["bbbbbbbb-0000-0000-0000-000000000001"]
+  }]
+}
+```
+
+The arrays are optional. All object ids are required and unique within the file; use letters,
+digits, periods, underscores or hyphens. Applications require `appId`; users require
+`userPrincipalName`; groups require `displayName`. Application/user `displayName` defaults to
+appId/UPN, `mail` and `clientSecret` are optional, and `securityEnabled` defaults to true.
+Users optionally accept boolean `accountEnabled` (default true) and `passwordProfile`, whose
+optional fields are a nonblank `password` and the booleans `forceChangePasswordNextSignIn` and
+`forceChangePasswordNextSignInWithMfa` (both default false). Omit the profile for browser-only users.
+The top-level `tenantId` defaults to `default-tenant-id`. Memberships must reference users or
+groups in that tenant, either already present or included in the file. Configure the tenant
+resolver appropriately when seeding a directory other than the default.
+
+The whole file is parsed and validated before configured objects are written. Duplicate ids,
+alternate-key conflicts, unknown fields and unresolved members fail startup. No file is read
+when the setting is absent; the built-in dev seed remains available. Seeding creates missing
+objects and merges memberships; it does not overwrite existing profiles, rotate their secrets
+or delete objects or memberships omitted on later starts. Repeat starts do not duplicate links.
+Explicit reset also reapplies the seed.
+
+Client secrets and user passwords are hashed by the normal directory writer before persistence.
+User profiles store an internal `secretHash` using PBKDF2-HMAC-SHA256, 600000 iterations, a random
+16-byte salt and a 32-byte derived key, with both byte arrays encoded as base64. Writing an
+existing hash preserves it; writing a new password replaces it. Password profiles and hashes
+are excluded from Graph member responses. Protect the seed file itself because its optional
+`clientSecret` and `password` values are plaintext. To check seeded clients,
+enable `FLOCI_AZ_SERVICES_ENTRA_VALIDATE_CLIENT_CREDENTIALS`. Existing `login_hint` selects
+seeded users for authorization-code sign-in, and Graph membership reads use the same records.
+This is a startup seed contract, not a directory CRUD or interactive account-picker API.
+
+The Java SDK compatibility suite can exercise these seeded users by setting
+`FLOCI_AZ_ENTRA_USERNAME` and `FLOCI_AZ_ENTRA_PASSWORD` for the test process and running
+`EntraCompatibilityTest` against an emulator with both validation options enabled. Without
+these test overrides, it uses the permissive dev user and an arbitrary password.

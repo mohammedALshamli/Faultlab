@@ -178,19 +178,34 @@ def test_all_7_vendored_tools_pinned_and_licenses_preserved() -> None:
     }
     assert {t["id"] for t in tools} == expected_ids
 
-    gitmodules = (REPO_ROOT / ".gitmodules").read_text(encoding="utf-8")
+    # Full source vendoring policy: NO .gitmodules, root NOTICE + vendor-update.sh present,
+    # zero nested .git dirs, and original LICENSE files intact inside every vendor/<tool>/.
+    assert not (REPO_ROOT / ".gitmodules").exists()
+    notice_txt = (REPO_ROOT / "NOTICE").read_text(encoding="utf-8")
+    assert (REPO_ROOT / "vendor-update.sh").is_file()
+    vendor_readme = (REPO_ROOT / "vendor" / "README.md").read_text(encoding="utf-8")
+    assert "vendor-update.sh" in vendor_readme
+
     for t in tools:
         assert len(t["commit_sha"]) == 40
-        assert t["vendor_path"] in gitmodules
+        vdir = REPO_ROOT / t["vendor_path"]
+        assert vdir.is_dir(), f"Missing vendored directory {vdir}"
+        assert not (vdir / ".git").exists(), f"Nested .git found inside {vdir}"
+        assert (vdir / "LICENSE").is_file(), f"Missing original LICENSE in {vdir}"
+        assert t["repository"] in notice_txt
+        assert t["repository"] in vendor_readme
         for lic in t["licenses"]:
             assert (REPO_ROOT / lic["preserved_file"]).exists()
             if "notice_file" in lic:
                 assert (REPO_ROOT / lic["notice_file"]).exists()
 
-    # Verify BOTH CC0-1.0 and vendor/ Apache-2.0 kept for aws/aws-emulator
+    # Verify BOTH CC0-1.0 (root) and Apache-2.0 (internal vendor/) kept intact for aws/aws-emulator
     aws_entry = next(t for t in tools if t["id"] == "aws-emulator")
     spdx_set = {lic["spdx"] for lic in aws_entry["licenses"]}
     assert spdx_set == {"CC0-1.0", "Apache-2.0"}
+    assert (REPO_ROOT / "vendor" / "aws-emulator" / "LICENSE").is_file()
+    assert (REPO_ROOT / "vendor" / "aws-emulator" / "vendor" / "LICENSE").is_file()
+    assert (REPO_ROOT / "vendor" / "aws-emulator" / "vendor" / "NOTICE").is_file()
 
 
 def test_emulators_compose_has_telemetry_off_and_zero_localstack() -> None:
@@ -199,6 +214,9 @@ def test_emulators_compose_has_telemetry_off_and_zero_localstack() -> None:
     )
     assert "--telemetry" in compose and "off" in compose
     assert "EMULATOR_TELEMETRY" in compose
+    assert "../../vendor/floci-az" in compose
+    assert "../../vendor/floci" in compose
+    assert "../../vendor/azurite" in compose
     assert "4566:4566" in compose
     assert "4577:4577" in compose
     assert "4588:4588" in compose

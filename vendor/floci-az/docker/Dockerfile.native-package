@@ -1,0 +1,49 @@
+FROM registry.access.redhat.com/ubi9-micro:9.8
+
+ARG VERSION=latest
+# Automatically set by Docker BuildKit to "amd64" or "arm64"
+ARG TARGETARCH
+
+ENV FLOCI_AZ_VERSION=${VERSION}
+ENV FLOCI_AZ_STORAGE_PERSISTENT_PATH=/app/data
+ENV FLOCI_AZ_SERVICES_FUNCTIONS_CODE_PATH=/app/data/functions
+ENV FLOCI_AZ_SERVICES_APP_SERVICE_CODE_PATH=/app/data/appservice
+
+WORKDIR /app
+
+# ubi9-micro has no shadow-utils, so the runtime user is one /etc/passwd line.
+RUN echo 'floci:x:1001:0:Floci:/app:/sbin/nologin' >> /etc/passwd \
+    && mkdir -p /app/data \
+    && chown -R 1001:root /app \
+    && chmod -R g+rwX /app
+
+VOLUME /app/data
+
+COPY --chmod=755 --chown=1001:root native/${TARGETARCH}/ /app/
+
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY --chmod=755 docker/healthcheck.sh /usr/local/bin/healthcheck.sh
+
+LABEL org.opencontainers.image.title="Floci AZ" \
+      org.opencontainers.image.description="Local Azure emulator — open-source Azure SDK compatible emulator" \
+      org.opencontainers.image.url="https://floci.io" \
+      org.opencontainers.image.source="https://github.com/floci-io/floci-az" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Floci" \
+      description="Local Azure emulator — open-source Azure SDK compatible emulator" \
+      io.k8s.description="Local Azure emulator — open-source Azure SDK compatible emulator" \
+      io.k8s.display-name="Floci AZ" \
+      io.openshift.expose-services="4577:tcp" \
+      io.openshift.tags="floci-az azure-emulator" \
+      maintainer="Floci <https://github.com/floci-io/floci-az>" \
+      name="floci/floci-az" \
+      summary="Local Azure emulator — open-source Azure SDK compatible emulator" \
+      url="https://floci.io" \
+      vendor="Floci"
+
+EXPOSE 4577
+
+HEALTHCHECK --interval=5s --timeout=3s --retries=10 CMD ["/usr/local/bin/healthcheck.sh"]
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["/app/application", "-Dquarkus.http.host=0.0.0.0"]

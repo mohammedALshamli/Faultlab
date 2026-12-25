@@ -1,0 +1,140 @@
+# GCP Compatibility Tests - Task Runner Configuration
+set export
+set dotenv-load
+
+FLOCI_GCP_ENDPOINT := env('FLOCI_GCP_ENDPOINT', 'http://localhost:4588')
+FLOCI_GCP_PROJECT := env('FLOCI_GCP_PROJECT', 'test-project')
+PUBSUB_EMULATOR_HOST := env('PUBSUB_EMULATOR_HOST', 'localhost:4588')
+FIRESTORE_EMULATOR_HOST := env('FIRESTORE_EMULATOR_HOST', 'localhost:4588')
+DATASTORE_EMULATOR_HOST := env('DATASTORE_EMULATOR_HOST', 'localhost:4588')
+STORAGE_EMULATOR_HOST := env('STORAGE_EMULATOR_HOST', 'http://localhost:4588')
+STORAGE_EMULATOR_HOST_GRPC := env('STORAGE_EMULATOR_HOST_GRPC', 'localhost:4588')
+SECRET_MANAGER_EMULATOR_HOST := env('SECRET_MANAGER_EMULATOR_HOST', 'localhost:4588')
+
+FLOCI_ENDPOINT := env('FLOCI_GCP_ENDPOINT', 'http://localhost:4588')
+FLOCI_HOST := env('FLOCI_GCP_HOST', 'localhost:4588')
+FLOCI_PROJECT := env('FLOCI_GCP_PROJECT', 'test-project')
+
+default:
+    @just --list
+
+test-all:
+    just test-java
+    just test-ruby
+    just test-python
+    just test-node
+    just test-go
+    just test-rust
+
+test-all-iac:
+    just test-terraform
+    just test-opentofu
+
+# ── Java ─────────────────────────────────────────────────────────────────────
+
+[working-directory: 'sdk-test-java']
+test-java:
+    mvn test -q
+
+[working-directory: 'sdk-test-java']
+setup-java:
+    mvn dependency:resolve -q
+
+# ── Python ───────────────────────────────────────────────────────────────────
+
+[working-directory: 'sdk-test-python']
+test-python:
+    .venv/bin/pytest tests/ -v
+
+[working-directory: 'sdk-test-python']
+setup-python:
+    python3 -m venv .venv
+    .venv/bin/pip install -r requirements.txt -q
+
+# ── Node.js ──────────────────────────────────────────────────────────────────
+
+[working-directory: 'sdk-test-node']
+test-node:
+    npm test
+
+[working-directory: 'sdk-test-node']
+setup-node:
+    npm install
+
+# ── Go ───────────────────────────────────────────────────────────────────────
+
+[working-directory: 'sdk-test-go']
+test-go:
+    go test ./tests/... -v -timeout 120s
+
+[working-directory: 'sdk-test-go']
+setup-go:
+    go mod tidy
+
+# ── Rust ─────────────────────────────────────────────────────────────────────
+
+[working-directory: 'sdk-test-rust']
+test-rust:
+    cargo test --locked
+
+[working-directory: 'sdk-test-rust']
+setup-rust:
+    cargo fetch
+
+# ── gcloud CLI ───────────────────────────────────────────────────────────────
+
+[working-directory: 'sdk-test-gcloud']
+test-gcloud:
+    FLOCI_GCP_ENDPOINT="{{FLOCI_GCP_ENDPOINT}}" \
+    FLOCI_GCP_PROJECT="{{FLOCI_GCP_PROJECT}}" \
+    bats test/
+
+# ── Terraform ────────────────────────────────────────────────────────────────
+
+[working-directory: 'compat-terraform']
+test-terraform:
+    FLOCI_ENDPOINT="{{FLOCI_ENDPOINT}}" \
+    FLOCI_HOST="{{FLOCI_HOST}}" \
+    FLOCI_PROJECT="{{FLOCI_PROJECT}}" \
+    PUBSUB_EMULATOR_HOST="{{FLOCI_HOST}}" \
+    STORAGE_EMULATOR_HOST="{{FLOCI_ENDPOINT}}" \
+    GOOGLE_OAUTH_ACCESS_TOKEN="fake-token-floci-gcp" \
+    bats test/terraform.bats
+
+[working-directory: 'compat-terraform']
+setup-terraform:
+    terraform init -input=false
+
+# ── OpenTofu ─────────────────────────────────────────────────────────────────
+
+[working-directory: 'compat-opentofu']
+test-opentofu:
+    FLOCI_ENDPOINT="{{FLOCI_ENDPOINT}}" \
+    FLOCI_HOST="{{FLOCI_HOST}}" \
+    FLOCI_PROJECT="{{FLOCI_PROJECT}}" \
+    PUBSUB_EMULATOR_HOST="{{FLOCI_HOST}}" \
+    STORAGE_EMULATOR_HOST="{{FLOCI_ENDPOINT}}" \
+    GOOGLE_OAUTH_ACCESS_TOKEN="fake-token-floci-gcp" \
+    bats test/opentofu.bats
+
+[working-directory: 'compat-opentofu']
+setup-opentofu:
+    tofu init -input=false
+
+# ── Combined setup ───────────────────────────────────────────────────────────
+
+setup: setup-java setup-ruby setup-python setup-node setup-go setup-rust
+
+# ── Cleanup ──────────────────────────────────────────────────────────────────
+
+[working-directory: 'sdk-test-java']
+clean:
+    mvn clean -q
+
+[working-directory: 'sdk-test-ruby']
+test-ruby:
+    RESULTS_DIR=results bundle exec ruby -Itest test/all.rb
+
+[working-directory: 'sdk-test-ruby']
+setup-ruby:
+    bundle install

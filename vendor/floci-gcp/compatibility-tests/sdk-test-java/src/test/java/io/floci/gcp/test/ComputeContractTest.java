@@ -1,0 +1,107 @@
+package io.floci.gcp.test;
+
+import com.google.api.gax.core.NoCredentialsProvider;
+import com.google.api.gax.rpc.InvalidArgumentException;
+import com.google.api.gax.rpc.NotFoundException;
+import com.google.cloud.compute.v1.*;
+import org.junit.jupiter.api.Test;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.*;
+
+class ComputeContractTest {
+    private static String endpoint() { return TestFixtures.endpoint() + "/"; }
+    @Test void g2VirtualWorkstationCatalogMatchesDocumentedShape() throws Exception {
+        String project = TestFixtures.uniqueName("java-g2"), zone = "us-central1-a";
+        NoCredentialsProvider auth = NoCredentialsProvider.create();
+        try (MachineTypesClient machines = MachineTypesClient.create(MachineTypesSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build());
+             AcceleratorTypesClient accelerators = AcceleratorTypesClient.create(AcceleratorTypesSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build())) {
+            MachineType machine = machines.get(project, zone, "g2-standard-8");
+            assertThat(machine.getGuestCpus()).isEqualTo(8);
+            assertThat(machine.getMemoryMb()).isEqualTo(32768);
+            assertThat(machine.getAcceleratorsList()).hasSize(1);
+            assertThat(machine.getAccelerators(0).getGuestAcceleratorType()).isEqualTo("nvidia-l4");
+            assertThat(machine.getAccelerators(0).getGuestAcceleratorCount()).isEqualTo(1);
+            assertThat(accelerators.get(project, zone, "nvidia-l4-vws").getName()).isEqualTo("nvidia-l4-vws");
+        }
+    }
+    @Test void projectCommonInstanceMetadataRoundTrips() throws Exception {
+        String project = TestFixtures.uniqueName("java-project-md");
+        NoCredentialsProvider auth = NoCredentialsProvider.create();
+        try (ProjectsClient projects = ProjectsClient.create(ProjectsSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build())) {
+            Project before = projects.get(project);
+            assertThat(before.getName()).isEqualTo(project);
+            assertThat(before.getCommonInstanceMetadata().getFingerprint()).isNotEmpty();
+            Metadata metadata = Metadata.newBuilder().setFingerprint(before.getCommonInstanceMetadata().getFingerprint())
+                    .addItems(Items.newBuilder().setKey("ssh-keys").setValue("alice:ssh-ed25519 AAAA alice").build()).build();
+            projects.setCommonInstanceMetadataAsync(project, metadata).get(20, TimeUnit.SECONDS);
+            Project after = projects.get(project);
+            assertThat(after.getCommonInstanceMetadata().getItemsList()).extracting(Items::getKey).containsExactly("ssh-keys");
+            assertThat(after.getCommonInstanceMetadata().getFingerprint()).isNotEqualTo(before.getCommonInstanceMetadata().getFingerprint());
+            assertThatThrownBy(() -> projects.setCommonInstanceMetadataAsync(project, metadata).get(20, TimeUnit.SECONDS))
+                    .isInstanceOf(ExecutionException.class);
+        }
+    }
+    @Test void lifecycleImagesSnapshotsAndRetainedDisks() throws Exception {
+        String project = TestFixtures.uniqueName("java-compute"), zone = "us-central1-a";
+        NoCredentialsProvider auth = NoCredentialsProvider.create();
+        try (NetworksClient networks = NetworksClient.create(NetworksSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build());
+             SubnetworksClient subnets = SubnetworksClient.create(SubnetworksSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build());
+             InstancesClient instances = InstancesClient.create(InstancesSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build());
+             DisksClient disks = DisksClient.create(DisksSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build());
+             ImagesClient images = ImagesClient.create(ImagesSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build());
+             SnapshotsClient snapshots = SnapshotsClient.create(SnapshotsSettings.newBuilder().setEndpoint(endpoint()).setCredentialsProvider(auth).build())) {
+            try {
+                networks.insertAsync(project, Network.newBuilder().setName("net").setAutoCreateSubnetworks(false).build()).get(20, TimeUnit.SECONDS);
+                subnets.insertAsync(project, "us-central1", Subnetwork.newBuilder().setName("subnet").setNetwork("global/networks/net").setIpCidrRange("10.40.0.0/24").build()).get(20, TimeUnit.SECONDS);
+                Instance vm = Instance.newBuilder().setName("vm").setMachineType("zones/" + zone + "/machineTypes/n2-standard-4")
+                        .addNetworkInterfaces(NetworkInterface.newBuilder().setSubnetwork("regions/us-central1/subnetworks/subnet"))
+                        .addDisks(AttachedDisk.newBuilder().setBoot(true).setAutoDelete(false).setInitializeParams(AttachedDiskInitializeParams.newBuilder().setDiskSizeGb(20))).build();
+                instances.insertAsync(project, zone, vm).get(20, TimeUnit.SECONDS);
+                assertThat(instances.get(project, zone, "vm").getStatus()).isEqualTo("RUNNING");
+                Instance current = instances.get(project, zone, "vm");
+                InstancesSetLabelsRequest labels = InstancesSetLabelsRequest.newBuilder().setLabelFingerprint(current.getLabelFingerprint()).putLabels("purpose", "contract").build();
+                instances.setLabelsAsync(project, zone, "vm", labels).get(20, TimeUnit.SECONDS);
+                assertThatThrownBy(() -> instances.setLabelsAsync(project, zone, "vm", labels).get(20, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class);
+                instances.setMetadataAsync(project, zone, "vm", Metadata.newBuilder().setFingerprint(current.getMetadata().getFingerprint())
+                        .addItems(Items.newBuilder().setKey("startup-script").setValue("echo synthetic")).build()).get(20, TimeUnit.SECONDS);
+                instances.setTagsAsync(project, zone, "vm", Tags.newBuilder().setFingerprint(current.getTags().getFingerprint()).addItems("desktop").build()).get(20, TimeUnit.SECONDS);
+                assertThat(instances.get(project, zone, "vm").getTags().getItemsList()).containsExactly("desktop");
+                instances.stopAsync(project, zone, "vm").get(20, TimeUnit.SECONDS);
+                instances.setMachineTypeAsync(project, zone, "vm", InstancesSetMachineTypeRequest.newBuilder().setMachineType("zones/" + zone + "/machineTypes/n2-standard-8").build()).get(20, TimeUnit.SECONDS);
+                instances.startAsync(project, zone, "vm").get(20, TimeUnit.SECONDS);
+                instances.resetAsync(project, zone, "vm").get(20, TimeUnit.SECONDS);
+                disks.insertAsync(project, zone, Disk.newBuilder().setName("data").setSizeGb(100).setType("zones/" + zone + "/diskTypes/hyperdisk-balanced").setProvisionedIops(4000).setProvisionedThroughput(200).build()).get(20, TimeUnit.SECONDS);
+                disks.updateAsync(project, zone, "data", Disk.newBuilder().setProvisionedIops(6000).setProvisionedThroughput(300).build()).get(20, TimeUnit.SECONDS);
+                assertThat(disks.get(project, zone, "data").getProvisionedIops()).isEqualTo(6000);
+                instances.attachDiskAsync(project, zone, "vm", AttachedDisk.newBuilder().setSource("zones/" + zone + "/disks/data").setDeviceName("data").build()).get(20, TimeUnit.SECONDS);
+                assertThatThrownBy(() -> disks.deleteAsync(project, zone, "data").get(20, TimeUnit.SECONDS)).hasCauseInstanceOf(InvalidArgumentException.class);
+                instances.detachDiskAsync(project, zone, "vm", "data").get(20, TimeUnit.SECONDS);
+                snapshots.insertAsync(project, Snapshot.newBuilder().setName("snapshot").setSourceDisk("zones/" + zone + "/disks/data").build()).get(20, TimeUnit.SECONDS);
+                snapshots.setLabelsAsync(project, "snapshot", GlobalSetLabelsRequest.newBuilder()
+                        .setLabelFingerprint(snapshots.get(project, "snapshot").getLabelFingerprint()).putLabels("purpose", "restore").build()).get(20, TimeUnit.SECONDS);
+                assertThat(snapshots.get(project, "snapshot").getLabelsMap()).containsEntry("purpose", "restore");
+                assertThatThrownBy(() -> disks.insertAsync(project, zone, Disk.newBuilder().setName("missing-source").setSourceSnapshot("global/snapshots/missing").build()).get(20, TimeUnit.SECONDS))
+                        .hasCauseInstanceOf(NotFoundException.class);
+                disks.insertAsync(project, "us-central1-b", Disk.newBuilder().setName("restored").setSourceSnapshot("global/snapshots/snapshot").build()).get(20, TimeUnit.SECONDS);
+                assertThat(disks.get(project, "us-central1-b", "restored").getSizeGb()).isEqualTo(100);
+                images.insertAsync(project, Image.newBuilder().setName("image").setFamily("desktop").setSourceDisk("zones/" + zone + "/disks/data").build()).get(20, TimeUnit.SECONDS);
+                images.insertAsync(project, Image.newBuilder().setName("copy").setFamily("desktop").setSourceImage("global/images/image").build()).get(20, TimeUnit.SECONDS);
+                assertThat(images.getFromFamily(project, "desktop").getName()).isEqualTo("copy");
+                assertThat(images.list(ListImagesRequest.newBuilder().setProject(project).setMaxResults(1).build()).iterateAll()).hasSize(2);
+                instances.deleteAsync(project, zone, "vm").get(20, TimeUnit.SECONDS);
+                assertThat(disks.get(project, zone, "vm").getSizeGb()).isEqualTo(20);
+            } finally {
+                for (Instance vm : instances.list(project, zone).iterateAll()) { instances.deleteAsync(project, zone, vm.getName()).get(20, TimeUnit.SECONDS); }
+                for (Image image : images.list(project).iterateAll()) { images.deleteAsync(project, image.getName()).get(20, TimeUnit.SECONDS); }
+                for (Snapshot snapshot : snapshots.list(project).iterateAll()) { snapshots.deleteAsync(project, snapshot.getName()).get(20, TimeUnit.SECONDS); }
+                for (String z : new String[]{zone, "us-central1-b"}) {
+                    for (Disk disk : disks.list(project, z).iterateAll()) { disks.deleteAsync(project, z, disk.getName()).get(20, TimeUnit.SECONDS); }
+                }
+                for (Subnetwork subnet : subnets.list(project, "us-central1").iterateAll()) { subnets.deleteAsync(project, "us-central1", subnet.getName()).get(20, TimeUnit.SECONDS); }
+                for (Network network : networks.list(project).iterateAll()) { networks.deleteAsync(project, network.getName()).get(20, TimeUnit.SECONDS); }
+            }
+        }
+    }
+}

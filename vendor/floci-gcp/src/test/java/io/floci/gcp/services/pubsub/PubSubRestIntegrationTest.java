@@ -1,0 +1,2200 @@
+package io.floci.gcp.services.pubsub;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.path.json.JsonPath;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.anEmptyMap;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+
+@QuarkusTest
+class PubSubRestIntegrationTest {
+
+    @Inject
+    PubSubService service;
+
+    @Test
+    void terraformStylePubSubRestCrudAndPublishPullWork() {
+        String project = "pubsub-rest-it";
+        String topic = "orders-events";
+        String subscription = "orders-events-to-bigquery";
+        String topicName = "projects/" + project + "/topics/" + topic;
+        String subscriptionName = "projects/" + project + "/subscriptions/" + subscription;
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "labels": {"app": "orders", "env": "local"},
+                          "messageRetentionDuration": "604800s"
+                        }
+                        """)
+                .when().put("/v1/projects/" + project + "/topics/" + topic)
+                .then()
+                .statusCode(200)
+                .body("name", equalTo(topicName))
+                .body("labels.app", equalTo("orders"))
+                .body("messageRetentionDuration", equalTo("604800s"));
+
+        given()
+                .when().get("/v1/projects/" + project + "/topics")
+                .then()
+                .statusCode(200)
+                .body("topics.name", hasItem(topicName));
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "topic": {
+                            "labels": {"app": "orders", "env": "patched"},
+                            "messageRetentionDuration": "1200s"
+                          },
+                          "updateMask": "labels,messageRetentionDuration"
+                        }
+                        """)
+                .when().patch("/v1/projects/" + project + "/topics/" + topic)
+                .then()
+                .statusCode(200)
+                .body("labels.env", equalTo("patched"))
+                .body("messageRetentionDuration", equalTo("1200s"));
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "topic": "%s",
+                          "ackDeadlineSeconds": 10,
+                          "messageRetentionDuration": "604800s",
+                          "labels": {"app": "orders", "sink": "bigquery"},
+                          "bigqueryConfig": {
+                            "table": "%s.orders_analytics.order_events",
+                            "useTableSchema": true,
+                            "writeMetadata": false,
+                            "dropUnknownFields": true
+                          }
+                        }
+                        """.formatted(topicName, project))
+                .when().put("/v1/projects/" + project + "/subscriptions/" + subscription)
+                .then()
+                .statusCode(200)
+                .body("name", equalTo(subscriptionName))
+                .body("topic", equalTo(topicName))
+                .body("ackDeadlineSeconds", equalTo(10))
+                .body("labels.sink", equalTo("bigquery"))
+                .body("$", not(hasKey("pushConfig")))
+                .body("bigqueryConfig.table", equalTo(project + ".orders_analytics.order_events"))
+                .body("bigqueryConfig.state", equalTo("ACTIVE"));
+
+        given()
+                .contentType("application/json")
+                .queryParam("updateMask", "labels,ackDeadlineSeconds")
+                .body("""
+                        {
+                          "ackDeadlineSeconds": 20,
+                          "labels": {"app": "orders", "sink": "worker"}
+                        }
+                        """)
+                .when().patch("/v1/projects/" + project + "/subscriptions/" + subscription)
+                .then()
+                .statusCode(200)
+                .body("ackDeadlineSeconds", equalTo(20))
+                .body("labels.sink", equalTo("worker"))
+                .body("bigqueryConfig.table", equalTo(project + ".orders_analytics.order_events"));
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "subscription": {
+                            "ackDeadlineSeconds": 30,
+                            "labels": {"app": "orders", "sink": "canonical"},
+                            "retainAckedMessages": true,
+                            "bigqueryConfig": {
+                              "table": "%s.orders_analytics.order_events_v2",
+                              "useTableSchema": true
+                            }
+                          },
+                          "updateMask": "ackDeadlineSeconds,labels,retainAckedMessages,bigqueryConfig"
+                        }
+                        """.formatted(project))
+                .when().patch("/v1/projects/" + project + "/subscriptions/" + subscription)
+                .then()
+                .statusCode(200)
+                .body("ackDeadlineSeconds", equalTo(30))
+                .body("labels.sink", equalTo("canonical"))
+                .body("retainAckedMessages", equalTo(true))
+                .body("bigqueryConfig.table", equalTo(project + ".orders_analytics.order_events_v2"))
+                .body("bigqueryConfig.state", equalTo("ACTIVE"));
+
+        String payload = Base64.getEncoder().encodeToString("hello from rest".getBytes());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "messages": [
+                            {"data": "%s", "attributes": {"event_type": "created"}}
+                          ]
+                        }
+                        """.formatted(payload))
+                .when().post("/v1/projects/" + project + "/topics/" + topic + ":publish")
+                .then()
+                .statusCode(200)
+                .body("messageIds.size()", equalTo(1));
+
+        String ackId = given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post("/v1/projects/" + project + "/subscriptions/" + subscription + ":pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1))
+                .body("receivedMessages[0].message.data", equalTo(payload))
+                .body("receivedMessages[0].message.attributes.event_type", equalTo("created"))
+                .extract().path("receivedMessages[0].ackId");
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"ackIds\": [\"" + ackId + "\"]}")
+                .when().post("/v1/projects/" + project + "/subscriptions/" + subscription + ":acknowledge")
+                .then()
+                .statusCode(200)
+                .body("$", anEmptyMap());
+
+        given()
+                .when().get("/v1/projects/" + project + "/subscriptions")
+                .then()
+                .statusCode(200)
+                .body("subscriptions.name", hasItem(subscriptionName));
+
+        given()
+                .when().delete("/v1/projects/" + project + "/subscriptions/" + subscription)
+                .then()
+                .statusCode(200)
+                .body("$", anEmptyMap());
+
+        given()
+                .when().delete("/v1/projects/" + project + "/topics/" + topic)
+                .then()
+                .statusCode(200)
+                .body("$", anEmptyMap());
+    }
+
+    @Test
+    void topicMessageStoragePolicyIsReturnedOnCreateGetAndList() {
+        String base = "/v1/projects/pubsub-rest-storage-policy";
+        String topicName = "projects/pubsub-rest-storage-policy/topics/regional";
+
+        given().contentType("application/json")
+                .body("""
+                        {"messageStoragePolicy": {"allowedPersistenceRegions": ["us-central1", "us-east1"],
+                          "enforceInTransit": true}}
+                        """)
+                .when().put(base + "/topics/regional")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1", "us-east1")))
+                .body("messageStoragePolicy.enforceInTransit", equalTo(true));
+
+        given().when().get(base + "/topics/regional")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1", "us-east1")))
+                .body("messageStoragePolicy.enforceInTransit", equalTo(true));
+
+        given().when().get(base + "/topics")
+                .then().statusCode(200)
+                .body("topics.find { it.name == '" + topicName + "' }.messageStoragePolicy.allowedPersistenceRegions",
+                        equalTo(List.of("us-central1", "us-east1")));
+
+        given().contentType("application/json").body("{}").when().put(base + "/topics/plain")
+                .then().statusCode(200)
+                .body("$", not(hasKey("messageStoragePolicy")));
+    }
+
+    @Test
+    void topicMessageStoragePolicyIsReplacedAsAWholeEvenByAChildMask() {
+        String base = "/v1/projects/pubsub-rest-storage-policy-mask";
+        given().contentType("application/json")
+                .body("""
+                        {"labels": {"env": "local"},
+                          "messageStoragePolicy": {"allowedPersistenceRegions": ["us-central1"],
+                            "enforceInTransit": true}}
+                        """)
+                .when().put(base + "/topics/t").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("""
+                        {"topic": {"messageStoragePolicy": {"allowedPersistenceRegions": ["us-east1"]}},
+                          "updateMask": "messageStoragePolicy.allowedPersistenceRegions"}
+                        """)
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-east1")))
+                .body("messageStoragePolicy", not(hasKey("enforceInTransit")))
+                .body("labels.env", equalTo("local"));
+
+        given().contentType("application/json")
+                .queryParam("updateMask", "message_storage_policy.enforce_in_transit")
+                .body("""
+                        {"messageStoragePolicy": {"allowedPersistenceRegions": ["us-west1"],
+                          "enforceInTransit": true}}
+                        """)
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-west1")))
+                .body("messageStoragePolicy.enforceInTransit", equalTo(true));
+
+        given().contentType("application/json")
+                .body("{\"topic\": {\"labels\": {\"env\": \"patched\"}}, \"updateMask\": \"labels\"}")
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("labels.env", equalTo("patched"))
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-west1")));
+
+        given().contentType("application/json")
+                .body("{\"topic\": {}, \"updateMask\": \"messageStoragePolicy\"}")
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("$", not(hasKey("messageStoragePolicy")))
+                .body("labels.env", equalTo("patched"));
+    }
+
+    @Test
+    void topicMessageStoragePolicyRegionsAreSortedAndCheckedAfterTheTopicIsLookedUp() {
+        String base = "/v1/projects/pubsub-rest-storage-policy-order";
+        given().contentType("application/json")
+                .body("{\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-east1\", \"us-central1\"]}}")
+                .when().put(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1", "us-east1")));
+        given().contentType("application/json")
+                .body("{\"topic\": {\"messageStoragePolicy\": {\"allowedPersistenceRegions\":"
+                        + " [\"us-west1\", \"us-central1\", \"us-west1\"]}}, \"updateMask\": \"messageStoragePolicy\"}")
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1", "us-west1")));
+
+        given().contentType("application/json").body("{\"messageStoragePolicy\": {}}")
+                .when().put(base + "/topics/t")
+                .then().statusCode(409).body("error.status", equalTo("ALREADY_EXISTS"));
+    }
+
+    @Test
+    void topicMessageStoragePolicyTakesProtoFieldNamesAndOneRegionAsAString() {
+        String base = "/v1/projects/pubsub-rest-storage-policy-names";
+        given().contentType("application/json")
+                .body("""
+                        {"message_storage_policy": {"allowed_persistence_regions": ["us-east1"],
+                          "enforce_in_transit": true}}
+                        """)
+                .when().put(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-east1")))
+                .body("messageStoragePolicy.enforceInTransit", equalTo(true));
+
+        given().contentType("application/json")
+                .body("""
+                        {"topic": {"messageStoragePolicy": {"allowedPersistenceRegions": ["us-central1"],
+                          "allowed_persistence_regions": ["us-east1"]}}, "updateMask": "messageStoragePolicy"}
+                        """)
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1", "us-east1")))
+                .body("messageStoragePolicy", not(hasKey("enforceInTransit")));
+
+        given().contentType("application/json")
+                .body("""
+                        {"topic": {"messageStoragePolicy": {"allowedPersistenceRegions": "us-west1",
+                          "enforceInTransit": "true"}}, "updateMask": "messageStoragePolicy"}
+                        """)
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-west1")))
+                .body("messageStoragePolicy.enforceInTransit", equalTo(true));
+    }
+
+    @Test
+    void topicEnforceInTransitTakesTheOtherSpellingsOfABoolean() {
+        String base = "/v1/projects/pubsub-rest-storage-policy-enforce";
+        given().contentType("application/json")
+                .body("{\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-central1\"]}}")
+                .when().put(base + "/topics/t").then().statusCode(200);
+
+        // Each true spelling follows a false one, so that neither passes by leaving the policy alone.
+        List<String> falseSpellings = List.of("\"false\"", "\"no\"", "0", "false");
+        List<String> trueSpellings = List.of("\"yes\"", "1", "\"true\"", "true");
+        for (int i = 0; i < trueSpellings.size(); i++) {
+            given().contentType("application/json")
+                    .body("{\"topic\": {\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-central1\"],"
+                            + " \"enforceInTransit\": " + trueSpellings.get(i) + "}},"
+                            + " \"updateMask\": \"messageStoragePolicy\"}")
+                    .when().patch(base + "/topics/t")
+                    .then().statusCode(200).body("messageStoragePolicy.enforceInTransit", equalTo(true));
+            given().contentType("application/json")
+                    .body("{\"topic\": {\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-central1\"],"
+                            + " \"enforceInTransit\": " + falseSpellings.get(i) + "}},"
+                            + " \"updateMask\": \"messageStoragePolicy\"}")
+                    .when().patch(base + "/topics/t")
+                    .then().statusCode(200).body("messageStoragePolicy", not(hasKey("enforceInTransit")));
+        }
+        given().when().get(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1")))
+                .body("messageStoragePolicy", not(hasKey("enforceInTransit")));
+    }
+
+    @Test
+    void topicMessageStoragePolicyOfTheWrongShapeIsRefusedAndChangesNothing() {
+        String base = "/v1/projects/pubsub-rest-storage-policy-shape";
+        String policyType = "(type.googleapis.com/google.pubsub.v1.MessageStoragePolicy)";
+        given().contentType("application/json")
+                .body("{\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-central1\"]}}")
+                .when().put(base + "/topics/t").then().statusCode(200);
+
+        Map<String, String> refused = new LinkedHashMap<>();
+        refused.put("5", "Invalid value at 'topic.message_storage_policy' " + policyType + ", 5");
+        refused.put("\"us-east1\"", "Invalid value at 'topic.message_storage_policy' " + policyType + ", \"us-east1\"");
+        refused.put("[\"us-east1\"]", "Invalid JSON payload received. Unknown name \"messageStoragePolicy\""
+                + " at 'topic': Proto field is not repeating, cannot start list.");
+        refused.put("{\"allowedPersistenceRegions\": 5}",
+                "Invalid value at 'topic.message_storage_policy.allowed_persistence_regions' (TYPE_STRING), 5");
+        refused.put("{\"allowedPersistenceRegions\": [\"us-east1\", 5]}",
+                "Invalid value at 'topic.message_storage_policy.allowed_persistence_regions[0]' (TYPE_STRING), 5");
+        refused.put("{\"allowedPersistenceRegions\": {\"a\": \"us-east1\"}}", "Invalid value at"
+                + " 'topic.message_storage_policy' (allowed_persistence_regions), Starting an object on a scalar field");
+        refused.put("{\"allowedPersistenceRegions\": [\"us-east1\"], \"enforceInTransit\": 2}",
+                "Invalid value at 'topic.message_storage_policy.enforce_in_transit' (TYPE_BOOL), 2");
+        refused.put("{\"allowedPersistenceRegions\": [\"us-east1\"], \"bogus\": 1}", "Invalid JSON payload received."
+                + " Unknown name \"bogus\" at 'topic.message_storage_policy': Cannot find field.");
+        for (Map.Entry<String, String> shape : refused.entrySet()) {
+            given().contentType("application/json")
+                    .body("{\"topic\": {\"messageStoragePolicy\": " + shape.getKey() + "},"
+                            + " \"updateMask\": \"messageStoragePolicy\"}")
+                    .when().patch(base + "/topics/t")
+                    .then().statusCode(400)
+                    .body("error.status", equalTo("INVALID_ARGUMENT"))
+                    .body("error.message", equalTo(shape.getValue()));
+        }
+        given().when().get(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1")));
+
+        given().contentType("application/json").body("{\"messageStoragePolicy\": \"us-east1\"}")
+                .when().put(base + "/topics/new")
+                .then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at 'message_storage_policy' " + policyType
+                        + ", \"us-east1\""));
+        given().when().get(base + "/topics/new").then().statusCode(404);
+    }
+
+    @Test
+    void topicMessageStoragePolicyIsLeftAloneByAnUnknownMaskPathAndByARequestWithoutAMask() {
+        String base = "/v1/projects/pubsub-rest-storage-policy-masks";
+        given().contentType("application/json")
+                .body("{\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-central1\"]}}")
+                .when().put(base + "/topics/t").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{\"topic\": {\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-east1\"]}},"
+                        + " \"updateMask\": \"messageStoragePolicy.bogus\"}")
+                .when().patch(base + "/topics/t")
+                .then().statusCode(400)
+                .body("error.message", equalTo("Invalid update_mask provided in the UpdateTopicRequest:"
+                        + " 'message_storage_policy.bogus' is not a known Topic field. Note that field paths must be"
+                        + " of the form 'push_config' rather than 'pushConfig'."));
+
+        // Pub/Sub refuses a request without a mask. The emulator takes it for labels and retention.
+        given().contentType("application/json").body("{\"topic\": {\"labels\": {\"env\": \"local\"}}}")
+                .when().patch(base + "/topics/t")
+                .then().statusCode(200)
+                .body("labels.env", equalTo("local"))
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1")));
+    }
+
+    @Test
+    void topicMessageStoragePolicyWithoutRegionsIsRejected() {
+        String base = "/v1/projects/pubsub-rest-storage-policy-empty";
+        String noRegions = "The requested message storage policy doesn't allow any GCP regions.";
+        given().contentType("application/json")
+                .body("{\"messageStoragePolicy\": {\"allowedPersistenceRegions\": [\"us-central1\"]}}")
+                .when().put(base + "/topics/t").then().statusCode(200);
+
+        for (String policy : List.of("{}", "{\"allowedPersistenceRegions\": [], \"enforceInTransit\": true}")) {
+            given().contentType("application/json")
+                    .body("{\"topic\": {\"messageStoragePolicy\": " + policy + "}, "
+                            + "\"updateMask\": \"messageStoragePolicy\"}")
+                    .when().patch(base + "/topics/t")
+                    .then().statusCode(400)
+                    .body("error.status", equalTo("INVALID_ARGUMENT"))
+                    .body("error.message", equalTo(noRegions));
+        }
+        given().when().get(base + "/topics/t")
+                .then().statusCode(200)
+                .body("messageStoragePolicy.allowedPersistenceRegions", equalTo(List.of("us-central1")));
+
+        given().contentType("application/json").body("{\"messageStoragePolicy\": {}}")
+                .when().put(base + "/topics/empty")
+                .then().statusCode(400)
+                .body("error.message", equalTo(noRegions));
+        given().when().get(base + "/topics/empty").then().statusCode(404);
+    }
+
+    @Test
+    void expirationPolicyDistinguishesAbsentEmptyAndTtl() {
+        String base = "/v1/projects/pubsub-rest-expiry";
+        given().contentType("application/json").body("{}").when().put(base + "/topics/t").then().statusCode(200);
+        String topic = "projects/pubsub-rest-expiry/topics/t";
+
+        given().contentType("application/json").body("{\"topic\": \"" + topic + "\"}")
+                .when().put(base + "/subscriptions/absent")
+                .then().statusCode(200).body("$", not(hasKey("expirationPolicy")));
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"expirationPolicy\": {}}")
+                .when().put(base + "/subscriptions/never")
+                .then().statusCode(200).body("expirationPolicy", anEmptyMap());
+        given().when().get(base + "/subscriptions/never")
+                .then().statusCode(200).body("expirationPolicy", anEmptyMap());
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"expirationPolicy\": {\"ttl\": \"86400s\"}}")
+                .when().put(base + "/subscriptions/ttl")
+                .then().statusCode(200).body("expirationPolicy.ttl", equalTo("86400s"));
+
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"expirationPolicy\": {}}, \"updateMask\": \"expirationPolicy\"}")
+                .when().patch(base + "/subscriptions/ttl")
+                .then().statusCode(200).body("expirationPolicy", anEmptyMap());
+        given().when().get(base + "/subscriptions/ttl")
+                .then().statusCode(200).body("expirationPolicy", anEmptyMap());
+
+        given().contentType("application/json")
+                .queryParam("updateMask", "ackDeadlineSeconds")
+                .body("{\"ackDeadlineSeconds\": 20}")
+                .when().patch(base + "/subscriptions/never")
+                .then().statusCode(200).body("expirationPolicy", anEmptyMap());
+    }
+
+    @Test
+    void modifyAckDeadlineWithZeroMakesTheMessagePullableAgain() {
+        String project = "pubsub-rest-nack-it";
+        String base = "/v1/projects/" + project;
+
+        given()
+                .contentType("application/json")
+                .body("{}")
+                .when().put(base + "/topics/events")
+                .then()
+                .statusCode(200);
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/events\", \"ackDeadlineSeconds\": 60}")
+                .when().put(base + "/subscriptions/worker")
+                .then()
+                .statusCode(200)
+                .body("pushConfig", anEmptyMap());
+
+        String payload = Base64.getEncoder().encodeToString("retry me".getBytes());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"messages\": [{\"data\": \"%s\"}]}".formatted(payload))
+                .when().post(base + "/topics/events:publish")
+                .then()
+                .statusCode(200);
+
+        JsonPath first = given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/worker:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1))
+                .extract().jsonPath();
+        String ackId = first.getString("receivedMessages[0].ackId");
+        String messageId = first.getString("receivedMessages[0].message.messageId");
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"ackIds\": [\"" + ackId + "\"], \"ackDeadlineSeconds\": 600}")
+                .when().post(base + "/subscriptions/worker:modifyAckDeadline")
+                .then()
+                .statusCode(200)
+                .body("$", anEmptyMap());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/worker:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages", empty());
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"ackIds\": [\"" + ackId + "\"], \"ackDeadlineSeconds\": 0}")
+                .when().post(base + "/subscriptions/worker:modifyAckDeadline")
+                .then()
+                .statusCode(200)
+                .body("$", anEmptyMap());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/worker:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1))
+                .body("receivedMessages[0].message.messageId", equalTo(messageId))
+                .body("receivedMessages[0].message.data", equalTo(payload))
+                .body("receivedMessages[0].ackId", not(equalTo(ackId)));
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"ackIds\": [\"" + ackId + "\"], \"ackDeadlineSeconds\": 601}")
+                .when().post(base + "/subscriptions/worker:modifyAckDeadline")
+                .then()
+                .statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo("Invalid ack deadline given (ack_deadline=601). "
+                        + "The ack deadline must be between 0 and 600 seconds."));
+    }
+
+    @Test
+    void pullReportsDeliveryAttemptsAndNacksMoveTheMessageToTheDeadLetterTopic() {
+        String project = "pubsub-rest-dlq-it";
+        String base = "/v1/projects/" + project;
+        for (String topic : List.of("events", "dead")) {
+            given()
+                    .contentType("application/json")
+                    .body("{}")
+                    .when().put(base + "/topics/" + topic)
+                    .then()
+                    .statusCode(200);
+        }
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/dead\"}")
+                .when().put(base + "/subscriptions/dead-sub")
+                .then()
+                .statusCode(200);
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/events\", \"ackDeadlineSeconds\": 60, "
+                        + "\"deadLetterPolicy\": {\"deadLetterTopic\": \"projects/" + project + "/topics/dead\"}}")
+                .when().put(base + "/subscriptions/worker")
+                .then()
+                .statusCode(200)
+                .body("deadLetterPolicy.maxDeliveryAttempts", equalTo(5));
+
+        String payload = Base64.getEncoder().encodeToString("poison".getBytes());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"messages\": [{\"data\": \"%s\"}]}".formatted(payload))
+                .when().post(base + "/topics/events:publish")
+                .then()
+                .statusCode(200);
+
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            String ackId = given()
+                    .urlEncodingEnabled(false)
+                    .contentType("application/json")
+                    .body("{\"maxMessages\": 1}")
+                    .when().post(base + "/subscriptions/worker:pull")
+                    .then()
+                    .statusCode(200)
+                    .body("receivedMessages.size()", equalTo(1))
+                    .body("receivedMessages[0].deliveryAttempt", equalTo(attempt))
+                    .extract().jsonPath().getString("receivedMessages[0].ackId");
+            given()
+                    .urlEncodingEnabled(false)
+                    .contentType("application/json")
+                    .body("{\"ackIds\": [\"" + ackId + "\"], \"ackDeadlineSeconds\": 0}")
+                    .when().post(base + "/subscriptions/worker:modifyAckDeadline")
+                    .then()
+                    .statusCode(200);
+        }
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/worker:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages", empty());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/dead-sub:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1))
+                .body("receivedMessages[0]", not(hasKey("deliveryAttempt")))
+                .body("receivedMessages[0].message.data", equalTo(payload))
+                .body("receivedMessages[0].message.attributes.CloudPubSubDeadLetterSourceDeliveryCount", equalTo("5"))
+                .body("receivedMessages[0].message.attributes.CloudPubSubDeadLetterSourceSubscription",
+                        equalTo("worker"))
+                .body("receivedMessages[0].message.attributes.CloudPubSubDeadLetterSourceSubscriptionProject",
+                        equalTo(project));
+    }
+
+    @Test
+    void modifyAckDeadlineParsesTheDeadlineAsInt32LikeGcp() {
+        String project = "pubsub-rest-nack-types-it";
+        String base = "/v1/projects/" + project;
+
+        given()
+                .contentType("application/json")
+                .body("{}")
+                .when().put(base + "/topics/events")
+                .then()
+                .statusCode(200);
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/events\", \"ackDeadlineSeconds\": 60}")
+                .when().put(base + "/subscriptions/worker")
+                .then()
+                .statusCode(200);
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"messages\": [{\"data\": \"%s\"}]}".formatted(
+                        Base64.getEncoder().encodeToString("typed".getBytes())))
+                .when().post(base + "/topics/events:publish")
+                .then()
+                .statusCode(200);
+        String ackId = given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/worker:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1))
+                .extract().path("receivedMessages[0].ackId");
+
+        for (String literal : List.of("4294967296", "false", "\"abc\"", "10.5")) {
+            given()
+                    .urlEncodingEnabled(false)
+                    .contentType("application/json")
+                    .body("{\"ackIds\": [\"" + ackId + "\"], \"ackDeadlineSeconds\": " + literal + "}")
+                    .when().post(base + "/subscriptions/worker:modifyAckDeadline")
+                    .then()
+                    .statusCode(400)
+                    .body("error.status", equalTo("INVALID_ARGUMENT"))
+                    .body("error.message", equalTo(
+                            "Invalid value at 'ack_deadline_seconds' (TYPE_INT32), " + literal));
+        }
+        for (String literal : List.of("\"10\"", "10.0")) {
+            given()
+                    .urlEncodingEnabled(false)
+                    .contentType("application/json")
+                    .body("{\"ackIds\": [\"" + ackId + "\"], \"ackDeadlineSeconds\": " + literal + "}")
+                    .when().post(base + "/subscriptions/worker:modifyAckDeadline")
+                    .then()
+                    .statusCode(200)
+                    .body("$", anEmptyMap());
+        }
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/worker:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages", empty());
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"ackIds\": [\"" + ackId + "\"]}")
+                .when().post(base + "/subscriptions/worker:modifyAckDeadline")
+                .then()
+                .statusCode(200)
+                .body("$", anEmptyMap());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 1}")
+                .when().post(base + "/subscriptions/worker:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1));
+    }
+
+    @Test
+    void filteredSubscriptionOnlyReceivesMatchingMessages() {
+        String project = "pubsub-rest-filter-it";
+        String topic = "events";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/" + topic).then().statusCode(200);
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "topic": "projects/%s/topics/%s",
+                          "filter": "attributes.event_type = \\"ocr-invoice\\""
+                        }
+                        """.formatted(project, topic))
+                .when().put(base + "/subscriptions/filtered")
+                .then()
+                .statusCode(200)
+                .body("filter", equalTo("attributes.event_type = \"ocr-invoice\""));
+
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/%s/topics/%s\"}".formatted(project, topic))
+                .when().put(base + "/subscriptions/unfiltered")
+                .then()
+                .statusCode(200);
+
+        String payload = Base64.getEncoder().encodeToString("body".getBytes());
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "messages": [
+                            {"data": "%s", "attributes": {"event_type": "portal.upload"}},
+                            {"data": "%s", "attributes": {"event_type": "ocr-invoice"}}
+                          ]
+                        }
+                        """.formatted(payload, payload))
+                .when().post(base + "/topics/" + topic + ":publish")
+                .then()
+                .statusCode(200)
+                .body("messageIds.size()", equalTo(2));
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 10}")
+                .when().post(base + "/subscriptions/filtered:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1))
+                .body("receivedMessages[0].message.attributes.event_type", equalTo("ocr-invoice"));
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 10}")
+                .when().post(base + "/subscriptions/unfiltered:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(2));
+    }
+
+    @Test
+    void patchingTheFilterIsRejectedWithInvalidArgument() {
+        String project = "pubsub-rest-filter-immutable-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "topic": "projects/%s/topics/events",
+                          "filter": "attributes.event_type = \\"a\\""
+                        }
+                        """.formatted(project))
+                .when().put(base + "/subscriptions/immutable")
+                .then()
+                .statusCode(200);
+
+        given()
+                .contentType("application/json")
+                .queryParam("updateMask", "filter")
+                .body("{\"filter\": \"attributes.event_type = \\\"b\\\"\"}")
+                .when().patch(base + "/subscriptions/immutable")
+                .then()
+                .statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"));
+
+        given()
+                .contentType("application/json")
+                .queryParam("updateMask", "filter")
+                .body("{\"filter\": \"attributes.event_type = \\\"a\\\"\"}")
+                .when().patch(base + "/subscriptions/immutable")
+                .then()
+                .statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"));
+
+        given()
+                .when().get(base + "/subscriptions/immutable")
+                .then()
+                .statusCode(200)
+                .body("filter", equalTo("attributes.event_type = \"a\""));
+
+        given()
+                .contentType("application/json")
+                .queryParam("updateMask", "labels")
+                .body("{\"labels\": {\"env\": \"local\"}}")
+                .when().patch(base + "/subscriptions/immutable")
+                .then()
+                .statusCode(200)
+                .body("labels.env", equalTo("local"))
+                .body("filter", equalTo("attributes.event_type = \"a\""));
+
+        given()
+                .contentType("application/json")
+                .queryParam("updateMask", "labels")
+                .body("""
+                        {
+                          "labels": {"env": "echoed"},
+                          "filter": "attributes.event_type = \\"ignored\\""
+                        }
+                        """)
+                .when().patch(base + "/subscriptions/immutable")
+                .then()
+                .statusCode(200)
+                .body("labels.env", equalTo("echoed"))
+                .body("filter", equalTo("attributes.event_type = \"a\""));
+    }
+
+    @Test
+    void publishAcceptsUrlSafeUnpaddedBase64Data() {
+        String project = "pubsub-rest-url-safe-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/%s/topics/events\"}".formatted(project))
+                .when().put(base + "/subscriptions/all")
+                .then()
+                .statusCode(200);
+
+        // 0xfb 0xff encodes as "+/8=" in standard base64 and "-_8" in URL-safe unpadded form.
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"messages\": [{\"data\": \"-_8\"}]}")
+                .when().post(base + "/topics/events:publish")
+                .then()
+                .statusCode(200)
+                .body("messageIds.size()", equalTo(1));
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 10}")
+                .when().post(base + "/subscriptions/all:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages.size()", equalTo(1))
+                .body("receivedMessages[0].message.data", equalTo("+/8="));
+    }
+
+    @Test
+    void publishRejectsUndecodableDataWithInvalidArgumentAndPublishesNothing() {
+        String project = "pubsub-rest-bad-base64-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/%s/topics/events\"}".formatted(project))
+                .when().put(base + "/subscriptions/all")
+                .then()
+                .statusCode(200);
+
+        // The valid first message must not be published when the second cannot be decoded.
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"messages\": [{\"data\": \"+/8=\"}, {\"data\": \"not*base64\"}]}")
+                .when().post(base + "/topics/events:publish")
+                .then()
+                .statusCode(400)
+                .body("error.code", equalTo(400))
+                .body("error.status", equalTo("INVALID_ARGUMENT"));
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"maxMessages\": 10}")
+                .when().post(base + "/subscriptions/all:pull")
+                .then()
+                .statusCode(200)
+                .body("receivedMessages", empty());
+    }
+
+    @Test
+    void unparseableFilterIsRejectedWithInvalidArgument() {
+        String project = "pubsub-rest-filter-invalid-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "topic": "projects/%s/topics/events",
+                          "filter": "this is not a filter ((("
+                        }
+                        """.formatted(project))
+                .when().put(base + "/subscriptions/bad")
+                .then()
+                .statusCode(400)
+                .body("error.code", equalTo(400))
+                .body("error.status", equalTo("INVALID_ARGUMENT"));
+
+        given()
+                .when().get(base + "/subscriptions/bad")
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void filterOverTheByteLimitIsRejectedWithInvalidArgument() {
+        String project = "pubsub-rest-filter-length-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "topic": "projects/%s/topics/events",
+                          "filter": "attributes.name = \\"%s\\""
+                        }
+                        """.formatted(project, "x".repeat(300)))
+                .when().put(base + "/subscriptions/too-long")
+                .then()
+                .statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"));
+    }
+
+    // Regression: before IAM routing existed, :getIamPolicy fell into the plain
+    // topic GET route and reported an existing topic as "Topic not found".
+    @Test
+    void getIamPolicyOnExistingTopicReturnsEmptyPolicyNotTopicNotFound() {
+        String project = "pubsub-rest-iam-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/iam-target").then().statusCode(200);
+
+        given()
+                .urlEncodingEnabled(false)
+                .when().get(base + "/topics/iam-target:getIamPolicy")
+                .then()
+                .statusCode(200)
+                .body("etag", equalTo("ACAB"))
+                .body("bindings", empty());
+    }
+
+    @Test
+    void topicIamPolicySetReadBackAndClearedOnDelete() {
+        String project = "pubsub-rest-iam-crud-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/orders").then().statusCode(200);
+
+        String etag = given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "policy": {
+                            "bindings": [
+                              {
+                                "role": "roles/pubsub.publisher",
+                                "members": ["serviceAccount:worker@%s.iam.gserviceaccount.com"]
+                              }
+                            ]
+                          }
+                        }
+                        """.formatted(project))
+                .when().post(base + "/topics/orders:setIamPolicy")
+                .then()
+                .statusCode(200)
+                .body("bindings[0].role", equalTo("roles/pubsub.publisher"))
+                .extract().path("etag");
+
+        given()
+                .urlEncodingEnabled(false)
+                .when().get(base + "/topics/orders:getIamPolicy")
+                .then()
+                .statusCode(200)
+                .body("etag", equalTo(etag))
+                .body("bindings[0].members[0]",
+                        equalTo("serviceAccount:worker@" + project + ".iam.gserviceaccount.com"));
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"policy\": {\"etag\": \"bm90LXRoZS1ldGFn\"}}")
+                .when().post(base + "/topics/orders:setIamPolicy")
+                .then()
+                .statusCode(409)
+                .body("error.status", equalTo("ABORTED"));
+
+        given().when().delete(base + "/topics/orders").then().statusCode(200);
+        given().when().put(base + "/topics/orders").then().statusCode(200);
+
+        given()
+                .urlEncodingEnabled(false)
+                .when().get(base + "/topics/orders:getIamPolicy")
+                .then()
+                .statusCode(200)
+                .body("etag", equalTo("ACAB"))
+                .body("bindings", empty());
+    }
+
+    @Test
+    void iamPolicyOnMissingTopicIsNotFound() {
+        String project = "pubsub-rest-iam-missing-it";
+        String base = "/v1/projects/" + project;
+
+        given()
+                .urlEncodingEnabled(false)
+                .when().get(base + "/topics/never-created:getIamPolicy")
+                .then()
+                .statusCode(404)
+                .body("error.status", equalTo("NOT_FOUND"));
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"policy\": {}}")
+                .when().post(base + "/topics/never-created:setIamPolicy")
+                .then()
+                .statusCode(404)
+                .body("error.status", equalTo("NOT_FOUND"));
+    }
+
+    @Test
+    void subscriptionIamPolicyIndependentOfTopic() {
+        String project = "pubsub-rest-iam-sub-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/shared").then().statusCode(200);
+        given()
+                .contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/shared\"}")
+                .when().put(base + "/subscriptions/shared")
+                .then()
+                .statusCode(200);
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "policy": {
+                            "bindings": [
+                              {"role": "roles/pubsub.subscriber", "members": ["user:sub@example.com"]}
+                            ]
+                          }
+                        }
+                        """)
+                .when().post(base + "/subscriptions/shared:setIamPolicy")
+                .then()
+                .statusCode(200);
+
+        given()
+                .urlEncodingEnabled(false)
+                .when().get(base + "/topics/shared:getIamPolicy")
+                .then()
+                .statusCode(200)
+                .body("bindings", empty());
+
+        given()
+                .urlEncodingEnabled(false)
+                .when().get(base + "/subscriptions/shared:getIamPolicy")
+                .then()
+                .statusCode(200)
+                .body("bindings[0].role", equalTo("roles/pubsub.subscriber"));
+    }
+
+    @Test
+    void testIamPermissionsEchoesForExistingTopicAndFailsOpenEmptyForMissing() {
+        String project = "pubsub-rest-iam-perm-it";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/perm-target").then().statusCode(200);
+
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"permissions\": [\"pubsub.topics.publish\", \"pubsub.topics.get\"]}")
+                .when().post(base + "/topics/perm-target:testIamPermissions")
+                .then()
+                .statusCode(200)
+                .body("permissions[0]", equalTo("pubsub.topics.publish"))
+                .body("permissions[1]", equalTo("pubsub.topics.get"));
+
+        // Missing resource fails open: empty permission set, not NOT_FOUND.
+        given()
+                .urlEncodingEnabled(false)
+                .contentType("application/json")
+                .body("{\"permissions\": [\"pubsub.topics.publish\"]}")
+                .when().post(base + "/topics/never-created:testIamPermissions")
+                .then()
+                .statusCode(200)
+                .body("permissions", empty());
+    }
+
+    @Test
+    void snapshotsAndSeekWorkOverRest() {
+        String project = "pubsub-rest-snapshot-it";
+        String base = "/v1/projects/" + project;
+        String topicName = "projects/" + project + "/topics/events";
+        String snapshotName = "projects/" + project + "/snapshots/before-ack";
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given().when().put(base + "/topics/other").then().statusCode(200);
+        given().contentType("application/json").body("{\"topic\": \"" + topicName + "\"}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/other\"}")
+                .when().put(base + "/subscriptions/other-reader").then().statusCode(200);
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"messages\": [{\"data\": \"aGVsbG8=\"}]}")
+                .when().post(base + "/topics/events:publish").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{\"subscription\": \"projects/" + project + "/subscriptions/reader\","
+                        + " \"labels\": {\"stage\": \"test\"}}")
+                .when().put(base + "/snapshots/before-ack")
+                .then().statusCode(200)
+                .body("name", equalTo(snapshotName))
+                .body("topic", equalTo(topicName))
+                .body("expireTime", notNullValue())
+                .body("labels.stage", equalTo("test"));
+
+        String ackId = given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"maxMessages\": 10}")
+                .when().post(base + "/subscriptions/reader:pull")
+                .then().statusCode(200).extract().path("receivedMessages[0].ackId");
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"ackIds\": [\"" + ackId + "\"]}")
+                .when().post(base + "/subscriptions/reader:acknowledge").then().statusCode(200);
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"snapshot\": \"" + snapshotName + "\"}")
+                .when().post(base + "/subscriptions/reader:seek").then().statusCode(200);
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"maxMessages\": 10}")
+                .when().post(base + "/subscriptions/reader:pull")
+                .then().statusCode(200)
+                .body("receivedMessages", hasSize(1))
+                .body("receivedMessages[0].message.data", equalTo("aGVsbG8="));
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"time\": \"2000-01-01T00:00:00Z\"}")
+                .when().post(base + "/subscriptions/reader:seek").then().statusCode(200);
+        given().urlEncodingEnabled(false).contentType("application/json").body("{}")
+                .when().post(base + "/subscriptions/reader:seek").then().statusCode(400);
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"snapshot\": \"" + snapshotName + "\"}")
+                .when().post(base + "/subscriptions/other-reader:seek").then().statusCode(400);
+
+        given().when().get(base + "/snapshots").then().statusCode(200)
+                .body("snapshots.name", hasItem(snapshotName));
+        given().when().get(base + "/topics/events/snapshots").then().statusCode(200)
+                .body("snapshots", hasItem(snapshotName));
+        given().contentType("application/json")
+                .body("{\"snapshot\": {\"labels\": {\"stage\": \"patched\"}}, \"updateMask\": \"labels\"}")
+                .when().patch(base + "/snapshots/before-ack").then().statusCode(200)
+                .body("labels.stage", equalTo("patched"));
+
+        given().when().delete(base + "/snapshots/before-ack").then().statusCode(200);
+        given().when().get(base + "/snapshots/before-ack").then().statusCode(404);
+    }
+
+    @Test
+    void subscriptionMessageRetentionOutsideTheRangeIsRefusedOverRest() {
+        String base = "/v1/projects/pubsub-rest-subscription-retention";
+        String topic = "projects/pubsub-rest-subscription-retention/topics/events";
+        String outOfBounds = "The value for message retention duration is out of bounds. You passed 5m in the"
+                + " request, but the value must be between 10m and 744h.";
+        given().contentType("application/json").body("{}").when().put(base + "/topics/events")
+                .then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"messageRetentionDuration\": \"300s\"}")
+                .when().put(base + "/subscriptions/worker")
+                .then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo(outOfBounds));
+        given().when().get(base + "/subscriptions/worker").then().statusCode(404);
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"messageRetentionDuration\": \"600s\"}")
+                .when().put(base + "/subscriptions/worker")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"messageRetentionDuration\": \"300s\"}")
+                .when().put(base + "/subscriptions/worker")
+                .then().statusCode(400).body("error.message", equalTo(outOfBounds));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"messageRetentionDuration\": \"300s\"},"
+                        + " \"updateMask\": \"messageRetentionDuration\"}")
+                .when().patch(base + "/subscriptions/worker")
+                .then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo(outOfBounds));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"messageRetentionDuration\": \"300s\", \"labels\": {\"env\": \"ci\"}},"
+                        + " \"updateMask\": \"labels\"}")
+                .when().patch(base + "/subscriptions/worker")
+                .then().statusCode(200)
+                .body("labels.env", equalTo("ci"))
+                .body("messageRetentionDuration", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"messageRetentionDuration\": \"300s\"},"
+                        + " \"updateMask\": \"messageRetentionDuration\"}")
+                .when().patch(base + "/subscriptions/missing")
+                .then().statusCode(404);
+    }
+
+    @Test
+    void subscriptionWithoutAMessageRetentionGetsTheDefaultOverRest() {
+        String base = "/v1/projects/pubsub-rest-default-retention";
+        String topic = "projects/pubsub-rest-default-retention/topics/events";
+        given().contentType("application/json").body("{}").when().put(base + "/topics/events")
+                .then().statusCode(200).body("$", not(hasKey("messageRetentionDuration")));
+
+        given().contentType("application/json").body("{\"topic\": \"" + topic + "\"}")
+                .when().put(base + "/subscriptions/bare")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("604800s"));
+        given().when().get(base + "/subscriptions/bare")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("604800s"));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"expirationPolicy\": {}}")
+                .when().put(base + "/subscriptions/never")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("604800s"));
+        // Pub/Sub refuses a TTL under 24 hours. The emulator takes it, and it must not become the retention.
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"expirationPolicy\": {\"ttl\": \"300s\"}}")
+                .when().put(base + "/subscriptions/five-minutes")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("604800s"));
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"expirationPolicy\": {\"ttl\": \"259200s\"}}")
+                .when().put(base + "/subscriptions/three-days")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("259200s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {}, \"updateMask\": \"expirationPolicy\"}")
+                .when().patch(base + "/subscriptions/three-days")
+                .then().statusCode(200)
+                .body("$", not(hasKey("expirationPolicy")))
+                .body("messageRetentionDuration", equalTo("259200s"));
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"expirationPolicy\": {\"ttl\": \"259200s\"},"
+                        + " \"messageRetentionDuration\": \"86400s\"}")
+                .when().put(base + "/subscriptions/worker")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("86400s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {}, \"updateMask\": \"messageRetentionDuration\"}")
+                .when().patch(base + "/subscriptions/worker")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("259200s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"messageRetentionDuration\": null},"
+                        + " \"updateMask\": \"messageRetentionDuration,expirationPolicy\"}")
+                .when().patch(base + "/subscriptions/worker")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("604800s"));
+    }
+
+    @Test
+    void messageRetentionThatIsNotADurationIsRefusedOverRest() {
+        String base = "/v1/projects/pubsub-rest-retention-text";
+        String topic = "projects/pubsub-rest-retention-text/topics/events";
+        String invalidValue = " (type.googleapis.com/google.protobuf.Duration), Field 'messageRetentionDuration', ";
+        given().contentType("application/json").body("{\"messageRetentionDuration\": \"600.5s\"}")
+                .when().put(base + "/topics/events")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("600.500s"));
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"messageRetentionDuration\": \"400000000000s\"}")
+                .when().put(base + "/subscriptions/worker")
+                .then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo("Invalid value at 'message_retention_duration'" + invalidValue
+                        + "Duration value exceeds limits"));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"messageRetentionDuration\": 600}")
+                .when().put(base + "/subscriptions/worker")
+                .then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at 'message_retention_duration'" + invalidValue
+                        + "Invalid data type for duration, value is 600"));
+        given().when().get(base + "/subscriptions/worker").then().statusCode(404);
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"messageRetentionDuration\": \"600.5s\"}")
+                .when().put(base + "/subscriptions/worker")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("600.500s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"messageRetentionDuration\": \"abc\"}, \"updateMask\": \"labels\"}")
+                .when().patch(base + "/subscriptions/worker")
+                .then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at 'subscription.message_retention_duration'"
+                        + invalidValue + "Illegal duration format; duration must end with 's'"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"messageRetentionDuration\": \"abc\"},"
+                        + " \"updateMask\": \"messageRetentionDuration\"}")
+                .when().patch(base + "/subscriptions/missing")
+                .then().statusCode(400);
+        given().contentType("application/json")
+                .body("{\"topic\": {\"messageRetentionDuration\": \"400000000000s\"},"
+                        + " \"updateMask\": \"messageRetentionDuration\"}")
+                .when().patch(base + "/topics/events")
+                .then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at 'topic.message_retention_duration'" + invalidValue
+                        + "Duration value exceeds limits"));
+        given().when().get(base + "/subscriptions/worker").then().statusCode(200)
+                .body("messageRetentionDuration", equalTo("600.500s"));
+    }
+
+    @Test
+    void topicMessageRetentionOutsideTheRangeIsRefusedOverRest() {
+        String base = "/v1/projects/pubsub-rest-topic-retention";
+
+        given().contentType("application/json")
+                .body("{\"messageRetentionDuration\": \"1s\"}")
+                .when().put(base + "/topics/events")
+                .then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo("The value for message retention duration is out of bounds."
+                        + " You passed 1s in the request, but the value must be between 10m and 744h."));
+        given().when().get(base + "/topics/events").then().statusCode(404);
+
+        given().contentType("application/json")
+                .body("{\"messageRetentionDuration\": \"600s\"}")
+                .when().put(base + "/topics/events")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"topic\": {\"messageRetentionDuration\": \"2678401s\"},"
+                        + " \"updateMask\": \"messageRetentionDuration\"}")
+                .when().patch(base + "/topics/events")
+                .then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo("The value for message retention duration is out of bounds."
+                        + " You passed 744h1s in the request, but the value must be between 10m and 744h."));
+        given().contentType("application/json")
+                .body("{\"topic\": {\"messageRetentionDuration\": \"300s\", \"labels\": {\"env\": \"ci\"}},"
+                        + " \"updateMask\": \"labels\"}")
+                .when().patch(base + "/topics/events")
+                .then().statusCode(200)
+                .body("labels.env", equalTo("ci"))
+                .body("messageRetentionDuration", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"topic\": {\"messageRetentionDuration\": \"2678400s\"},"
+                        + " \"updateMask\": \"messageRetentionDuration\"}")
+                .when().patch(base + "/topics/events")
+                .then().statusCode(200).body("messageRetentionDuration", equalTo("2678400s"));
+    }
+
+    @Test
+    void topicSubscriptionsAreListedAndPagedOverRest() {
+        String project = "pubsub-rest-topic-subs";
+        String base = "/v1/projects/" + project;
+        String first = "projects/" + project + "/subscriptions/first";
+        String second = "projects/" + project + "/subscriptions/second";
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given().when().put(base + "/topics/other").then().statusCode(200);
+        for (String subscription : List.of("first", "second")) {
+            given().contentType("application/json")
+                    .body("{\"topic\": \"projects/" + project + "/topics/events\"}")
+                    .when().put(base + "/subscriptions/" + subscription).then().statusCode(200);
+        }
+        given().contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/other\"}")
+                .when().put(base + "/subscriptions/elsewhere").then().statusCode(200);
+
+        given().when().get(base + "/topics/events/subscriptions").then().statusCode(200)
+                .body("subscriptions", containsInAnyOrder(first, second))
+                .body("$", not(hasKey("nextPageToken")));
+
+        JsonPath firstPage = given().queryParam("pageSize", 1)
+                .when().get(base + "/topics/events/subscriptions")
+                .then().statusCode(200)
+                .body("subscriptions", hasSize(1))
+                .body("nextPageToken", notNullValue())
+                .extract().jsonPath();
+        String remaining = firstPage.getString("subscriptions[0]").equals(first) ? second : first;
+        given().queryParam("pageSize", 1).queryParam("pageToken", firstPage.getString("nextPageToken"))
+                .when().get(base + "/topics/events/subscriptions")
+                .then().statusCode(200)
+                .body("subscriptions", equalTo(List.of(remaining)))
+                .body("$", not(hasKey("nextPageToken")));
+
+        given().when().get(base + "/topics/missing/subscriptions")
+                .then().statusCode(404).body("error.status", equalTo("NOT_FOUND"));
+    }
+
+    @Test
+    void detachOverRestMarksTheSubscriptionDetached() {
+        String project = "pubsub-rest-detach";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/events\"}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(200)
+                .body("detached", equalTo(false));
+
+        given().urlEncodingEnabled(false)
+                .when().post(base + "/subscriptions/reader:detach")
+                .then().statusCode(200).body("$", anEmptyMap());
+
+        given().when().get(base + "/subscriptions/reader").then().statusCode(200)
+                .body("detached", equalTo(true));
+        given().when().get(base + "/topics/events/subscriptions").then().statusCode(200)
+                .body("subscriptions", empty());
+        given().urlEncodingEnabled(false)
+                .when().post(base + "/subscriptions/missing:detach")
+                .then().statusCode(404).body("error.status", equalTo("NOT_FOUND"));
+    }
+
+    @Test
+    void modifyPushConfigOverRestSetsAndClearsThePushEndpoint() {
+        String project = "pubsub-rest-modify-push";
+        String base = "/v1/projects/" + project;
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/events\"}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(200);
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/hook\"}}")
+                .when().post(base + "/subscriptions/reader:modifyPushConfig")
+                .then().statusCode(200).body("$", anEmptyMap());
+        given().when().get(base + "/subscriptions/reader").then().statusCode(200)
+                .body("pushConfig.pushEndpoint", equalTo("http://127.0.0.1:1/hook"));
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"pushConfig\": {}}")
+                .when().post(base + "/subscriptions/reader:modifyPushConfig")
+                .then().statusCode(200).body("$", anEmptyMap());
+        given().when().get(base + "/subscriptions/reader").then().statusCode(200)
+                .body("pushConfig", anEmptyMap());
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/hook\","
+                        + " \"oidcToken\": {\"audience\": \"https://aud.test\"}}}")
+                .when().post(base + "/subscriptions/reader:modifyPushConfig")
+                .then().statusCode(400).body("error.status", equalTo("INVALID_ARGUMENT"));
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"pushConfig\": {}}")
+                .when().post(base + "/subscriptions/missing:modifyPushConfig")
+                .then().statusCode(404).body("error.status", equalTo("NOT_FOUND"));
+    }
+
+    @Test
+    void presentRetryPolicyIsKeptWithTheDefaultBackoffsForUnsetFields() {
+        String project = "pubsub-rest-retry-policy";
+        String base = "/v1/projects/" + project;
+        String topic = "projects/" + project + "/topics/events";
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"retryPolicy\": {}}")
+                .when().put(base + "/subscriptions/empty").then().statusCode(200)
+                .body("retryPolicy.minimumBackoff", equalTo("10s"))
+                .body("retryPolicy.maximumBackoff", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"retryPolicy\": {\"minimumBackoff\": \"15s\"}}")
+                .when().put(base + "/subscriptions/partial").then().statusCode(200)
+                .body("retryPolicy.minimumBackoff", equalTo("15s"))
+                .body("retryPolicy.maximumBackoff", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\"}")
+                .when().put(base + "/subscriptions/absent").then().statusCode(200)
+                .body("$", not(hasKey("retryPolicy")));
+
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"retryPolicy\": {\"minimumBackoff\": \"20s\","
+                        + " \"maximumBackoff\": \"30s\"}}, \"updateMask\": \"retryPolicy\"}")
+                .when().patch(base + "/subscriptions/absent").then().statusCode(200)
+                .body("retryPolicy.minimumBackoff", equalTo("20s"))
+                .body("retryPolicy.maximumBackoff", equalTo("30s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"retryPolicy\": {}}, \"updateMask\": \"retryPolicy\"}")
+                .when().patch(base + "/subscriptions/absent").then().statusCode(200)
+                .body("retryPolicy.minimumBackoff", equalTo("10s"))
+                .body("retryPolicy.maximumBackoff", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {}, \"updateMask\": \"retryPolicy\"}")
+                .when().patch(base + "/subscriptions/absent").then().statusCode(200)
+                .body("$", not(hasKey("retryPolicy")));
+        given().when().get(base + "/subscriptions/absent").then().statusCode(200)
+                .body("$", not(hasKey("retryPolicy")));
+    }
+
+    @Test
+    void retryPolicyOutOfRangeOrWithAnUnknownNameIsRefusedOverRest() {
+        String project = "pubsub-rest-retry-policy-range";
+        String base = "/v1/projects/" + project;
+        String topic = "projects/" + project + "/topics/events";
+        String outOfBounds = "The value for minimum_backoff is out of bounds. You passed 10m1s in the request,"
+                + " but the value must be between 0 and 10m.";
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"retryPolicy\": {\"minimumBackoff\": \"601s\"}}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo(outOfBounds));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"retryPolicy\":"
+                        + " {\"minimumBackoff\": \"100s\", \"maximumBackoff\": \"50s\"}}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(400)
+                .body("error.message",
+                        equalTo("The specified maximum_backoff 50s cannot be smaller than minimum_backoff 1m40s."));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"retryPolicy\": {\"minimumBackoff\": \"15s\", \"bogus\": \"1\"}}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo("Invalid JSON payload received. Unknown name \"bogus\""
+                        + " at 'retry_policy': Cannot find field."));
+        given().when().get(base + "/subscriptions/reader").then().statusCode(404);
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"retryPolicy\": {\"minimumBackoff\": null, \"maximumBackoff\": \"5s\"}}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(200)
+                .body("retryPolicy.minimumBackoff", equalTo("5s"))
+                .body("retryPolicy.maximumBackoff", equalTo("5s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"retryPolicy\": {\"minimumBackoff\": \"601s\"}},"
+                        + " \"updateMask\": \"retryPolicy\"}")
+                .when().patch(base + "/subscriptions/reader").then().statusCode(400)
+                .body("error.message", equalTo(outOfBounds));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"retryPolicy\": {\"minimumBackoff\": \"601s\"}},"
+                        + " \"updateMask\": \"retryPolicy\"}")
+                .when().patch(base + "/subscriptions/missing").then().statusCode(400)
+                .body("error.message", equalTo(outOfBounds));
+        given().when().get(base + "/subscriptions/reader").then().statusCode(200)
+                .body("retryPolicy.minimumBackoff", equalTo("5s"))
+                .body("retryPolicy.maximumBackoff", equalTo("5s"));
+    }
+
+    @Test
+    void retryPolicyStoredByAnOlderBuildCanBeSentBackOverRest() {
+        String project = "pubsub-rest-retry-policy-old";
+        String base = "/v1/projects/" + project;
+        String topic = "projects/" + project + "/topics/events";
+        service.createTopic(topic);
+        service.createSubscription("projects/" + project + "/subscriptions/reader", topic, 10,
+                null, false, null, null, null, null, null,
+                Map.of("minimumBackoff", "10s", "maximumBackoff", "5s"), null, 0, false, false);
+
+        given().when().get(base + "/subscriptions/reader").then().statusCode(200)
+                .body("retryPolicy.minimumBackoff", equalTo("5s"))
+                .body("retryPolicy.maximumBackoff", equalTo("5s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"labels\": {\"env\": \"ci\"},"
+                        + " \"retryPolicy\": {\"minimumBackoff\": \"5s\", \"maximumBackoff\": \"5s\"}},"
+                        + " \"updateMask\": \"labels\"}")
+                .when().patch(base + "/subscriptions/reader").then().statusCode(200)
+                .body("labels.env", equalTo("ci"))
+                .body("retryPolicy.minimumBackoff", equalTo("5s"));
+    }
+
+    @Test
+    void retryPolicyTakesProtoFieldNamesAndAnswersWithJsonNames() {
+        String project = "pubsub-rest-retry-policy-names";
+        String base = "/v1/projects/" + project;
+        String topic = "projects/" + project + "/topics/events";
+
+        given().when().put(base + "/topics/events").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"retryPolicy\": {\"minimum_backoff\": \"15s\"}}")
+                .when().put(base + "/subscriptions/reader").then().statusCode(200)
+                .body("retryPolicy.size()", equalTo(2))
+                .body("retryPolicy.minimumBackoff", equalTo("15s"))
+                .body("retryPolicy.maximumBackoff", equalTo("600s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"retryPolicy\": {\"minimum_backoff\": \"20s\","
+                        + " \"maximumBackoff\": \"100s\"}}, \"updateMask\": \"retryPolicy\"}")
+                .when().patch(base + "/subscriptions/reader").then().statusCode(200)
+                .body("retryPolicy.size()", equalTo(2))
+                .body("retryPolicy.minimumBackoff", equalTo("20s"))
+                .body("retryPolicy.maximumBackoff", equalTo("100s"));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"retryPolicy\": {\"maximum_backoff\": \"50s\"}},"
+                        + " \"updateMask\": \"retryPolicy\"}")
+                .when().patch(base + "/subscriptions/reader").then().statusCode(200)
+                .body("retryPolicy.size()", equalTo(2))
+                .body("retryPolicy.minimumBackoff", equalTo("10s"))
+                .body("retryPolicy.maximumBackoff", equalTo("50s"));
+    }
+
+    @Test
+    void pushConfigOidcTokenRoundTripsAndAPushConfigMaskClearsIt() {
+        String project = "pubsub-rest-oidc";
+        given().contentType("application/json").body("{}")
+                .when().put("/v1/projects/" + project + "/topics/t").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("""
+                        {
+                          "topic": "projects/pubsub-rest-oidc/topics/t",
+                          "pushConfig": {
+                            "pushEndpoint": "http://127.0.0.1:1/hook",
+                            "oidcToken": {"serviceAccountEmail": "sa@p.iam.gserviceaccount.com"}
+                          }
+                        }
+                        """)
+                .when().put("/v1/projects/" + project + "/subscriptions/s")
+                .then()
+                .statusCode(200)
+                .body("pushConfig.oidcToken.serviceAccountEmail", equalTo("sa@p.iam.gserviceaccount.com"))
+                .body("pushConfig.oidcToken", not(hasKey("audience")));
+
+        given().contentType("application/json")
+                .body("""
+                        {
+                          "subscription": {
+                            "pushConfig": {
+                              "pushEndpoint": "http://127.0.0.1:1/hook",
+                              "oidcToken": {"serviceAccountEmail": "sa@p.iam.gserviceaccount.com",
+                                            "audience": "https://aud.test"}
+                            }
+                          },
+                          "updateMask": "push_config"
+                        }
+                        """)
+                .when().patch("/v1/projects/" + project + "/subscriptions/s")
+                .then()
+                .statusCode(200)
+                .body("pushConfig.oidcToken.audience", equalTo("https://aud.test"));
+
+        given().contentType("application/json")
+                .body("""
+                        {
+                          "subscription": {"pushConfig": {"pushEndpoint": "http://127.0.0.1:1/hook"}},
+                          "updateMask": "push_config"
+                        }
+                        """)
+                .when().patch("/v1/projects/" + project + "/subscriptions/s")
+                .then()
+                .statusCode(200)
+                .body("pushConfig.pushEndpoint", equalTo("http://127.0.0.1:1/hook"))
+                .body("pushConfig", not(hasKey("oidcToken")));
+
+        given().when().get("/v1/projects/" + project + "/subscriptions/s")
+                .then()
+                .statusCode(200)
+                .body("pushConfig", not(hasKey("oidcToken")));
+    }
+
+    private String oidcSub;
+
+    private void createOidcSubscription(String project) {
+        oidcSub = "/v1/projects/" + project + "/subscriptions/s";
+        given().contentType("application/json").body("{}")
+                .when().put("/v1/projects/" + project + "/topics/t").then().statusCode(200);
+        given().contentType("application/json")
+                .body("""
+                        {
+                          "topic": "projects/%s/topics/t",
+                          "pushConfig": {
+                            "pushEndpoint": "http://127.0.0.1:1/hook",
+                            "oidcToken": {"serviceAccountEmail": "sa@p.iam.gserviceaccount.com",
+                                          "audience": "https://aud.test"}
+                          }
+                        }
+                        """.formatted(project))
+                .when().put(oidcSub).then().statusCode(200);
+    }
+
+    private void patchOidcSubscription(String pushConfig, String updateMask, int status) {
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"pushConfig\": " + pushConfig + "}, \"updateMask\": \""
+                        + updateMask + "\"}")
+                .when().patch(oidcSub).then().statusCode(status);
+    }
+
+    private void assertOidcSubscriptionIntact() {
+        given().when().get(oidcSub).then().statusCode(200)
+                .body("pushConfig.pushEndpoint", equalTo("http://127.0.0.1:1/hook"))
+                .body("pushConfig.oidcToken.serviceAccountEmail", equalTo("sa@p.iam.gserviceaccount.com"))
+                .body("pushConfig.oidcToken.audience", equalTo("https://aud.test"));
+    }
+
+    @Test
+    void audienceOnlyMaskKeepsEndpointAndServiceAccount() {
+        createOidcSubscription("pubsub-oidc-mask-aud");
+
+        patchOidcSubscription("{\"oidcToken\": {\"audience\": \"https://new.test\"}}",
+                "pushConfig.oidcToken.audience", 200);
+
+        given().when().get(oidcSub).then().statusCode(200)
+                .body("pushConfig.pushEndpoint", equalTo("http://127.0.0.1:1/hook"))
+                .body("pushConfig.oidcToken.serviceAccountEmail", equalTo("sa@p.iam.gserviceaccount.com"))
+                .body("pushConfig.oidcToken.audience", equalTo("https://new.test"));
+    }
+
+    @Test
+    void endpointOnlyMaskKeepsTheOidcToken() {
+        createOidcSubscription("pubsub-oidc-mask-ep");
+
+        patchOidcSubscription("{\"pushEndpoint\": \"http://127.0.0.1:1/other\"}",
+                "pushConfig.pushEndpoint", 200);
+
+        given().when().get(oidcSub).then().statusCode(200)
+                .body("pushConfig.pushEndpoint", equalTo("http://127.0.0.1:1/other"))
+                .body("pushConfig.oidcToken.serviceAccountEmail", equalTo("sa@p.iam.gserviceaccount.com"))
+                .body("pushConfig.oidcToken.audience", equalTo("https://aud.test"));
+    }
+
+    @Test
+    void oidcTokenMaskReplacesTheTokenAndKeepsTheEndpoint() {
+        createOidcSubscription("pubsub-oidc-mask-tok");
+
+        patchOidcSubscription("{\"oidcToken\": {\"serviceAccountEmail\": \"other@p.iam.gserviceaccount.com\"}}",
+                "pushConfig.oidcToken", 200);
+
+        given().when().get(oidcSub).then().statusCode(200)
+                .body("pushConfig.pushEndpoint", equalTo("http://127.0.0.1:1/hook"))
+                .body("pushConfig.oidcToken.serviceAccountEmail", equalTo("other@p.iam.gserviceaccount.com"))
+                .body("pushConfig.oidcToken", not(hasKey("audience")));
+    }
+
+    @Test
+    void unsupportedPushConfigChildMaskIsRejectedAndChangesNothing() {
+        createOidcSubscription("pubsub-oidc-mask-bad");
+
+        given().contentType("application/json")
+                .body("""
+                        {
+                          "subscription": {"ackDeadlineSeconds": 55,
+                                           "pushConfig": {"pushEndpoint": "http://127.0.0.1:1/other"}},
+                          "updateMask": "ackDeadlineSeconds,pushConfig.bogus"
+                        }
+                        """)
+                .when().patch(oidcSub).then().statusCode(400);
+
+        assertOidcSubscriptionIntact();
+        given().when().get(oidcSub).then().statusCode(200).body("ackDeadlineSeconds", equalTo(10));
+    }
+
+    private static void patchSubscription(String path, String subscription, String updateMask, int status,
+            String attributesPath, Object attributes) {
+        given().contentType("application/json")
+                .body("{\"subscription\": " + subscription + ", \"updateMask\": \"" + updateMask + "\"}")
+                .when().patch(path).then().statusCode(status).body(attributesPath, equalTo(attributes));
+    }
+
+    @Test
+    void pushAttributesMaskIsAcceptedAndTheUpdateResponseCarriesTheAttributes() {
+        String project = "pubsub-push-attributes";
+        String sub = "/v1/projects/" + project + "/subscriptions/s";
+        given().contentType("application/json").body("{}")
+                .when().put("/v1/projects/" + project + "/topics/t").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/t\", "
+                        + "\"pushConfig\": {\"attributes\": {\"x-goog-version\": \"v1beta1\"}}}")
+                .when().put(sub).then().statusCode(200).body("pushConfig", anEmptyMap());
+
+        given().contentType("application/json")
+                .body("""
+                        {
+                          "subscription": {"labels": {"foo": "bar", "bat": "baz"},
+                                           "pushConfig": {"attributes": {"x-goog-version": "v1beta1"}}},
+                          "updateMask": "labels,pushConfig.attributes"
+                        }
+                        """)
+                .when().patch(sub).then().statusCode(200)
+                .body("labels", equalTo(Map.of("foo", "bar", "bat", "baz")))
+                .body("pushConfig", equalTo(Map.of("attributes", Map.of("x-goog-version", "v1beta1"))));
+        given().when().get(sub).then().statusCode(200)
+                .body("labels", equalTo(Map.of("foo", "bar", "bat", "baz")))
+                .body("pushConfig", anEmptyMap());
+
+        patchSubscription(sub, "{\"pushConfig\": {\"attributes\": {\"foo\": \"bar\"}}}", "push_config.attributes",
+                200, "pushConfig.attributes", Map.of("foo", "bar", "x-goog-version", "v1"));
+        patchSubscription(sub, "{\"pushConfig\": {\"attributes\": {\"x-goog-version\": \"V1BETA2\"}}}",
+                "pushConfig", 200, "pushConfig.attributes", Map.of("x-goog-version", "v1beta2"));
+        // A mask that leaves the attributes alone reads none from the request.
+        patchSubscription(sub, "{\"labels\": {\"a\": \"b\"}, "
+                + "\"pushConfig\": {\"attributes\": {\"x-goog-version\": \"v9\"}}}",
+                "labels", 200, "pushConfig.attributes", Map.of("x-goog-version", "v1"));
+
+        for (String mask : List.of("pushConfig.attributes", "pushConfig")) {
+            patchSubscription(sub, "{\"labels\": {\"c\": \"d\"}, "
+                    + "\"pushConfig\": {\"attributes\": {\"x-goog-version\": \"v9\"}}}",
+                    "labels," + mask, 400, "error.message",
+                    "Invalid push endpoint version given in push config (version=v9).");
+        }
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"pushConfig\": {\"attributes\": {\"x-goog-version\": \"v9\"}}}")
+                .when().post(sub + ":modifyPushConfig").then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message", equalTo("Invalid push endpoint version given in push config (version=v9)."));
+        given().when().get(sub).then().statusCode(200)
+                .body("labels", equalTo(Map.of("a", "b")))
+                .body("pushConfig", anEmptyMap());
+    }
+
+    @Test
+    void pushSubscriptionKeepsItsEndpointVersionAndShowsItOnCreateAndUpdateOnly() {
+        String project = "pubsub-push-version";
+        String sub = "/v1/projects/" + project + "/subscriptions/s";
+        String topic = "\"topic\": \"projects/" + project + "/topics/t\"";
+        given().contentType("application/json").body("{}")
+                .when().put("/v1/projects/" + project + "/topics/t").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{" + topic + ", \"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/hook\", "
+                        + "\"attributes\": {\"x-goog-version\": \"v9\"}}}")
+                .when().put(sub).then().statusCode(400)
+                .body("error.message", equalTo("Invalid push endpoint version given in push config (version=v9)."));
+        given().when().get(sub).then().statusCode(404);
+
+        given().contentType("application/json")
+                .body("{" + topic + ", \"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/hook\", "
+                        + "\"attributes\": {\"x-goog-version\": \"V1BETA2\", \"foo\": \"bar\"}}}")
+                .when().put(sub).then().statusCode(200)
+                .body("pushConfig", equalTo(Map.of("pushEndpoint", "http://127.0.0.1:1/hook",
+                        "attributes", Map.of("x-goog-version", "v1beta2"))));
+        given().when().get(sub).then().statusCode(200)
+                .body("pushConfig", equalTo(Map.of("pushEndpoint", "http://127.0.0.1:1/hook")));
+        given().when().get("/v1/projects/" + project + "/subscriptions").then().statusCode(200)
+                .body("subscriptions[0].pushConfig", equalTo(Map.of("pushEndpoint", "http://127.0.0.1:1/hook")));
+
+        patchSubscription(sub, "{\"labels\": {\"a\": \"b\"}}", "labels",
+                200, "pushConfig.attributes", Map.of("x-goog-version", "v1beta2"));
+        patchSubscription(sub, "{\"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/other\"}}",
+                "pushConfig.pushEndpoint", 200, "pushConfig",
+                Map.of("pushEndpoint", "http://127.0.0.1:1/other", "attributes", Map.of("x-goog-version", "v1beta2")));
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/hook\", "
+                        + "\"attributes\": {\"x-goog-version\": \"v1beta1\"}}}")
+                .when().post(sub + ":modifyPushConfig").then().statusCode(200);
+        patchSubscription(sub, "{\"labels\": {\"c\": \"d\"}}", "labels",
+                200, "pushConfig.attributes", Map.of("x-goog-version", "v1beta1"));
+        // The whole push config is replaced, so the version goes back to the default.
+        patchSubscription(sub, "{\"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/hook\"}}",
+                "pushConfig", 200, "pushConfig.attributes", Map.of("x-goog-version", "v1"));
+    }
+
+    @Test
+    void pushAttributesThatAreNoMapOfStringsAreRefusedAndChangeNothing() {
+        String project = "pubsub-push-malformed";
+        String sub = "/v1/projects/" + project + "/subscriptions/s";
+        String topic = "\"topic\": \"projects/" + project + "/topics/t\"";
+        String hook = "\"pushEndpoint\": \"http://127.0.0.1:1/hook\"";
+        String entry = " (type.googleapis.com/google.pubsub.v1.PushConfig.AttributesEntry), ";
+        given().contentType("application/json").body("{}")
+                .when().put("/v1/projects/" + project + "/topics/t").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{" + topic + ", \"pushConfig\": {" + hook + ", \"attributes\": {\"a\": 1}}}")
+                .when().put(sub).then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message",
+                        equalTo("Invalid value at 'push_config.attributes[0].value' (TYPE_STRING), 1"));
+        given().when().get(sub).then().statusCode(404);
+        given().contentType("application/json")
+                .body("{" + topic + ", \"pushConfig\": {" + hook
+                        + ", \"attributes\": {\"x-goog-version\": \"v1beta1\"}}}")
+                .when().put(sub).then().statusCode(200);
+
+        // Pub/Sub parses the whole body, so the mask does not have to name the attributes.
+        for (String mask : List.of("labels,pushConfig.attributes", "labels")) {
+            patchSubscription(sub, "{\"labels\": {\"a\": \"b\"}, \"pushConfig\": {\"attributes\": \"x\"}}",
+                    mask, 400, "error.message",
+                    "Invalid value at 'subscription.push_config.attributes'" + entry + "\"x\"");
+            patchSubscription(sub, "{\"labels\": {\"a\": \"b\"}, \"pushConfig\": {\"attributes\": [\"x\"]}}",
+                    mask, 400, "error.message", "Invalid value at 'subscription.push_config' (Map), "
+                            + "Cannot bind a list to map for field 'attributes'.");
+            patchSubscription(sub, "{\"labels\": {\"a\": \"b\"}, "
+                    + "\"pushConfig\": {\"attributes\": {\"a\": \"ok\", \"b\": null, \"c\": 1.0}}}",
+                    mask, 400, "error.message",
+                    "Invalid value at 'subscription.push_config.attributes[2].value' (TYPE_STRING), 1");
+        }
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"pushConfig\": {" + hook + ", \"attributes\": {\"a\": true}}}")
+                .when().post(sub + ":modifyPushConfig").then().statusCode(400)
+                .body("error.status", equalTo("INVALID_ARGUMENT"))
+                .body("error.message",
+                        equalTo("Invalid value at 'push_config.attributes[0].value' (TYPE_STRING), true"));
+
+        // 1e400 is no double. Pub/Sub adds a cut of the body around the number.
+        patchSubscription(sub, "{\"pushConfig\": {\"attributes\": {\"a\": 1e400}}}", "pushConfig.attributes",
+                400, "error.message", "Invalid JSON payload received. Number exceeds the range of double.");
+        patchSubscription(sub, "{\"pushConfig\": {\"attributes\": {\"a\": 1e22}}}", "pushConfig.attributes",
+                400, "error.message",
+                "Invalid value at 'subscription.push_config.attributes[0].value' (TYPE_STRING), 1e+22");
+
+        given().when().get(sub).then().statusCode(200).body("$", not(hasKey("labels")));
+        patchSubscription(sub, "{\"labels\": {\"c\": \"d\"}}", "labels",
+                200, "pushConfig.attributes", Map.of("x-goog-version", "v1beta1"));
+        patchSubscription(sub, "{\"pushConfig\": {\"attributes\": {\"a\": null}}}", "pushConfig.attributes",
+                200, "pushConfig.attributes", Map.of("a", "", "x-goog-version", "v1"));
+        patchSubscription(sub, "{\"pushConfig\": {\"attributes\": {\"x-goog-version\": null}}}",
+                "pushConfig.attributes", 400, "error.message",
+                "Invalid push endpoint version given in push config (version=).");
+    }
+
+    @Test
+    void protoFieldNamesAreReadInRequestBodiesAndInTheMaskQuery() {
+        String project = "pubsub-proto-names";
+        String base = "/v1/projects/" + project;
+        String sub = base + "/subscriptions/s";
+        String topic = "projects/" + project + "/topics/t";
+        String dead = "projects/" + project + "/topics/d";
+        String hook = "http://127.0.0.1:1/hook";
+        for (String name : List.of("t", "d")) {
+            given().contentType("application/json").body("{}")
+                    .when().put(base + "/topics/" + name).then().statusCode(200);
+        }
+
+        given().contentType("application/json")
+                .body("""
+                        {
+                          "topic": "%s",
+                          "ack_deadline_seconds": 33,
+                          "retain_acked_messages": true,
+                          "message_retention_duration": "1200s",
+                          "enable_message_ordering": true,
+                          "expiration_policy": {"ttl": "172800s"},
+                          "retry_policy": {"minimum_backoff": "11s", "maximum_backoff": "111s"},
+                          "dead_letter_policy": {"dead_letter_topic": "%s", "max_delivery_attempts": 7},
+                          "labels": {"snake_key": "v"}
+                        }
+                        """.formatted(topic, dead))
+                .when().put(sub).then().statusCode(200)
+                .body("ackDeadlineSeconds", equalTo(33))
+                .body("retainAckedMessages", equalTo(true))
+                .body("messageRetentionDuration", equalTo("1200s"))
+                .body("enableMessageOrdering", equalTo(true))
+                .body("expirationPolicy", equalTo(Map.of("ttl", "172800s")))
+                .body("retryPolicy", equalTo(Map.of("minimumBackoff", "11s", "maximumBackoff", "111s")))
+                .body("deadLetterPolicy", equalTo(Map.of("deadLetterTopic", dead, "maxDeliveryAttempts", 7)))
+                .body("labels", equalTo(Map.of("snake_key", "v")));
+
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"ack_deadline_seconds\": 44}, \"update_mask\": \"ack_deadline_seconds\"}")
+                .when().patch(sub).then().statusCode(200).body("ackDeadlineSeconds", equalTo(44));
+        given().contentType("application/json").queryParam("update_mask", "ack_deadline_seconds")
+                .body("{\"subscription\": {\"ack_deadline_seconds\": 45, \"labels\": {\"not\": \"masked\"}}}")
+                .when().patch(sub).then().statusCode(200)
+                .body("ackDeadlineSeconds", equalTo(45))
+                .body("labels", equalTo(Map.of("snake_key", "v")));
+        // Every mask of the request is applied.
+        given().contentType("application/json").queryParam("updateMask", "ackDeadlineSeconds")
+                .body("{\"subscription\": {\"ackDeadlineSeconds\": 47, \"labels\": {\"m\": \"n\"}}, "
+                        + "\"update_mask\": \"labels\"}")
+                .when().patch(sub).then().statusCode(200)
+                .body("ackDeadlineSeconds", equalTo(47))
+                .body("labels", equalTo(Map.of("m", "n")));
+        // The later spelling wins.
+        patchSubscription(sub, "{\"ackDeadlineSeconds\": 20, \"ack_deadline_seconds\": 30}", "ackDeadlineSeconds",
+                200, "ackDeadlineSeconds", 30);
+        patchSubscription(sub, "{\"ack_deadline_seconds\": 31, \"ackDeadlineSeconds\": 21}", "ackDeadlineSeconds",
+                200, "ackDeadlineSeconds", 21);
+        patchSubscription(sub, "{\"retryPolicy\": {\"minimum_backoff\": \"13s\", \"maximum_backoff\": \"113s\"}, "
+                + "\"dead_letter_policy\": {\"deadLetterTopic\": \"" + dead + "\", \"max_delivery_attempts\": 9}}",
+                "retry_policy,deadLetterPolicy", 200, "deadLetterPolicy.maxDeliveryAttempts", 9);
+        given().when().get(sub).then().statusCode(200)
+                .body("retryPolicy", equalTo(Map.of("minimumBackoff", "13s", "maximumBackoff", "113s")));
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"messages\": [{\"data\": \"eA==\", \"ordering_key\": \"k\"}, {\"data\": \"eQ==\"}]}")
+                .when().post(base + "/topics/t:publish").then().statusCode(200);
+        // Without the count the emulator returns one message.
+        List<String> firstAckIds = given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"max_messages\": 2}")
+                .when().post(sub + ":pull").then().statusCode(200)
+                .body("receivedMessages", hasSize(2))
+                .body("receivedMessages[0].message.orderingKey", equalTo("k"))
+                .extract().path("receivedMessages.ackId");
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"ack_ids\": " + quoted(firstAckIds) + ", \"ack_deadline_seconds\": \"soon\"}")
+                .when().post(sub + ":modifyAckDeadline").then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at 'ack_deadline_seconds' (TYPE_INT32), \"soon\""));
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"ack_ids\": " + quoted(firstAckIds) + ", \"ack_deadline_seconds\": 0}")
+                .when().post(sub + ":modifyAckDeadline").then().statusCode(200);
+        List<String> ackIds = given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"maxMessages\": 2}")
+                .when().post(sub + ":pull").then().statusCode(200)
+                .body("receivedMessages", hasSize(2))
+                .extract().path("receivedMessages.ackId");
+        String quotedAckIds = quoted(ackIds);
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"ack_ids\": " + quotedAckIds + "}")
+                .when().post(sub + ":acknowledge").then().statusCode(200);
+        // A message that was not acknowledged would come back after this.
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"ackIds\": " + quotedAckIds + ", \"ackDeadlineSeconds\": 0}")
+                .when().post(sub + ":modifyAckDeadline").then().statusCode(200);
+        given().urlEncodingEnabled(false).contentType("application/json").body("{\"maxMessages\": 2}")
+                .when().post(sub + ":pull").then().statusCode(200).body("receivedMessages", empty());
+
+        given().urlEncodingEnabled(false).contentType("application/json")
+                .body("{\"push_config\": {\"push_endpoint\": \"" + hook + "\", "
+                        + "\"attributes\": {\"x-goog-version\": \"v1beta1\"}}}")
+                .when().post(sub + ":modifyPushConfig").then().statusCode(200);
+        given().when().get(sub).then().statusCode(200).body("pushConfig", equalTo(Map.of("pushEndpoint", hook)));
+        // A message field in both spellings is merged, and so is a map in it.
+        patchSubscription(sub, "{\"push_config\": {\"push_endpoint\": \"" + hook + "\", "
+                + "\"attributes\": {\"foo\": \"bar\"}}, \"pushConfig\": {\"attributes\": {\"baz\": \"qux\"}}}",
+                "pushConfig", 200, "pushConfig", Map.of("pushEndpoint", hook,
+                        "attributes", Map.of("foo", "bar", "baz", "qux", "x-goog-version", "v1")));
+
+        given().contentType("application/json")
+                .body("{\"message_retention_duration\": \"900s\"}")
+                .when().put(base + "/topics/named").then().statusCode(200)
+                .body("messageRetentionDuration", equalTo("900s"));
+        given().contentType("application/json")
+                .body("{\"topic\": {\"message_retention_duration\": \"1200s\"}, "
+                        + "\"update_mask\": \"message_retention_duration\"}")
+                .when().patch(base + "/topics/t").then().statusCode(200)
+                .body("messageRetentionDuration", equalTo("1200s"));
+        given().contentType("application/json").queryParam("update_mask", "message_retention_duration")
+                .body("{\"topic\": {\"message_retention_duration\": \"1500s\", \"labels\": {\"not\": \"masked\"}}}")
+                .when().patch(base + "/topics/t").then().statusCode(200)
+                .body("messageRetentionDuration", equalTo("1500s"))
+                .body("$", not(hasKey("labels")));
+        given().contentType("application/json")
+                .body("{\"subscription\": \"projects/" + project + "/subscriptions/s\", \"labels\": {\"a\": \"b\"}}")
+                .when().put(base + "/snapshots/snap").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"snapshot\": {\"labels\": {\"c\": \"d\"}}, \"update_mask\": \"labels\"}")
+                .when().patch(base + "/snapshots/snap").then().statusCode(200)
+                .body("labels", equalTo(Map.of("c", "d")));
+        given().contentType("application/json").queryParam("update_mask", "labels")
+                .body("{\"snapshot\": {\"labels\": {\"e\": \"f\"}}}")
+                .when().patch(base + "/snapshots/snap").then().statusCode(200)
+                .body("labels", equalTo(Map.of("e", "f")));
+    }
+
+    @Test
+    void audienceOnlyMaskIsRejectedWhenTheSubscriptionHasNoOidcToken() {
+        String project = "pubsub-oidc-mask-notoken";
+        oidcSub = "/v1/projects/" + project + "/subscriptions/s";
+        given().contentType("application/json").body("{}")
+                .when().put("/v1/projects/" + project + "/topics/t").then().statusCode(200);
+        given().contentType("application/json")
+                .body("{\"topic\": \"projects/" + project + "/topics/t\", "
+                        + "\"pushConfig\": {\"pushEndpoint\": \"http://127.0.0.1:1/hook\"}}")
+                .when().put(oidcSub).then().statusCode(200);
+
+        patchOidcSubscription("{\"oidcToken\": {\"audience\": \"https://new.test\"}}",
+                "pushConfig.oidcToken.audience", 400);
+
+        given().when().get(oidcSub).then().statusCode(200)
+                .body("pushConfig.pushEndpoint", equalTo("http://127.0.0.1:1/hook"))
+                .body("pushConfig", not(hasKey("oidcToken")));
+    }
+
+    @Test
+    void oidcTokenWithoutServiceAccountEmailIsRejectedOnCreate() {
+        given().contentType("application/json").body("{}")
+                .when().put("/v1/projects/pubsub-rest-oidc-create/topics/t").then().statusCode(200);
+
+        for (String token : List.of("{\"audience\": \"https://aud.test\"}",
+                "{\"serviceAccountEmail\": \"\"}", "{\"serviceAccountEmail\": \"  \"}")) {
+            given().contentType("application/json")
+                    .body("{\"topic\": \"projects/pubsub-rest-oidc-create/topics/t\", \"pushConfig\": "
+                            + "{\"pushEndpoint\": \"http://127.0.0.1:1/hook\", \"oidcToken\": " + token + "}}")
+                    .when().put("/v1/projects/pubsub-rest-oidc-create/subscriptions/s")
+                    .then().statusCode(400);
+        }
+        given().when().get("/v1/projects/pubsub-rest-oidc-create/subscriptions/s").then().statusCode(404);
+    }
+
+    @Test
+    void oidcTokenWithoutServiceAccountEmailIsRejectedOnUpdateAndChangesNothing() {
+        createOidcSubscription("pubsub-oidc-mask-noemail");
+
+        patchOidcSubscription("{\"pushEndpoint\": \"http://127.0.0.1:1/other\", "
+                + "\"oidcToken\": {\"audience\": \"https://new.test\"}}", "pushConfig", 400);
+        patchOidcSubscription("{\"oidcToken\": {\"serviceAccountEmail\": \"\"}}",
+                "pushConfig.oidcToken", 400);
+        patchOidcSubscription("{\"oidcToken\": {\"serviceAccountEmail\": \"\"}}",
+                "pushConfig.oidcToken.serviceAccountEmail", 400);
+
+        assertOidcSubscriptionIntact();
+    }
+    @Test
+    void malformedIntegerInARequestBodyIsRefusedWithItsProtoPath() {
+        String project = "pubsub-bad-integers";
+        String base = "/v1/projects/" + project;
+        String topic = "projects/" + project + "/topics/t";
+        given().contentType("application/json").body("{}").when().put(base + "/topics/t").then().statusCode(200);
+        given().contentType("application/json").body("{\"topic\": \"" + topic + "\"}")
+                .when().put(base + "/subscriptions/s").then().statusCode(200);
+
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"ack_deadline_seconds\": \"bad\"}")
+                .when().put(base + "/subscriptions/refused").then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at 'ack_deadline_seconds' (TYPE_INT32), \"bad\""));
+        given().contentType("application/json")
+                .body("{\"topic\": \"" + topic + "\", \"deadLetterPolicy\": {\"deadLetterTopic\": \"" + topic
+                        + "\", \"maxDeliveryAttempts\": 1.5}}")
+                .when().put(base + "/subscriptions/refused").then().statusCode(400)
+                .body("error.message", equalTo(
+                        "Invalid value at 'dead_letter_policy.max_delivery_attempts' (TYPE_INT32), 1.5"));
+        given().when().get(base + "/subscriptions/refused").then().statusCode(404);
+
+        // The body is read whatever the mask names.
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"ackDeadlineSeconds\": \"\"}, \"updateMask\": \"labels\"}")
+                .when().patch(base + "/subscriptions/s").then().statusCode(400)
+                .body("error.message", equalTo(
+                        "Invalid value at 'subscription.ack_deadline_seconds' (TYPE_INT32), \"\""));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"dead_letter_policy\": {\"dead_letter_topic\": \"" + topic
+                        + "\", \"max_delivery_attempts\": true}}, \"update_mask\": \"dead_letter_policy\"}")
+                .when().patch(base + "/subscriptions/s").then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at"
+                        + " 'subscription.dead_letter_policy.max_delivery_attempts' (TYPE_INT32), true"));
+        given().urlEncodingEnabled(false).contentType("application/json").body("{\"max_messages\": \"bad\"}")
+                .when().post(base + "/subscriptions/s:pull").then().statusCode(400)
+                .body("error.message", equalTo("Invalid value at 'max_messages' (TYPE_INT32), \"bad\""));
+
+        // A number in a string and a whole number with a fraction part are read.
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"ackDeadlineSeconds\": \"20\"}, \"updateMask\": \"ackDeadlineSeconds\"}")
+                .when().patch(base + "/subscriptions/s").then().statusCode(200)
+                .body("ackDeadlineSeconds", equalTo(20));
+        given().contentType("application/json")
+                .body("{\"subscription\": {\"ackDeadlineSeconds\": 30.0}, \"updateMask\": \"ackDeadlineSeconds\"}")
+                .when().patch(base + "/subscriptions/s").then().statusCode(200)
+                .body("ackDeadlineSeconds", equalTo(30));
+    }
+
+    private static String quoted(List<String> values) {
+        return "[\"" + String.join("\", \"", values) + "\"]";
+    }
+}

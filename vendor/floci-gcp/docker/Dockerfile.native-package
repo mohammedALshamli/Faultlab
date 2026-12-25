@@ -1,0 +1,48 @@
+ARG NATIVE_RUNTIME_IMAGE=registry.access.redhat.com/ubi9-micro:9.7
+FROM ${NATIVE_RUNTIME_IMAGE}
+
+# Automatically set by Docker BuildKit to "amd64" or "arm64"
+ARG TARGETARCH
+
+WORKDIR /app
+
+# ubi9-micro has no shadow-utils, so the runtime user is one /etc/passwd line.
+RUN echo 'floci:x:1001:0:Floci:/app:/sbin/nologin' >> /etc/passwd \
+    && mkdir -p /app/data \
+    && chown -R 1001:root /app \
+    && chmod -R g+rwX /app
+
+VOLUME /app/data
+
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY --chmod=755 docker/healthcheck.sh /usr/local/bin/healthcheck.sh
+
+ARG VERSION=latest
+ENV FLOCI_GCP_VERSION=${VERSION}
+ENV FLOCI_GCP_STORAGE_PERSISTENT_PATH=/app/data
+
+COPY --chmod=755 --chown=1001:root native/${TARGETARCH}/ /app/
+
+LABEL org.opencontainers.image.title="floci-gcp" \
+      org.opencontainers.image.description="Local GCP emulator — open-source alternative to GCP-provided emulators" \
+      org.opencontainers.image.url="https://floci.io" \
+      org.opencontainers.image.source="https://github.com/floci-io/floci-gcp" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Floci" \
+      description="Local GCP emulator — open-source alternative to GCP-provided emulators" \
+      io.k8s.description="Local GCP emulator" \
+      io.k8s.display-name="floci-gcp" \
+      io.openshift.expose-services="4588:tcp" \
+      io.openshift.tags="floci-gcp gcp-emulator" \
+      maintainer="Floci <https://github.com/floci-io/floci-gcp>" \
+      name="floci/floci-gcp" \
+      summary="Local GCP emulator — open-source alternative to GCP-provided emulators" \
+      url="https://floci.io" \
+      vendor="Floci"
+
+EXPOSE 4588
+
+HEALTHCHECK --interval=5s --timeout=3s --retries=5 CMD ["/usr/local/bin/healthcheck.sh"]
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["/app/application", "-Dquarkus.http.host=0.0.0.0"]

@@ -1,12 +1,44 @@
-name: FaultLab CI — Rust, Python Engines, React/TS Web & Playwright E2E
+name: FaultLab CI — Rust, Python Engines, React/TS Web, Playwright E2E & Cached Vendor Emulators
 
 on:
   push:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch:
 
 jobs:
+  vendor-changes:
+    name: Detect Vendor / Emulator Changes (Skip Unneeded Vendor Rebuilds)
+    runs-on: ubuntu-latest
+    outputs:
+      vendor_changed: ${{ steps.filter.outputs.vendor_changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: filter
+        name: Check if vendor/, deploy/emulators/, or tests/live_emulators/ changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "vendor_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "vendor_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BASE" HEAD -- vendor/ deploy/emulators/ tests/live_emulators/ || true)
+          if [ -n "$CHANGED" ]; then
+            echo "Detected vendor/emulator changes:"
+            echo "$CHANGED" | head -n 20
+            echo "vendor_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No vendor/emulator changes — skipping heavy vendored emulator rebuilds."
+            echo "vendor_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   rust-ci:
     name: Rust fmt, Clippy (-D warnings) & Test
     runs-on: ubuntu-latest
@@ -87,7 +119,7 @@ jobs:
         run: pip install -e "engines[dev]"
 
       - name: Ruff lint
-        run: ruff check --config engines/pyproject.toml engines tests/e2e
+        run: ruff check --config engines/pyproject.toml engines tests/e2e tests/live_emulators
 
       - name: Mypy strict typecheck
         run: mypy --config-file engines/pyproject.toml engines/faultlab_engines
@@ -141,30 +173,33 @@ jobs:
           pytest tests/e2e -v
 
   docker-images:
-    name: Build Docker Images & Report Sizes
+    name: Build FaultLab Docker Images & Report Sizes
     runs-on: ubuntu-latest
     needs: [rust-ci, web-react, python-engines]
     steps:
       - uses: actions/checkout@v4
-      - name: Build all 4 Docker images
+      - uses: docker/setup-buildx-action@v3
+      - name: Build all 4 FaultLab Docker images (.dockerignore excludes vendor/)
         run: |
           docker build -f apps/api/Dockerfile -t faultlab-api:ci .
           docker build -f apps/runner/Dockerfile -t faultlab-runner:ci .
           docker build -f engines/Dockerfile -t faultlab-engines:ci .
           docker build -f apps/web/Dockerfile -t faultlab-web:ci .
-      - name: Report exact Docker image sizes
+      - name: Report exact FaultLab Docker image sizes
         run: |
-          echo "## Docker Image Sizes" >> "$GITHUB_STEP_SUMMARY"
+          echo "## FaultLab Core Docker Image Sizes" >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          docker images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|faultlab-" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|faultlab-(api|runner|engines|web)" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
   cloud-emulators-live:
-    name: Live Multi-Cloud Emulators (aws/aws-emulator --telemetry off + Floci AWS/Azure/GCP)
+    name: Vendor Emulators Build (Cached) & Live Proof (aws-emulator + floci-az + floci + floci-gcp)
     runs-on: ubuntu-latest
-    needs: [python-engines]
+    needs: [python-engines, vendor-changes]
+    if: needs.vendor-changes.outputs.vendor_changed == 'true' || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -177,29 +212,80 @@ jobs:
             libgdk-pixbuf-2.0-0 libffi8 shared-mime-info fonts-noto-core
           pip install -e "engines[dev]"
 
-      - name: Build official aws/aws-emulator (--telemetry off) & start Floci family
+      - name: Build aws-emulator from vendor/aws-emulator (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: vendor/aws-emulator
+          file: deploy/emulators/aws-emulator.Dockerfile
+          tags: faultlab-vendor-aws-emulator:v1.0.1391
+          load: true
+          cache-from: type=gha,scope=vendor-aws-emulator
+          cache-to: type=gha,mode=max,scope=vendor-aws-emulator
+
+      - name: Build floci-az from vendor/floci-az (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: vendor/floci-az
+          file: vendor/floci-az/docker/Dockerfile
+          build-args: VERSION=0.20.0
+          tags: faultlab-vendor-floci-az:0.20.0
+          load: true
+          cache-from: type=gha,scope=vendor-floci-az
+          cache-to: type=gha,mode=max,scope=vendor-floci-az
+
+      - name: Build floci from vendor/floci (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: vendor/floci
+          file: vendor/floci/docker/Dockerfile
+          build-args: VERSION=2.7.0
+          tags: faultlab-vendor-floci:2.7.0
+          load: true
+          cache-from: type=gha,scope=vendor-floci
+          cache-to: type=gha,mode=max,scope=vendor-floci
+
+      - name: Build floci-gcp from vendor/floci-gcp (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: vendor/floci-gcp
+          file: vendor/floci-gcp/docker/Dockerfile
+          build-args: VERSION=0.16.0
+          tags: faultlab-vendor-floci-gcp:0.16.0
+          load: true
+          cache-from: type=gha,scope=vendor-floci-gcp
+          cache-to: type=gha,mode=max,scope=vendor-floci-gcp
+
+      - name: Report exact built vendored emulator image sizes (Core 4)
+        run: |
+          echo "## Vendored Emulator Image Sizes (Built from vendor/ — Core 4)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          docker images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|faultlab-vendor-" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start live vendored emulators (aws-emulator --telemetry off + floci-az + floci + floci-gcp)
         run: |
           mkdir -p deploy/emulators/.aws-emulator-home
           export EMULATOR_UID=$(id -u)
           export EMULATOR_GID=$(id -g)
-          docker compose -f deploy/emulators/docker-compose.emulators.yml build aws-emulator
-          docker compose -f deploy/emulators/docker-compose.emulators.yml up -d aws-emulator floci floci-az floci-gcp
-          for i in $(seq 1 40); do
+          docker compose -f deploy/emulators/docker-compose.emulators.yml up -d --no-build aws-emulator floci floci-az floci-gcp
+          for i in $(seq 1 45); do
             READY=1
             [ -r deploy/emulators/.aws-emulator-home/9297/emulator_credentials ] || READY=0
             curl -ksS https://127.0.0.1:9297/ >/dev/null 2>&1 || READY=0
             curl -sS http://127.0.0.1:4566/ >/dev/null 2>&1 || READY=0
-            curl -sS http://127.0.0.1:4577/ >/dev/null 2>&1 || READY=0
-            curl -sS http://127.0.0.1:4588/ >/dev/null 2>&1 || READY=0
+            curl -sS http://127.0.0.1:4577/_floci/health >/dev/null 2>&1 || READY=0
+            curl -sS http://127.0.0.1:4588/_floci/health >/dev/null 2>&1 || READY=0
             if [ "$READY" -eq 1 ]; then
-              echo "All 4 live emulators responding & ephemeral EMULATORAK creds ready!"
+              echo "All 4 vendored live emulators healthy & ephemeral EMULATORAK creds ready!"
               break
             fi
             sleep 2
           done
           docker compose -f deploy/emulators/docker-compose.emulators.yml ps
+          docker compose -f deploy/emulators/docker-compose.emulators.yml exec -T aws-emulator \
+            cat /usr/share/licenses/aws-emulator/vendor-source-verified.txt
 
-      - name: Run live AWS (S3+Lambda+DynamoDB), Azure & GCP emulator integration tests
+      - name: Deploy sample apps to vendored aws-emulator & floci-az and verify Assurance Report PDF
         env:
           FAULTLAB_AWS_EMULATOR_URL: https://127.0.0.1:9297
           AWS_SHARED_CREDENTIALS_FILE: ${{ github.workspace }}/deploy/emulators/.aws-emulator-home/9297/emulator_credentials
@@ -213,3 +299,80 @@ jobs:
         if: always()
         run: |
           docker compose -f deploy/emulators/docker-compose.emulators.yml down -v || true
+
+  vendor-emulators-extra:
+    name: Vendor Emulators Build (Cached) & Smoke Proof (floci-oci + azurite + firebase-tools)
+    runs-on: ubuntu-latest
+    needs: [vendor-changes]
+    if: needs.vendor-changes.outputs.vendor_changed == 'true' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build floci-oci from vendor/floci-oci (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: vendor/floci-oci
+          file: vendor/floci-oci/docker/Dockerfile
+          build-args: VERSION=0.9.1
+          tags: faultlab-vendor-floci-oci:0.9.1
+          load: true
+          cache-from: type=gha,scope=vendor-floci-oci
+          cache-to: type=gha,mode=max,scope=vendor-floci-oci
+
+      - name: Build azurite from vendor/azurite (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: vendor/azurite
+          file: vendor/azurite/Dockerfile
+          tags: faultlab-vendor-azurite:v3.38.0
+          load: true
+          cache-from: type=gha,scope=vendor-azurite
+          cache-to: type=gha,mode=max,scope=vendor-azurite
+
+      - name: Build firebase-tools from vendor/firebase-tools (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: vendor/firebase-tools
+          file: deploy/emulators/firebase-tools.Dockerfile
+          tags: faultlab-vendor-firebase-tools:v16.0.1
+          load: true
+          cache-from: type=gha,scope=vendor-firebase-tools
+          cache-to: type=gha,mode=max,scope=vendor-firebase-tools
+
+      - name: Report exact built vendored emulator image sizes (Extra 3)
+        run: |
+          echo "## Vendored Emulator Image Sizes (Built from vendor/ — Extra 3)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          docker images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|faultlab-vendor-" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke-test built floci-oci, azurite & firebase-tools containers
+        run: |
+          docker run -d --name smoke-floci-oci -p 127.0.0.1:4599:4599 faultlab-vendor-floci-oci:0.9.1
+          docker run -d --name smoke-azurite -p 127.0.0.1:10000:10000 faultlab-vendor-azurite:v3.38.0 \
+            azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+          trap "docker rm -f smoke-floci-oci smoke-azurite || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4599/_floci/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          OCI_NS=$(curl -fsS http://127.0.0.1:4599/n/)
+          echo "SMOKE floci-oci /n/ => $OCI_NS"
+
+          for i in $(seq 1 20); do
+            AZ_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:10000/ || echo 000)
+            if [ "$AZ_CODE" != "000" ]; then
+              echo "SMOKE azurite :10000 => HTTP $AZ_CODE (listening & responding)"
+              break
+            fi
+            sleep 1
+          done
+          [ "$AZ_CODE" != "000" ]
+
+          FB_VER=$(docker run --rm faultlab-vendor-firebase-tools:v16.0.1 --version)
+          echo "SMOKE firebase-tools --version => $FB_VER"
+          docker run --rm faultlab-vendor-firebase-tools:v16.0.1 emulators:start --help | head -n 5

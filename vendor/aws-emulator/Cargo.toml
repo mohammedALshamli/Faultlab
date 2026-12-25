@@ -1,0 +1,993 @@
+[workspace]
+members = [
+    "services/service-com-amazonaws-abusesignal-abusereportapi",
+    "services/service-com-amazonaws-accessanalyzer-accessanalyzer",
+    "services/service-com-amazonaws-account-account",
+    "services/service-com-amazonaws-accountaccess-awsaccountaccess",
+    "services/service-com-amazonaws-accountaccessruntime-awsaccountaccessruntime",
+    "services/service-com-amazonaws-acm-certificatemanager",
+    "services/service-com-amazonaws-acmpca-acmprivateca",
+    "services/service-com-amazonaws-agentdiscovery-belfryglobaldp",
+    "services/service-com-amazonaws-agentregistry-agentregistry",
+    "services/service-com-amazonaws-agentregistrycontrol-agentregistrycontrol",
+    "services/service-com-amazonaws-aiops-aiops",
+    "services/service-com-amazonaws-amp-amazonprometheusservice",
+    "services/service-com-amazonaws-amplify-amplify",
+    "services/service-com-amazonaws-amplifybackend-amplifybackend",
+    "services/service-com-amazonaws-amplifygen3-omega",
+    "services/service-com-amazonaws-amplifyuibuilder-amplifyuibuilder",
+    "services/service-com-amazonaws-apigateway-backplanecontrolservice",
+    "services/service-com-amazonaws-apigatewaymanagementapi-apigatewaymanagementapi",
+    "services/service-com-amazonaws-apigatewayv2-apigatewayv2",
+    "services/service-com-amazonaws-apiportal-apiportalcontrolservice",
+    "services/service-com-amazonaws-appconfig-amazonappconfig",
+    "services/service-com-amazonaws-appconfigcloudextension-appconfig",
+    "services/service-com-amazonaws-appconfigdata-appconfigdata",
+    "services/service-com-amazonaws-appfabric-fabricfrontendservice",
+    "services/service-com-amazonaws-appflow-sandstoneconfigurationservicelambda",
+    "services/service-com-amazonaws-appintegrations-amazonappintegrationservice",
+    "services/service-com-amazonaws-applicationautoscaling-anyscalefrontendservice",
+    "services/service-com-amazonaws-applicationcostprofiler-awsapplicationcostprofiler",
+    "services/service-com-amazonaws-applicationdiscoveryservice-awsposeidonservice-v2015-11-01",
+    "services/service-com-amazonaws-applicationinsights-ec2windowsbarleyservice",
+    "services/service-com-amazonaws-applicationsignals-applicationsignals",
+    "services/service-com-amazonaws-appmesh-appmesh",
+    "services/service-com-amazonaws-appmonetization-awsmonetizationaifrontend",
+    "services/service-com-amazonaws-apprunner-apprunner",
+    "services/service-com-amazonaws-appstream-photonadminproxyservice",
+    "services/service-com-amazonaws-appsync-awsdeepdishcontrolplaneservice",
+    "services/service-com-amazonaws-arcregionswitch-arcregionswitch",
+    "services/service-com-amazonaws-arczonalshift-percdataplane",
+    "services/service-com-amazonaws-artifact-artifact",
+    "services/service-com-amazonaws-assurance-assurance",
+    "services/service-com-amazonaws-athena-amazonathena",
+    "services/service-com-amazonaws-auditmanager-bedrockassessmentmanagerlambda",
+    "services/service-com-amazonaws-autoscaling-autoscaling-2011-01-01",
+    "services/service-com-amazonaws-autoscalingplans-anyscalescalingplannerfrontendservice",
+    "services/service-com-amazonaws-b2bi-b2bi",
+    "services/service-com-amazonaws-backup-cryocontrollerusermanager",
+    "services/service-com-amazonaws-backupexternal-backupexternal",
+    "services/service-com-amazonaws-backupgateway-backuponpremises-v20210101",
+    "services/service-com-amazonaws-backupsearch-cryobackupsearchservice",
+    "services/service-com-amazonaws-batch-awsbatchv20160810",
+    "services/service-com-amazonaws-bcmdashboards-awsbcmdashboardsservice",
+    "services/service-com-amazonaws-bcmdataexports-awsbillingandcostmanagementdataexports",
+    "services/service-com-amazonaws-bcmpricingcalculator-awsbcmpricingcalculator",
+    "services/service-com-amazonaws-bcmrecommendedactions-awsbillingandcostmanagementrecommendedactions",
+    "services/service-com-amazonaws-bedrock-amazonbedrockcontrolplaneservice",
+    "services/service-com-amazonaws-bedrockagent-amazonbedrockagentbuildtimelambda",
+    "services/service-com-amazonaws-bedrockagentcore-amazonbedrockagentcore",
+    "services/service-com-amazonaws-bedrockagentcorecontrol-amazonbedrockagentcorecontrol",
+    "services/service-com-amazonaws-bedrockagentruntime-amazonbedrockagentruntimeservice",
+    "services/service-com-amazonaws-bedrockdataautomation-amazonbedrockkeystonebuildtimeservice",
+    "services/service-com-amazonaws-bedrockdataautomationruntime-amazonbedrockkeystoneruntimeservice",
+    "services/service-com-amazonaws-bedrockruntime-amazonbedrockfrontendservice",
+    "services/service-com-amazonaws-billing-awsbilling",
+    "services/service-com-amazonaws-billingconductor-awsbillingconductor",
+    "services/service-com-amazonaws-braket-braket",
+    "services/service-com-amazonaws-budgets-awsbudgetservicegateway",
+    "services/service-com-amazonaws-chatbot-wheatleyorchestration-20171011",
+    "services/service-com-amazonaws-chime-ucbuzzconsoleservice",
+    "services/service-com-amazonaws-chimesdkidentity-chimeidentityservice",
+    "services/service-com-amazonaws-chimesdkmediapipelines-chimesdkmediapipelinesservice",
+    "services/service-com-amazonaws-chimesdkmeetings-chimemeetingssdkservice",
+    "services/service-com-amazonaws-chimesdkmessaging-chimemessagingservice",
+    "services/service-com-amazonaws-chimesdkvoice-chimesdktelephonyservice",
+    "services/service-com-amazonaws-cleanrooms-awsbastioncontrolplaneservicelambda",
+    "services/service-com-amazonaws-cleanroomsml-awsstarkcontrolservice",
+    "services/service-com-amazonaws-cloud9-awscloud9workspacemanagementservice",
+    "services/service-com-amazonaws-cloudcontrol-cloudapiservice",
+    "services/service-com-amazonaws-clouddirectory-amazonclouddirectory-20170111",
+    "services/service-com-amazonaws-cloudextensions-controlplane",
+    "services/service-com-amazonaws-cloudformation-cloudformation",
+    "services/service-com-amazonaws-cloudfront-cloudfront2020-05-31",
+    "services/service-com-amazonaws-cloudfrontkeyvaluestore-cloudfrontkeyvaluestore",
+    "services/service-com-amazonaws-cloudhsm-cloudhsmfrontendservice",
+    "services/service-com-amazonaws-cloudhsmv2-baldrapiservice",
+    "services/service-com-amazonaws-cloudsearch-a9searchcloudconfigservice2013",
+    "services/service-com-amazonaws-cloudsearchdomain-amazoncloudsearch2013",
+    "services/service-com-amazonaws-cloudtrail-cloudtrail-20131101",
+    "services/service-com-amazonaws-cloudtraildata-cloudtraildataservice",
+    "services/service-com-amazonaws-cloudwatch-graniteserviceversion20100801",
+    "services/service-com-amazonaws-cloudwatchevents-awsevents",
+    "services/service-com-amazonaws-cloudwatchlogs-logs-20140328",
+    "services/service-com-amazonaws-cloudwatchomni-cloudwatchomnifrontend",
+    "services/service-com-amazonaws-coda-coda-20261007",
+    "services/service-com-amazonaws-codaaccess-codaaccess-20261007",
+    "services/service-com-amazonaws-codeartifact-codeartifactcontrolplaneservice",
+    "services/service-com-amazonaws-codebuild-codebuild-20161006",
+    "services/service-com-amazonaws-codecatalyst-codecatalyst",
+    "services/service-com-amazonaws-codecommit-codecommit-20150413",
+    "services/service-com-amazonaws-codeconnections-codeconnections-20231201",
+    "services/service-com-amazonaws-codedeploy-codedeploy-20141006",
+    "services/service-com-amazonaws-codeguruprofiler-codeguruprofiler",
+    "services/service-com-amazonaws-codegurureviewer-awsgurufrontendservice",
+    "services/service-com-amazonaws-codegurusecurity-awscodegurusecurity",
+    "services/service-com-amazonaws-codepipeline-codepipeline-20150709",
+    "services/service-com-amazonaws-codestarconnections-codestar-connections-20191201",
+    "services/service-com-amazonaws-codestarnotifications-codestarnotifications-20191015",
+    "services/service-com-amazonaws-cognitoidentity-awscognitoidentityservice",
+    "services/service-com-amazonaws-cognitoidentityprovider-awscognitoidentityproviderservice",
+    "services/service-com-amazonaws-cognitosync-awscognitosyncservice",
+    "services/service-com-amazonaws-comprehend-comprehend-20171127",
+    "services/service-com-amazonaws-comprehendmedical-comprehendmedical-20181030",
+    "services/service-com-amazonaws-computeoptimizer-computeoptimizerservice",
+    "services/service-com-amazonaws-computeoptimizerautomation-computeoptimizerautomationservice",
+    "services/service-com-amazonaws-configservice-starlingdoveservice",
+    "services/service-com-amazonaws-connect-amazonconnectservice",
+    "services/service-com-amazonaws-connectcampaigns-amazonconnectcampaignservice",
+    "services/service-com-amazonaws-connectcampaignsv2-amazonconnectcampaignservicev2",
+    "services/service-com-amazonaws-connectcases-amazonconnectcases",
+    "services/service-com-amazonaws-connectcontactlens-amazonconnectcontactlens",
+    "services/service-com-amazonaws-connecthealth-connecthealth",
+    "services/service-com-amazonaws-connectparticipant-amazonconnectparticipantservicelambda",
+    "services/service-com-amazonaws-connectscheduling-amazonconnectscheduling",
+    "services/service-com-amazonaws-context-context",
+    "services/service-com-amazonaws-continuum-continuumcontrolplane",
+    "services/service-com-amazonaws-controlcatalog-controlcatalog",
+    "services/service-com-amazonaws-controltower-awscontroltowerapis",
+    "services/service-com-amazonaws-costandusagereportservice-awsorigamiservicegatewayservice",
+    "services/service-com-amazonaws-costexplorer-awsinsightsindexservice",
+    "services/service-com-amazonaws-costoptimizationhub-costoptimizationhubservice",
+    "services/service-com-amazonaws-credentialbroker-awstesseradataplane",
+    "services/service-com-amazonaws-credentialbrokercontrol-awstesseracontrolplane",
+    "services/service-com-amazonaws-customerprofiles-customerprofiles-20200815",
+    "services/service-com-amazonaws-databasemigrationservice-amazondmsv20160101",
+    "services/service-com-amazonaws-databrew-awsgluedatabrew",
+    "services/service-com-amazonaws-dataexchange-dataexchange",
+    "services/service-com-amazonaws-datapipeline-datapipeline",
+    "services/service-com-amazonaws-datasync-fmrsservice",
+    "services/service-com-amazonaws-datazone-datazone",
+    "services/service-com-amazonaws-dax-amazondaxv3",
+    "services/service-com-amazonaws-deadline-deadline",
+    "services/service-com-amazonaws-detective-amazondetective",
+    "services/service-com-amazonaws-devicefarm-devicefarm-20150623",
+    "services/service-com-amazonaws-devopsagent-devopsagent",
+    "services/service-com-amazonaws-devopsguru-capstonecontrolplaneservice",
+    "services/service-com-amazonaws-directconnect-overtureservice",
+    "services/service-com-amazonaws-directoryservice-directoryservice-20150416",
+    "services/service-com-amazonaws-directoryservicedata-directoryservicedata",
+    "services/service-com-amazonaws-dlm-dlm-20180112",
+    "services/service-com-amazonaws-docdb-amazonrdsv19",
+    "services/service-com-amazonaws-docdbelastic-chimeradblionfishservicelambda",
+    "services/service-com-amazonaws-drs-elasticdisasterrecoveryservice",
+    "services/service-com-amazonaws-dsql-dsql",
+    "services/service-com-amazonaws-dynamodb-dynamodb-20120810",
+    "services/service-com-amazonaws-dynamodbstreams-dynamodbstreams-20120810",
+    "services/service-com-amazonaws-ebs-ebs",
+    "services/service-com-amazonaws-ec2-amazonec2",
+    "services/service-com-amazonaws-ec2instanceconnect-awsec2instanceconnectservice",
+    "services/service-com-amazonaws-ecr-amazonec2containerregistry-v20150921",
+    "services/service-com-amazonaws-ecrpublic-spencerfrontendservice",
+    "services/service-com-amazonaws-ecs-amazonec2containerservicev20141113",
+    "services/service-com-amazonaws-efs-magnolioapiservice-v20150201",
+    "services/service-com-amazonaws-eks-awswesleyfrontend",
+    "services/service-com-amazonaws-eksauth-eksauthfrontend",
+    "services/service-com-amazonaws-elasticache-amazonelasticachev9",
+    "services/service-com-amazonaws-elasticbeanstalk-awselasticbeanstalkservice",
+    "services/service-com-amazonaws-elasticloadbalancing-elasticloadbalancing-v7",
+    "services/service-com-amazonaws-elasticloadbalancingv2-elasticloadbalancing-v10",
+    "services/service-com-amazonaws-elasticsearchservice-amazonelasticsearchservice2015",
+    "services/service-com-amazonaws-elbproxy-elbproxy",
+    "services/service-com-amazonaws-elementalinference-elementalinference",
+    "services/service-com-amazonaws-emr-elasticmapreduce",
+    "services/service-com-amazonaws-emrcontainers-awschicagowebservice",
+    "services/service-com-amazonaws-emrserverless-awstoledowebservice",
+    "services/service-com-amazonaws-endusermessaging-endusermessaging",
+    "services/service-com-amazonaws-entityresolution-awsveniceservice",
+    "services/service-com-amazonaws-eventbridge-awsevents",
+    "services/service-com-amazonaws-eventbridgev2-awseventsv2",
+    "services/service-com-amazonaws-evs-amazonelasticvmwareservice",
+    "services/service-com-amazonaws-firehose-firehose-20150804",
+    "services/service-com-amazonaws-fis-faultinjectionsimulator",
+    "services/service-com-amazonaws-fms-awsfms-20180101",
+    "services/service-com-amazonaws-forecast-amazonforecast",
+    "services/service-com-amazonaws-forecastquery-amazonforecastruntime",
+    "services/service-com-amazonaws-frauddetector-awshawksnestservicefacade",
+    "services/service-com-amazonaws-freetier-awsfreetierservice",
+    "services/service-com-amazonaws-fsx-awssimbaapiservice-v20180301",
+    "services/service-com-amazonaws-gamelift-gamelift",
+    "services/service-com-amazonaws-gameliftstreams-gameliftstreams",
+    "services/service-com-amazonaws-geomaps-mapsservice",
+    "services/service-com-amazonaws-geoplaces-placesservice",
+    "services/service-com-amazonaws-georoutes-routesservice",
+    "services/service-com-amazonaws-glacier-glacier",
+    "services/service-com-amazonaws-globalaccelerator-globalaccelerator-v20180706",
+    "services/service-com-amazonaws-glue-awsglue",
+    "services/service-com-amazonaws-grafana-awsgrafanacontrolplane",
+    "services/service-com-amazonaws-greengrass-greengrass",
+    "services/service-com-amazonaws-greengrassv2-greengrassv2",
+    "services/service-com-amazonaws-groundstation-groundstation",
+    "services/service-com-amazonaws-guardduty-guarddutyapiservice",
+    "services/service-com-amazonaws-health-awshealth-20160804",
+    "services/service-com-amazonaws-healthlake-healthlake",
+    "services/service-com-amazonaws-iam-awsidentitymanagementv20100508",
+    "services/service-com-amazonaws-iamtoolbox-authrequestservice",
+    "services/service-com-amazonaws-identitystore-awsidentitystore",
+    "services/service-com-amazonaws-imagebuilder-imagebuilder",
+    "services/service-com-amazonaws-inspector-inspectorservice",
+    "services/service-com-amazonaws-inspector2-inspector2",
+    "services/service-com-amazonaws-inspectorscan-inspectorscan",
+    "services/service-com-amazonaws-interconnect-interconnect",
+    "services/service-com-amazonaws-internetmonitor-internetmonitor20210603",
+    "services/service-com-amazonaws-invoicing-invoicing",
+    "services/service-com-amazonaws-iot-awsiotservice",
+    "services/service-com-amazonaws-iotdataplane-iotmoonrakerservice",
+    "services/service-com-amazonaws-iotdeviceadvisor-iotsenateservice",
+    "services/service-com-amazonaws-iotfleetwise-iotautobahncontrolplane",
+    "services/service-com-amazonaws-iotjobsdataplane-iotlaserthingjobmanagerexternalservice",
+    "services/service-com-amazonaws-iotmanagedintegrations-iotmanagedintegrations",
+    "services/service-com-amazonaws-iotsecuretunneling-iotsecuredtunneling",
+    "services/service-com-amazonaws-iotsitewise-awsiotsitewise",
+    "services/service-com-amazonaws-iotthingsgraph-iotthingsgraphfrontendservice",
+    "services/service-com-amazonaws-iottwinmaker-awsiottwinmaker",
+    "services/service-com-amazonaws-iotwireless-iotwireless",
+    "services/service-com-amazonaws-ivs-amazoninteractivevideoservice",
+    "services/service-com-amazonaws-ivschat-amazoninteractivevideoservicechat",
+    "services/service-com-amazonaws-ivsrealtime-amazoninteractivevideoservicerealtime",
+    "services/service-com-amazonaws-kafka-kafka",
+    "services/service-com-amazonaws-kafkaconnect-kafkaconnect",
+    "services/service-com-amazonaws-kendra-awskendrafrontendservice",
+    "services/service-com-amazonaws-kendraranking-awskendrarerankingfrontendservice",
+    "services/service-com-amazonaws-keyspaces-keyspacesservice",
+    "services/service-com-amazonaws-keyspacesstreams-keyspacesstreams",
+    "services/service-com-amazonaws-kinesis-kinesis-20131202",
+    "services/service-com-amazonaws-kinesisanalytics-kinesisanalytics-20150814",
+    "services/service-com-amazonaws-kinesisanalyticsv2-kinesisanalytics-20180523",
+    "services/service-com-amazonaws-kinesisvideo-kinesisvideo-20170930",
+    "services/service-com-amazonaws-kinesisvideoarchivedmedia-awsacuityreader",
+    "services/service-com-amazonaws-kinesisvideomedia-awsacuityinletservice",
+    "services/service-com-amazonaws-kinesisvideosignaling-awsacuitysignalingservice",
+    "services/service-com-amazonaws-kinesisvideowebrtcstorage-awsacuityroutingservicelambda",
+    "services/service-com-amazonaws-kms-trentservice",
+    "services/service-com-amazonaws-lakeformation-awslakeformation",
+    "services/service-com-amazonaws-lambda-awsgirapiservice",
+    "services/service-com-amazonaws-lambdacore-lambdacoreapiservice",
+    "services/service-com-amazonaws-lambdamicrovms-lambdamicrovms",
+    "services/service-com-amazonaws-lambdaweb-lambdaweb",
+    "services/service-com-amazonaws-launchwizard-launchwizard",
+    "services/service-com-amazonaws-lexmodelbuildingservice-awsdeepsensemodelbuildingservice",
+    "services/service-com-amazonaws-lexmodelsv2-lexmodelbuildingservicev2",
+    "services/service-com-amazonaws-lexruntimeservice-awsdeepsenseruntimeservice",
+    "services/service-com-amazonaws-lexruntimev2-awsdeepsenseruntimeserviceapi2-0",
+    "services/service-com-amazonaws-licensemanager-awslicensemanager",
+    "services/service-com-amazonaws-licensemanagerlinuxsubscriptions-licensemanagerlinuxsubscriptions",
+    "services/service-com-amazonaws-licensemanagerusersubscriptions-licensemanagerusersubscriptions",
+    "services/service-com-amazonaws-lightsail-lightsail-20161128",
+    "services/service-com-amazonaws-location-locationservice",
+    "services/service-com-amazonaws-lookoutequipment-awslookoutequipmentfrontendservice",
+    "services/service-com-amazonaws-m2-awssupernovacontrolplaneservice",
+    "services/service-com-amazonaws-machinelearning-amazonml-20141212",
+    "services/service-com-amazonaws-macie2-macie2",
+    "services/service-com-amazonaws-mailmanager-mailmanagersvc",
+    "services/service-com-amazonaws-managedblockchain-taigawebservice",
+    "services/service-com-amazonaws-managedblockchainquery-tietonchainqueryservice",
+    "services/service-com-amazonaws-marketplaceagreement-awsmpcommerceservice-v20200301",
+    "services/service-com-amazonaws-marketplacecatalog-awsmpseymour",
+    "services/service-com-amazonaws-marketplacecommerceanalytics-marketplacecommerceanalytics20150701",
+    "services/service-com-amazonaws-marketplacedeployment-awsmpdeploymentparametersservice",
+    "services/service-com-amazonaws-marketplacediscovery-awsmarketplacediscovery",
+    "services/service-com-amazonaws-marketplaceentitlementservice-awsmpentitlementservice",
+    "services/service-com-amazonaws-marketplacemetering-awsmpmeteringservice",
+    "services/service-com-amazonaws-marketplacereporting-awsmarketplacereporting",
+    "services/service-com-amazonaws-mediaconnect-mediaconnect",
+    "services/service-com-amazonaws-mediaconvert-mediaconvert",
+    "services/service-com-amazonaws-medialive-medialive",
+    "services/service-com-amazonaws-mediapackage-mediapackage",
+    "services/service-com-amazonaws-mediapackagev2-mediapackagev2",
+    "services/service-com-amazonaws-mediapackagevod-mediapackagevod",
+    "services/service-com-amazonaws-mediastore-mediastore-20170901",
+    "services/service-com-amazonaws-mediastoredata-mediastoreobject-20170901",
+    "services/service-com-amazonaws-mediatailor-mediatailor",
+    "services/service-com-amazonaws-medicalimaging-ahigatewayservice",
+    "services/service-com-amazonaws-memorydb-amazonmemorydb",
+    "services/service-com-amazonaws-mgn-applicationmigrationservice",
+    "services/service-com-amazonaws-migrationhub-awsmigrationhub",
+    "services/service-com-amazonaws-migrationhubconfig-awsmigrationhubmultiaccountservice",
+    "services/service-com-amazonaws-migrationhuborchestrator-awsmigrationhuborchestrator",
+    "services/service-com-amazonaws-migrationhubrefactorspaces-refactorspaces",
+    "services/service-com-amazonaws-migrationhubstrategy-awsmigrationhubstrategyrecommendation",
+    "services/service-com-amazonaws-mpa-awsfluffycoreservice",
+    "services/service-com-amazonaws-mq-mq",
+    "services/service-com-amazonaws-mturk-mturkrequesterservicev20170117",
+    "services/service-com-amazonaws-mwaa-amazonmwaa",
+    "services/service-com-amazonaws-mwaaserverless-amazonmwaaserverless",
+    "services/service-com-amazonaws-neptune-amazonrdsv19",
+    "services/service-com-amazonaws-neptunedata-amazonneptunedataplane",
+    "services/service-com-amazonaws-neptunegraph-amazonneptunegraph",
+    "services/service-com-amazonaws-networkfirewall-networkfirewall-20201112",
+    "services/service-com-amazonaws-networkflowmonitor-networkflowmonitor",
+    "services/service-com-amazonaws-networkmanager-networkmanager",
+    "services/service-com-amazonaws-networkmonitor-networkmonitor",
+    "services/service-com-amazonaws-networksecuritymanager-piccolocustomerapiservice",
+    "services/service-com-amazonaws-notifications-notifications",
+    "services/service-com-amazonaws-notificationscontacts-notificationscontacts",
+    "services/service-com-amazonaws-novaact-amazonnovaagentsdataplane",
+    "services/service-com-amazonaws-oam-oamservice",
+    "services/service-com-amazonaws-observabilityadmin-observabilityadmin",
+    "services/service-com-amazonaws-odb-odb",
+    "services/service-com-amazonaws-omics-omics",
+    "services/service-com-amazonaws-opensearch-amazonopensearchservice",
+    "services/service-com-amazonaws-opensearchmemory-opensearchmemory",
+    "services/service-com-amazonaws-opensearchserverless-opensearchserverless",
+    "services/service-com-amazonaws-organizations-awsorganizationsv20161128",
+    "services/service-com-amazonaws-osis-amazonopensearchingestionservice",
+    "services/service-com-amazonaws-outposts-outpostsolafservice",
+    "services/service-com-amazonaws-partnercentralaccount-partnercentralaccount",
+    "services/service-com-amazonaws-partnercentralanalytics-partnercentralanalytics",
+    "services/service-com-amazonaws-partnercentralbenefits-partnercentralbenefitsservice",
+    "services/service-com-amazonaws-partnercentralchannel-partnercentralchannel",
+    "services/service-com-amazonaws-partnercentralmarketing-awspartnerdemandgenerator",
+    "services/service-com-amazonaws-partnercentralrevenuemeasurement-partnercentralrevenuemeasurement",
+    "services/service-com-amazonaws-partnercentralselling-awspartnercentralselling",
+    "services/service-com-amazonaws-paymentcryptography-paymentcryptographycontrolplane",
+    "services/service-com-amazonaws-paymentcryptographydata-paymentcryptographydataplane",
+    "services/service-com-amazonaws-payments-awspayments",
+    "services/service-com-amazonaws-pcaconnectorad-pcaconnectorad",
+    "services/service-com-amazonaws-pcaconnectorscep-pcaconnectorscep",
+    "services/service-com-amazonaws-pcs-awsparallelcomputingservice",
+    "services/service-com-amazonaws-personalize-amazonpersonalize",
+    "services/service-com-amazonaws-personalizeevents-amazonpersonalizeevents",
+    "services/service-com-amazonaws-personalizeruntime-amazonpersonalizeruntime",
+    "services/service-com-amazonaws-pi-performanceinsightsv20180227",
+    "services/service-com-amazonaws-pinpoint-pinpoint",
+    "services/service-com-amazonaws-pinpointemail-amazonpinpointemailservice",
+    "services/service-com-amazonaws-pinpointsmsvoice-pinpointsmsvoice",
+    "services/service-com-amazonaws-pinpointsmsvoicev2-pinpointsmsvoicev2",
+    "services/service-com-amazonaws-pipes-pipes",
+    "services/service-com-amazonaws-polly-parrot-v1",
+    "services/service-com-amazonaws-pricing-awspricelistservice",
+    "services/service-com-amazonaws-pricingplanmanager-awspricingplanmanager",
+    "services/service-com-amazonaws-proton-awsproton20200720",
+    "services/service-com-amazonaws-qapps-qappsservice",
+    "services/service-com-amazonaws-qbusiness-expertq",
+    "services/service-com-amazonaws-qconnect-wisdomservice",
+    "services/service-com-amazonaws-quicksight-quicksight-20180401",
+    "services/service-com-amazonaws-ram-amazonresourcesharing",
+    "services/service-com-amazonaws-rbin-amazonrecyclebin",
+    "services/service-com-amazonaws-rds-amazonrdsv19",
+    "services/service-com-amazonaws-rdsdata-rdsdataservice",
+    "services/service-com-amazonaws-redshift-redshiftserviceversion20121201",
+    "services/service-com-amazonaws-redshiftdata-redshiftdata",
+    "services/service-com-amazonaws-redshiftserverless-redshiftserverless",
+    "services/service-com-amazonaws-rekognition-rekognitionservice",
+    "services/service-com-amazonaws-repostspace-repostspace",
+    "services/service-com-amazonaws-resiliencehub-awsresiliencehub",
+    "services/service-com-amazonaws-resiliencehubv2-ngrhservicecore",
+    "services/service-com-amazonaws-resourceexplorer2-resourceexplorer",
+    "services/service-com-amazonaws-resourcegroups-ardi",
+    "services/service-com-amazonaws-resourcegroupstaggingapi-resourcegroupstaggingapi-20170126",
+    "services/service-com-amazonaws-rolesanywhere-rolesanywhere",
+    "services/service-com-amazonaws-route53-awsdnsv20130401",
+    "services/service-com-amazonaws-route53domains-route53domains-v20140515",
+    "services/service-com-amazonaws-route53globalresolver-ec2dnsglobalresolvercustomerapi",
+    "services/service-com-amazonaws-route53profiles-route53profiles",
+    "services/service-com-amazonaws-route53recoverycluster-togglecustomerapi",
+    "services/service-com-amazonaws-route53recoverycontrolconfig-route53recoverycontrolconfig",
+    "services/service-com-amazonaws-route53recoveryreadiness-route53recoveryreadiness",
+    "services/service-com-amazonaws-route53resolver-route53resolver",
+    "services/service-com-amazonaws-rtbfabric-rtbfabric",
+    "services/service-com-amazonaws-rum-rum",
+    "services/service-com-amazonaws-s3-amazons3",
+    "services/service-com-amazonaws-s3control-awss3controlservicev20180820",
+    "services/service-com-amazonaws-s3files-s3files",
+    "services/service-com-amazonaws-s3outposts-s3outposts",
+    "services/service-com-amazonaws-s3tables-s3tablebuckets",
+    "services/service-com-amazonaws-s3vectors-s3vectors",
+    "services/service-com-amazonaws-sagemaker-sagemaker",
+    "services/service-com-amazonaws-sagemakera2iruntime-amazonsagemakera2iruntime",
+    "services/service-com-amazonaws-sagemakeredge-amazonsagemakeredge",
+    "services/service-com-amazonaws-sagemakerfeaturestoreruntime-amazonsagemakerfeaturestoreruntime",
+    "services/service-com-amazonaws-sagemakergatewayruntime-globalinferencegatewayruntime",
+    "services/service-com-amazonaws-sagemakergeospatial-sagemakergeospatial",
+    "services/service-com-amazonaws-sagemakerinferencerouterruntime-sagemakerinferencerouterruntime",
+    "services/service-com-amazonaws-sagemakerjobruntime-agenticrftruntimeservice",
+    "services/service-com-amazonaws-sagemakermetrics-sagemakermetricsservice",
+    "services/service-com-amazonaws-sagemakerruntime-amazonsagemakerruntime",
+    "services/service-com-amazonaws-sagemakerruntimehttp2-amazonsagemakerruntimehttp2",
+    "services/service-com-amazonaws-sagemakertrainingsessionruntime-legorouterservice",
+    "services/service-com-amazonaws-savingsplans-awssavingsplan",
+    "services/service-com-amazonaws-scheduler-awschronosservice",
+    "services/service-com-amazonaws-schemas-schemas",
+    "services/service-com-amazonaws-secretsmanager-secretsmanager",
+    "services/service-com-amazonaws-securityagent-securityagent",
+    "services/service-com-amazonaws-securityhub-securityhubapiservice",
+    "services/service-com-amazonaws-securityir-securityincidentresponse",
+    "services/service-com-amazonaws-securitylake-securitylake",
+    "services/service-com-amazonaws-serverlessapplicationrepository-serverlessapplicationrepository",
+    "services/service-com-amazonaws-servicecatalog-aws242servicecatalogservice",
+    "services/service-com-amazonaws-servicecatalogappregistry-aws242appregistry",
+    "services/service-com-amazonaws-servicediscovery-route53autonaming-v20170314",
+    "services/service-com-amazonaws-servicequotas-servicequotasv20190624",
+    "services/service-com-amazonaws-ses-simpleemailservice",
+    "services/service-com-amazonaws-sesv2-simpleemailservice-v2",
+    "services/service-com-amazonaws-sfn-awsstepfunctions",
+    "services/service-com-amazonaws-shield-awsshield-20160616",
+    "services/service-com-amazonaws-signer-wallabyservice",
+    "services/service-com-amazonaws-signerdata-signerdataplane",
+    "services/service-com-amazonaws-signin-signin",
+    "services/service-com-amazonaws-simpledbv2-simpledbv2",
+    "services/service-com-amazonaws-snowball-awsiesnowballjobmanagementservice",
+    "services/service-com-amazonaws-snowdevicemanagement-snowdevicemanagement",
+    "services/service-com-amazonaws-sns-amazonsimplenotificationservice",
+    "services/service-com-amazonaws-socialmessaging-socialmessaging",
+    "services/service-com-amazonaws-sqs-amazonsqs",
+    "services/service-com-amazonaws-ssm-amazonssm",
+    "services/service-com-amazonaws-ssmcontacts-ssmcontacts",
+    "services/service-com-amazonaws-ssmguiconnect-ssmguiconnect",
+    "services/service-com-amazonaws-ssmincidents-ssmincidents",
+    "services/service-com-amazonaws-ssmquicksetup-quicksetup",
+    "services/service-com-amazonaws-ssmsap-ssmsap",
+    "services/service-com-amazonaws-sso-swbportalservice",
+    "services/service-com-amazonaws-ssoadmin-swbexternalservice",
+    "services/service-com-amazonaws-ssooidc-awsssooidcservice",
+    "services/service-com-amazonaws-startups-startups",
+    "services/service-com-amazonaws-storagegateway-storagegateway-20130630",
+    "services/service-com-amazonaws-sts-awssecuritytokenservicev20110615",
+    "services/service-com-amazonaws-supplychain-galaxypublicapigateway",
+    "services/service-com-amazonaws-support-awssupport-20130415",
+    "services/service-com-amazonaws-supportapp-supportapp",
+    "services/service-com-amazonaws-supportauthz-supportauthz",
+    "services/service-com-amazonaws-sustainability-awssustainabilityapiservice",
+    "services/service-com-amazonaws-swf-simpleworkflowservice",
+    "services/service-com-amazonaws-synthetics-synthetics",
+    "services/service-com-amazonaws-taxsettings-taxsettings",
+    "services/service-com-amazonaws-textract-textract",
+    "services/service-com-amazonaws-timestreaminfluxdb-amazontimestreaminfluxdb",
+    "services/service-com-amazonaws-timestreamquery-timestream-20181101",
+    "services/service-com-amazonaws-timestreamwrite-timestream-20181101",
+    "services/service-com-amazonaws-transcribe-transcribe",
+    "services/service-com-amazonaws-transcribestreaming-transcribe",
+    "services/service-com-amazonaws-transfer-transferservice",
+    "services/service-com-amazonaws-translate-awsshinefrontendservice-20170701",
+    "services/service-com-amazonaws-trustedadvisor-trustedadvisor",
+    "services/service-com-amazonaws-uxc-awsaccountuxsetting",
+    "services/service-com-amazonaws-verifiedpermissions-verifiedpermissions",
+    "services/service-com-amazonaws-voiceid-voiceid",
+    "services/service-com-amazonaws-vpclattice-mercurycontrolplane",
+    "services/service-com-amazonaws-waf-awswaf-20150824",
+    "services/service-com-amazonaws-wafregional-awswaf-regional-20161128",
+    "services/service-com-amazonaws-wafv2-awswaf-20190729",
+    "services/service-com-amazonaws-wellarchitected-wellarchitectedapiservicelambda",
+    "services/service-com-amazonaws-wickr-wickradminapi",
+    "services/service-com-amazonaws-wisdom-wisdomservice",
+    "services/service-com-amazonaws-workdocs-awsgorillaboyservice",
+    "services/service-com-amazonaws-workmail-workmailservice",
+    "services/service-com-amazonaws-workmailmessageflow-giraffemessageintransitservice",
+    "services/service-com-amazonaws-workspaces-workspacesservice",
+    "services/service-com-amazonaws-workspacesinstances-eucmifrontendapiservice",
+    "services/service-com-amazonaws-workspacesthinclient-thinclient",
+    "services/service-com-amazonaws-workspacesweb-awserminecontrolplaneservice",
+    "services/service-com-amazonaws-xray-awsxray",
+    "core/router",
+    "core/embedded",
+]
+exclude = [
+    "vendor/smithy-macros",
+    "vendor/smithy-schema-server",
+    "vendor/smithy-server-runtime",
+    "vendor/server",
+    "vendor/engine",
+    "vendor/build-support",
+    "vendor/emulator-telemetry",
+    "vendor/emulator-paths",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "CC0-1.0"
+
+# Debuginfo is the largest term in this workspace's build time and disk, and
+# nothing reads it — the emulator is exercised over HTTP, not in a debugger.
+# Line tables keep panic backtraces. `profile.test` inherits `dev`.
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+# Workspace-local crates
+service-com-amazonaws-abusesignal-abusereportapi = { path = "services/service-com-amazonaws-abusesignal-abusereportapi" }
+service-com-amazonaws-accessanalyzer-accessanalyzer = { path = "services/service-com-amazonaws-accessanalyzer-accessanalyzer" }
+service-com-amazonaws-account-account = { path = "services/service-com-amazonaws-account-account" }
+service-com-amazonaws-accountaccess-awsaccountaccess = { path = "services/service-com-amazonaws-accountaccess-awsaccountaccess" }
+service-com-amazonaws-accountaccessruntime-awsaccountaccessruntime = { path = "services/service-com-amazonaws-accountaccessruntime-awsaccountaccessruntime" }
+service-com-amazonaws-acm-certificatemanager = { path = "services/service-com-amazonaws-acm-certificatemanager" }
+service-com-amazonaws-acmpca-acmprivateca = { path = "services/service-com-amazonaws-acmpca-acmprivateca" }
+service-com-amazonaws-agentdiscovery-belfryglobaldp = { path = "services/service-com-amazonaws-agentdiscovery-belfryglobaldp" }
+service-com-amazonaws-agentregistry-agentregistry = { path = "services/service-com-amazonaws-agentregistry-agentregistry" }
+service-com-amazonaws-agentregistrycontrol-agentregistrycontrol = { path = "services/service-com-amazonaws-agentregistrycontrol-agentregistrycontrol" }
+service-com-amazonaws-aiops-aiops = { path = "services/service-com-amazonaws-aiops-aiops" }
+service-com-amazonaws-amp-amazonprometheusservice = { path = "services/service-com-amazonaws-amp-amazonprometheusservice" }
+service-com-amazonaws-amplify-amplify = { path = "services/service-com-amazonaws-amplify-amplify" }
+service-com-amazonaws-amplifybackend-amplifybackend = { path = "services/service-com-amazonaws-amplifybackend-amplifybackend" }
+service-com-amazonaws-amplifygen3-omega = { path = "services/service-com-amazonaws-amplifygen3-omega" }
+service-com-amazonaws-amplifyuibuilder-amplifyuibuilder = { path = "services/service-com-amazonaws-amplifyuibuilder-amplifyuibuilder" }
+service-com-amazonaws-apigateway-backplanecontrolservice = { path = "services/service-com-amazonaws-apigateway-backplanecontrolservice" }
+service-com-amazonaws-apigatewaymanagementapi-apigatewaymanagementapi = { path = "services/service-com-amazonaws-apigatewaymanagementapi-apigatewaymanagementapi" }
+service-com-amazonaws-apigatewayv2-apigatewayv2 = { path = "services/service-com-amazonaws-apigatewayv2-apigatewayv2" }
+service-com-amazonaws-apiportal-apiportalcontrolservice = { path = "services/service-com-amazonaws-apiportal-apiportalcontrolservice" }
+service-com-amazonaws-appconfig-amazonappconfig = { path = "services/service-com-amazonaws-appconfig-amazonappconfig" }
+service-com-amazonaws-appconfigcloudextension-appconfig = { path = "services/service-com-amazonaws-appconfigcloudextension-appconfig" }
+service-com-amazonaws-appconfigdata-appconfigdata = { path = "services/service-com-amazonaws-appconfigdata-appconfigdata" }
+service-com-amazonaws-appfabric-fabricfrontendservice = { path = "services/service-com-amazonaws-appfabric-fabricfrontendservice" }
+service-com-amazonaws-appflow-sandstoneconfigurationservicelambda = { path = "services/service-com-amazonaws-appflow-sandstoneconfigurationservicelambda" }
+service-com-amazonaws-appintegrations-amazonappintegrationservice = { path = "services/service-com-amazonaws-appintegrations-amazonappintegrationservice" }
+service-com-amazonaws-applicationautoscaling-anyscalefrontendservice = { path = "services/service-com-amazonaws-applicationautoscaling-anyscalefrontendservice" }
+service-com-amazonaws-applicationcostprofiler-awsapplicationcostprofiler = { path = "services/service-com-amazonaws-applicationcostprofiler-awsapplicationcostprofiler" }
+service-com-amazonaws-applicationdiscoveryservice-awsposeidonservice-v2015-11-01 = { path = "services/service-com-amazonaws-applicationdiscoveryservice-awsposeidonservice-v2015-11-01" }
+service-com-amazonaws-applicationinsights-ec2windowsbarleyservice = { path = "services/service-com-amazonaws-applicationinsights-ec2windowsbarleyservice" }
+service-com-amazonaws-applicationsignals-applicationsignals = { path = "services/service-com-amazonaws-applicationsignals-applicationsignals" }
+service-com-amazonaws-appmesh-appmesh = { path = "services/service-com-amazonaws-appmesh-appmesh" }
+service-com-amazonaws-appmonetization-awsmonetizationaifrontend = { path = "services/service-com-amazonaws-appmonetization-awsmonetizationaifrontend" }
+service-com-amazonaws-apprunner-apprunner = { path = "services/service-com-amazonaws-apprunner-apprunner" }
+service-com-amazonaws-appstream-photonadminproxyservice = { path = "services/service-com-amazonaws-appstream-photonadminproxyservice" }
+service-com-amazonaws-appsync-awsdeepdishcontrolplaneservice = { path = "services/service-com-amazonaws-appsync-awsdeepdishcontrolplaneservice" }
+service-com-amazonaws-arcregionswitch-arcregionswitch = { path = "services/service-com-amazonaws-arcregionswitch-arcregionswitch" }
+service-com-amazonaws-arczonalshift-percdataplane = { path = "services/service-com-amazonaws-arczonalshift-percdataplane" }
+service-com-amazonaws-artifact-artifact = { path = "services/service-com-amazonaws-artifact-artifact" }
+service-com-amazonaws-assurance-assurance = { path = "services/service-com-amazonaws-assurance-assurance" }
+service-com-amazonaws-athena-amazonathena = { path = "services/service-com-amazonaws-athena-amazonathena" }
+service-com-amazonaws-auditmanager-bedrockassessmentmanagerlambda = { path = "services/service-com-amazonaws-auditmanager-bedrockassessmentmanagerlambda" }
+service-com-amazonaws-autoscaling-autoscaling-2011-01-01 = { path = "services/service-com-amazonaws-autoscaling-autoscaling-2011-01-01" }
+service-com-amazonaws-autoscalingplans-anyscalescalingplannerfrontendservice = { path = "services/service-com-amazonaws-autoscalingplans-anyscalescalingplannerfrontendservice" }
+service-com-amazonaws-b2bi-b2bi = { path = "services/service-com-amazonaws-b2bi-b2bi" }
+service-com-amazonaws-backup-cryocontrollerusermanager = { path = "services/service-com-amazonaws-backup-cryocontrollerusermanager" }
+service-com-amazonaws-backupexternal-backupexternal = { path = "services/service-com-amazonaws-backupexternal-backupexternal" }
+service-com-amazonaws-backupgateway-backuponpremises-v20210101 = { path = "services/service-com-amazonaws-backupgateway-backuponpremises-v20210101" }
+service-com-amazonaws-backupsearch-cryobackupsearchservice = { path = "services/service-com-amazonaws-backupsearch-cryobackupsearchservice" }
+service-com-amazonaws-batch-awsbatchv20160810 = { path = "services/service-com-amazonaws-batch-awsbatchv20160810" }
+service-com-amazonaws-bcmdashboards-awsbcmdashboardsservice = { path = "services/service-com-amazonaws-bcmdashboards-awsbcmdashboardsservice" }
+service-com-amazonaws-bcmdataexports-awsbillingandcostmanagementdataexports = { path = "services/service-com-amazonaws-bcmdataexports-awsbillingandcostmanagementdataexports" }
+service-com-amazonaws-bcmpricingcalculator-awsbcmpricingcalculator = { path = "services/service-com-amazonaws-bcmpricingcalculator-awsbcmpricingcalculator" }
+service-com-amazonaws-bcmrecommendedactions-awsbillingandcostmanagementrecommendedactions = { path = "services/service-com-amazonaws-bcmrecommendedactions-awsbillingandcostmanagementrecommendedactions" }
+service-com-amazonaws-bedrock-amazonbedrockcontrolplaneservice = { path = "services/service-com-amazonaws-bedrock-amazonbedrockcontrolplaneservice" }
+service-com-amazonaws-bedrockagent-amazonbedrockagentbuildtimelambda = { path = "services/service-com-amazonaws-bedrockagent-amazonbedrockagentbuildtimelambda" }
+service-com-amazonaws-bedrockagentcore-amazonbedrockagentcore = { path = "services/service-com-amazonaws-bedrockagentcore-amazonbedrockagentcore" }
+service-com-amazonaws-bedrockagentcorecontrol-amazonbedrockagentcorecontrol = { path = "services/service-com-amazonaws-bedrockagentcorecontrol-amazonbedrockagentcorecontrol" }
+service-com-amazonaws-bedrockagentruntime-amazonbedrockagentruntimeservice = { path = "services/service-com-amazonaws-bedrockagentruntime-amazonbedrockagentruntimeservice" }
+service-com-amazonaws-bedrockdataautomation-amazonbedrockkeystonebuildtimeservice = { path = "services/service-com-amazonaws-bedrockdataautomation-amazonbedrockkeystonebuildtimeservice" }
+service-com-amazonaws-bedrockdataautomationruntime-amazonbedrockkeystoneruntimeservice = { path = "services/service-com-amazonaws-bedrockdataautomationruntime-amazonbedrockkeystoneruntimeservice" }
+service-com-amazonaws-bedrockruntime-amazonbedrockfrontendservice = { path = "services/service-com-amazonaws-bedrockruntime-amazonbedrockfrontendservice" }
+service-com-amazonaws-billing-awsbilling = { path = "services/service-com-amazonaws-billing-awsbilling" }
+service-com-amazonaws-billingconductor-awsbillingconductor = { path = "services/service-com-amazonaws-billingconductor-awsbillingconductor" }
+service-com-amazonaws-braket-braket = { path = "services/service-com-amazonaws-braket-braket" }
+service-com-amazonaws-budgets-awsbudgetservicegateway = { path = "services/service-com-amazonaws-budgets-awsbudgetservicegateway" }
+service-com-amazonaws-chatbot-wheatleyorchestration-20171011 = { path = "services/service-com-amazonaws-chatbot-wheatleyorchestration-20171011" }
+service-com-amazonaws-chime-ucbuzzconsoleservice = { path = "services/service-com-amazonaws-chime-ucbuzzconsoleservice" }
+service-com-amazonaws-chimesdkidentity-chimeidentityservice = { path = "services/service-com-amazonaws-chimesdkidentity-chimeidentityservice" }
+service-com-amazonaws-chimesdkmediapipelines-chimesdkmediapipelinesservice = { path = "services/service-com-amazonaws-chimesdkmediapipelines-chimesdkmediapipelinesservice" }
+service-com-amazonaws-chimesdkmeetings-chimemeetingssdkservice = { path = "services/service-com-amazonaws-chimesdkmeetings-chimemeetingssdkservice" }
+service-com-amazonaws-chimesdkmessaging-chimemessagingservice = { path = "services/service-com-amazonaws-chimesdkmessaging-chimemessagingservice" }
+service-com-amazonaws-chimesdkvoice-chimesdktelephonyservice = { path = "services/service-com-amazonaws-chimesdkvoice-chimesdktelephonyservice" }
+service-com-amazonaws-cleanrooms-awsbastioncontrolplaneservicelambda = { path = "services/service-com-amazonaws-cleanrooms-awsbastioncontrolplaneservicelambda" }
+service-com-amazonaws-cleanroomsml-awsstarkcontrolservice = { path = "services/service-com-amazonaws-cleanroomsml-awsstarkcontrolservice" }
+service-com-amazonaws-cloud9-awscloud9workspacemanagementservice = { path = "services/service-com-amazonaws-cloud9-awscloud9workspacemanagementservice" }
+service-com-amazonaws-cloudcontrol-cloudapiservice = { path = "services/service-com-amazonaws-cloudcontrol-cloudapiservice" }
+service-com-amazonaws-clouddirectory-amazonclouddirectory-20170111 = { path = "services/service-com-amazonaws-clouddirectory-amazonclouddirectory-20170111" }
+service-com-amazonaws-cloudextensions-controlplane = { path = "services/service-com-amazonaws-cloudextensions-controlplane" }
+service-com-amazonaws-cloudformation-cloudformation = { path = "services/service-com-amazonaws-cloudformation-cloudformation" }
+service-com-amazonaws-cloudfront-cloudfront2020-05-31 = { path = "services/service-com-amazonaws-cloudfront-cloudfront2020-05-31" }
+service-com-amazonaws-cloudfrontkeyvaluestore-cloudfrontkeyvaluestore = { path = "services/service-com-amazonaws-cloudfrontkeyvaluestore-cloudfrontkeyvaluestore" }
+service-com-amazonaws-cloudhsm-cloudhsmfrontendservice = { path = "services/service-com-amazonaws-cloudhsm-cloudhsmfrontendservice" }
+service-com-amazonaws-cloudhsmv2-baldrapiservice = { path = "services/service-com-amazonaws-cloudhsmv2-baldrapiservice" }
+service-com-amazonaws-cloudsearch-a9searchcloudconfigservice2013 = { path = "services/service-com-amazonaws-cloudsearch-a9searchcloudconfigservice2013" }
+service-com-amazonaws-cloudsearchdomain-amazoncloudsearch2013 = { path = "services/service-com-amazonaws-cloudsearchdomain-amazoncloudsearch2013" }
+service-com-amazonaws-cloudtrail-cloudtrail-20131101 = { path = "services/service-com-amazonaws-cloudtrail-cloudtrail-20131101" }
+service-com-amazonaws-cloudtraildata-cloudtraildataservice = { path = "services/service-com-amazonaws-cloudtraildata-cloudtraildataservice" }
+service-com-amazonaws-cloudwatch-graniteserviceversion20100801 = { path = "services/service-com-amazonaws-cloudwatch-graniteserviceversion20100801" }
+service-com-amazonaws-cloudwatchevents-awsevents = { path = "services/service-com-amazonaws-cloudwatchevents-awsevents" }
+service-com-amazonaws-cloudwatchlogs-logs-20140328 = { path = "services/service-com-amazonaws-cloudwatchlogs-logs-20140328" }
+service-com-amazonaws-cloudwatchomni-cloudwatchomnifrontend = { path = "services/service-com-amazonaws-cloudwatchomni-cloudwatchomnifrontend" }
+service-com-amazonaws-coda-coda-20261007 = { path = "services/service-com-amazonaws-coda-coda-20261007" }
+service-com-amazonaws-codaaccess-codaaccess-20261007 = { path = "services/service-com-amazonaws-codaaccess-codaaccess-20261007" }
+service-com-amazonaws-codeartifact-codeartifactcontrolplaneservice = { path = "services/service-com-amazonaws-codeartifact-codeartifactcontrolplaneservice" }
+service-com-amazonaws-codebuild-codebuild-20161006 = { path = "services/service-com-amazonaws-codebuild-codebuild-20161006" }
+service-com-amazonaws-codecatalyst-codecatalyst = { path = "services/service-com-amazonaws-codecatalyst-codecatalyst" }
+service-com-amazonaws-codecommit-codecommit-20150413 = { path = "services/service-com-amazonaws-codecommit-codecommit-20150413" }
+service-com-amazonaws-codeconnections-codeconnections-20231201 = { path = "services/service-com-amazonaws-codeconnections-codeconnections-20231201" }
+service-com-amazonaws-codedeploy-codedeploy-20141006 = { path = "services/service-com-amazonaws-codedeploy-codedeploy-20141006" }
+service-com-amazonaws-codeguruprofiler-codeguruprofiler = { path = "services/service-com-amazonaws-codeguruprofiler-codeguruprofiler" }
+service-com-amazonaws-codegurureviewer-awsgurufrontendservice = { path = "services/service-com-amazonaws-codegurureviewer-awsgurufrontendservice" }
+service-com-amazonaws-codegurusecurity-awscodegurusecurity = { path = "services/service-com-amazonaws-codegurusecurity-awscodegurusecurity" }
+service-com-amazonaws-codepipeline-codepipeline-20150709 = { path = "services/service-com-amazonaws-codepipeline-codepipeline-20150709" }
+service-com-amazonaws-codestarconnections-codestar-connections-20191201 = { path = "services/service-com-amazonaws-codestarconnections-codestar-connections-20191201" }
+service-com-amazonaws-codestarnotifications-codestarnotifications-20191015 = { path = "services/service-com-amazonaws-codestarnotifications-codestarnotifications-20191015" }
+service-com-amazonaws-cognitoidentity-awscognitoidentityservice = { path = "services/service-com-amazonaws-cognitoidentity-awscognitoidentityservice" }
+service-com-amazonaws-cognitoidentityprovider-awscognitoidentityproviderservice = { path = "services/service-com-amazonaws-cognitoidentityprovider-awscognitoidentityproviderservice" }
+service-com-amazonaws-cognitosync-awscognitosyncservice = { path = "services/service-com-amazonaws-cognitosync-awscognitosyncservice" }
+service-com-amazonaws-comprehend-comprehend-20171127 = { path = "services/service-com-amazonaws-comprehend-comprehend-20171127" }
+service-com-amazonaws-comprehendmedical-comprehendmedical-20181030 = { path = "services/service-com-amazonaws-comprehendmedical-comprehendmedical-20181030" }
+service-com-amazonaws-computeoptimizer-computeoptimizerservice = { path = "services/service-com-amazonaws-computeoptimizer-computeoptimizerservice" }
+service-com-amazonaws-computeoptimizerautomation-computeoptimizerautomationservice = { path = "services/service-com-amazonaws-computeoptimizerautomation-computeoptimizerautomationservice" }
+service-com-amazonaws-configservice-starlingdoveservice = { path = "services/service-com-amazonaws-configservice-starlingdoveservice" }
+service-com-amazonaws-connect-amazonconnectservice = { path = "services/service-com-amazonaws-connect-amazonconnectservice" }
+service-com-amazonaws-connectcampaigns-amazonconnectcampaignservice = { path = "services/service-com-amazonaws-connectcampaigns-amazonconnectcampaignservice" }
+service-com-amazonaws-connectcampaignsv2-amazonconnectcampaignservicev2 = { path = "services/service-com-amazonaws-connectcampaignsv2-amazonconnectcampaignservicev2" }
+service-com-amazonaws-connectcases-amazonconnectcases = { path = "services/service-com-amazonaws-connectcases-amazonconnectcases" }
+service-com-amazonaws-connectcontactlens-amazonconnectcontactlens = { path = "services/service-com-amazonaws-connectcontactlens-amazonconnectcontactlens" }
+service-com-amazonaws-connecthealth-connecthealth = { path = "services/service-com-amazonaws-connecthealth-connecthealth" }
+service-com-amazonaws-connectparticipant-amazonconnectparticipantservicelambda = { path = "services/service-com-amazonaws-connectparticipant-amazonconnectparticipantservicelambda" }
+service-com-amazonaws-connectscheduling-amazonconnectscheduling = { path = "services/service-com-amazonaws-connectscheduling-amazonconnectscheduling" }
+service-com-amazonaws-context-context = { path = "services/service-com-amazonaws-context-context" }
+service-com-amazonaws-continuum-continuumcontrolplane = { path = "services/service-com-amazonaws-continuum-continuumcontrolplane" }
+service-com-amazonaws-controlcatalog-controlcatalog = { path = "services/service-com-amazonaws-controlcatalog-controlcatalog" }
+service-com-amazonaws-controltower-awscontroltowerapis = { path = "services/service-com-amazonaws-controltower-awscontroltowerapis" }
+service-com-amazonaws-costandusagereportservice-awsorigamiservicegatewayservice = { path = "services/service-com-amazonaws-costandusagereportservice-awsorigamiservicegatewayservice" }
+service-com-amazonaws-costexplorer-awsinsightsindexservice = { path = "services/service-com-amazonaws-costexplorer-awsinsightsindexservice" }
+service-com-amazonaws-costoptimizationhub-costoptimizationhubservice = { path = "services/service-com-amazonaws-costoptimizationhub-costoptimizationhubservice" }
+service-com-amazonaws-credentialbroker-awstesseradataplane = { path = "services/service-com-amazonaws-credentialbroker-awstesseradataplane" }
+service-com-amazonaws-credentialbrokercontrol-awstesseracontrolplane = { path = "services/service-com-amazonaws-credentialbrokercontrol-awstesseracontrolplane" }
+service-com-amazonaws-customerprofiles-customerprofiles-20200815 = { path = "services/service-com-amazonaws-customerprofiles-customerprofiles-20200815" }
+service-com-amazonaws-databasemigrationservice-amazondmsv20160101 = { path = "services/service-com-amazonaws-databasemigrationservice-amazondmsv20160101" }
+service-com-amazonaws-databrew-awsgluedatabrew = { path = "services/service-com-amazonaws-databrew-awsgluedatabrew" }
+service-com-amazonaws-dataexchange-dataexchange = { path = "services/service-com-amazonaws-dataexchange-dataexchange" }
+service-com-amazonaws-datapipeline-datapipeline = { path = "services/service-com-amazonaws-datapipeline-datapipeline" }
+service-com-amazonaws-datasync-fmrsservice = { path = "services/service-com-amazonaws-datasync-fmrsservice" }
+service-com-amazonaws-datazone-datazone = { path = "services/service-com-amazonaws-datazone-datazone" }
+service-com-amazonaws-dax-amazondaxv3 = { path = "services/service-com-amazonaws-dax-amazondaxv3" }
+service-com-amazonaws-deadline-deadline = { path = "services/service-com-amazonaws-deadline-deadline" }
+service-com-amazonaws-detective-amazondetective = { path = "services/service-com-amazonaws-detective-amazondetective" }
+service-com-amazonaws-devicefarm-devicefarm-20150623 = { path = "services/service-com-amazonaws-devicefarm-devicefarm-20150623" }
+service-com-amazonaws-devopsagent-devopsagent = { path = "services/service-com-amazonaws-devopsagent-devopsagent" }
+service-com-amazonaws-devopsguru-capstonecontrolplaneservice = { path = "services/service-com-amazonaws-devopsguru-capstonecontrolplaneservice" }
+service-com-amazonaws-directconnect-overtureservice = { path = "services/service-com-amazonaws-directconnect-overtureservice" }
+service-com-amazonaws-directoryservice-directoryservice-20150416 = { path = "services/service-com-amazonaws-directoryservice-directoryservice-20150416" }
+service-com-amazonaws-directoryservicedata-directoryservicedata = { path = "services/service-com-amazonaws-directoryservicedata-directoryservicedata" }
+service-com-amazonaws-dlm-dlm-20180112 = { path = "services/service-com-amazonaws-dlm-dlm-20180112" }
+service-com-amazonaws-docdb-amazonrdsv19 = { path = "services/service-com-amazonaws-docdb-amazonrdsv19" }
+service-com-amazonaws-docdbelastic-chimeradblionfishservicelambda = { path = "services/service-com-amazonaws-docdbelastic-chimeradblionfishservicelambda" }
+service-com-amazonaws-drs-elasticdisasterrecoveryservice = { path = "services/service-com-amazonaws-drs-elasticdisasterrecoveryservice" }
+service-com-amazonaws-dsql-dsql = { path = "services/service-com-amazonaws-dsql-dsql" }
+service-com-amazonaws-dynamodb-dynamodb-20120810 = { path = "services/service-com-amazonaws-dynamodb-dynamodb-20120810" }
+service-com-amazonaws-dynamodbstreams-dynamodbstreams-20120810 = { path = "services/service-com-amazonaws-dynamodbstreams-dynamodbstreams-20120810" }
+service-com-amazonaws-ebs-ebs = { path = "services/service-com-amazonaws-ebs-ebs" }
+service-com-amazonaws-ec2-amazonec2 = { path = "services/service-com-amazonaws-ec2-amazonec2" }
+service-com-amazonaws-ec2instanceconnect-awsec2instanceconnectservice = { path = "services/service-com-amazonaws-ec2instanceconnect-awsec2instanceconnectservice" }
+service-com-amazonaws-ecr-amazonec2containerregistry-v20150921 = { path = "services/service-com-amazonaws-ecr-amazonec2containerregistry-v20150921" }
+service-com-amazonaws-ecrpublic-spencerfrontendservice = { path = "services/service-com-amazonaws-ecrpublic-spencerfrontendservice" }
+service-com-amazonaws-ecs-amazonec2containerservicev20141113 = { path = "services/service-com-amazonaws-ecs-amazonec2containerservicev20141113" }
+service-com-amazonaws-efs-magnolioapiservice-v20150201 = { path = "services/service-com-amazonaws-efs-magnolioapiservice-v20150201" }
+service-com-amazonaws-eks-awswesleyfrontend = { path = "services/service-com-amazonaws-eks-awswesleyfrontend" }
+service-com-amazonaws-eksauth-eksauthfrontend = { path = "services/service-com-amazonaws-eksauth-eksauthfrontend" }
+service-com-amazonaws-elasticache-amazonelasticachev9 = { path = "services/service-com-amazonaws-elasticache-amazonelasticachev9" }
+service-com-amazonaws-elasticbeanstalk-awselasticbeanstalkservice = { path = "services/service-com-amazonaws-elasticbeanstalk-awselasticbeanstalkservice" }
+service-com-amazonaws-elasticloadbalancing-elasticloadbalancing-v7 = { path = "services/service-com-amazonaws-elasticloadbalancing-elasticloadbalancing-v7" }
+service-com-amazonaws-elasticloadbalancingv2-elasticloadbalancing-v10 = { path = "services/service-com-amazonaws-elasticloadbalancingv2-elasticloadbalancing-v10" }
+service-com-amazonaws-elasticsearchservice-amazonelasticsearchservice2015 = { path = "services/service-com-amazonaws-elasticsearchservice-amazonelasticsearchservice2015" }
+service-com-amazonaws-elbproxy-elbproxy = { path = "services/service-com-amazonaws-elbproxy-elbproxy" }
+service-com-amazonaws-elementalinference-elementalinference = { path = "services/service-com-amazonaws-elementalinference-elementalinference" }
+service-com-amazonaws-emr-elasticmapreduce = { path = "services/service-com-amazonaws-emr-elasticmapreduce" }
+service-com-amazonaws-emrcontainers-awschicagowebservice = { path = "services/service-com-amazonaws-emrcontainers-awschicagowebservice" }
+service-com-amazonaws-emrserverless-awstoledowebservice = { path = "services/service-com-amazonaws-emrserverless-awstoledowebservice" }
+service-com-amazonaws-endusermessaging-endusermessaging = { path = "services/service-com-amazonaws-endusermessaging-endusermessaging" }
+service-com-amazonaws-entityresolution-awsveniceservice = { path = "services/service-com-amazonaws-entityresolution-awsveniceservice" }
+service-com-amazonaws-eventbridge-awsevents = { path = "services/service-com-amazonaws-eventbridge-awsevents" }
+service-com-amazonaws-eventbridgev2-awseventsv2 = { path = "services/service-com-amazonaws-eventbridgev2-awseventsv2" }
+service-com-amazonaws-evs-amazonelasticvmwareservice = { path = "services/service-com-amazonaws-evs-amazonelasticvmwareservice" }
+service-com-amazonaws-firehose-firehose-20150804 = { path = "services/service-com-amazonaws-firehose-firehose-20150804" }
+service-com-amazonaws-fis-faultinjectionsimulator = { path = "services/service-com-amazonaws-fis-faultinjectionsimulator" }
+service-com-amazonaws-fms-awsfms-20180101 = { path = "services/service-com-amazonaws-fms-awsfms-20180101" }
+service-com-amazonaws-forecast-amazonforecast = { path = "services/service-com-amazonaws-forecast-amazonforecast" }
+service-com-amazonaws-forecastquery-amazonforecastruntime = { path = "services/service-com-amazonaws-forecastquery-amazonforecastruntime" }
+service-com-amazonaws-frauddetector-awshawksnestservicefacade = { path = "services/service-com-amazonaws-frauddetector-awshawksnestservicefacade" }
+service-com-amazonaws-freetier-awsfreetierservice = { path = "services/service-com-amazonaws-freetier-awsfreetierservice" }
+service-com-amazonaws-fsx-awssimbaapiservice-v20180301 = { path = "services/service-com-amazonaws-fsx-awssimbaapiservice-v20180301" }
+service-com-amazonaws-gamelift-gamelift = { path = "services/service-com-amazonaws-gamelift-gamelift" }
+service-com-amazonaws-gameliftstreams-gameliftstreams = { path = "services/service-com-amazonaws-gameliftstreams-gameliftstreams" }
+service-com-amazonaws-geomaps-mapsservice = { path = "services/service-com-amazonaws-geomaps-mapsservice" }
+service-com-amazonaws-geoplaces-placesservice = { path = "services/service-com-amazonaws-geoplaces-placesservice" }
+service-com-amazonaws-georoutes-routesservice = { path = "services/service-com-amazonaws-georoutes-routesservice" }
+service-com-amazonaws-glacier-glacier = { path = "services/service-com-amazonaws-glacier-glacier" }
+service-com-amazonaws-globalaccelerator-globalaccelerator-v20180706 = { path = "services/service-com-amazonaws-globalaccelerator-globalaccelerator-v20180706" }
+service-com-amazonaws-glue-awsglue = { path = "services/service-com-amazonaws-glue-awsglue" }
+service-com-amazonaws-grafana-awsgrafanacontrolplane = { path = "services/service-com-amazonaws-grafana-awsgrafanacontrolplane" }
+service-com-amazonaws-greengrass-greengrass = { path = "services/service-com-amazonaws-greengrass-greengrass" }
+service-com-amazonaws-greengrassv2-greengrassv2 = { path = "services/service-com-amazonaws-greengrassv2-greengrassv2" }
+service-com-amazonaws-groundstation-groundstation = { path = "services/service-com-amazonaws-groundstation-groundstation" }
+service-com-amazonaws-guardduty-guarddutyapiservice = { path = "services/service-com-amazonaws-guardduty-guarddutyapiservice" }
+service-com-amazonaws-health-awshealth-20160804 = { path = "services/service-com-amazonaws-health-awshealth-20160804" }
+service-com-amazonaws-healthlake-healthlake = { path = "services/service-com-amazonaws-healthlake-healthlake" }
+service-com-amazonaws-iam-awsidentitymanagementv20100508 = { path = "services/service-com-amazonaws-iam-awsidentitymanagementv20100508" }
+service-com-amazonaws-iamtoolbox-authrequestservice = { path = "services/service-com-amazonaws-iamtoolbox-authrequestservice" }
+service-com-amazonaws-identitystore-awsidentitystore = { path = "services/service-com-amazonaws-identitystore-awsidentitystore" }
+service-com-amazonaws-imagebuilder-imagebuilder = { path = "services/service-com-amazonaws-imagebuilder-imagebuilder" }
+service-com-amazonaws-inspector-inspectorservice = { path = "services/service-com-amazonaws-inspector-inspectorservice" }
+service-com-amazonaws-inspector2-inspector2 = { path = "services/service-com-amazonaws-inspector2-inspector2" }
+service-com-amazonaws-inspectorscan-inspectorscan = { path = "services/service-com-amazonaws-inspectorscan-inspectorscan" }
+service-com-amazonaws-interconnect-interconnect = { path = "services/service-com-amazonaws-interconnect-interconnect" }
+service-com-amazonaws-internetmonitor-internetmonitor20210603 = { path = "services/service-com-amazonaws-internetmonitor-internetmonitor20210603" }
+service-com-amazonaws-invoicing-invoicing = { path = "services/service-com-amazonaws-invoicing-invoicing" }
+service-com-amazonaws-iot-awsiotservice = { path = "services/service-com-amazonaws-iot-awsiotservice" }
+service-com-amazonaws-iotdataplane-iotmoonrakerservice = { path = "services/service-com-amazonaws-iotdataplane-iotmoonrakerservice" }
+service-com-amazonaws-iotdeviceadvisor-iotsenateservice = { path = "services/service-com-amazonaws-iotdeviceadvisor-iotsenateservice" }
+service-com-amazonaws-iotfleetwise-iotautobahncontrolplane = { path = "services/service-com-amazonaws-iotfleetwise-iotautobahncontrolplane" }
+service-com-amazonaws-iotjobsdataplane-iotlaserthingjobmanagerexternalservice = { path = "services/service-com-amazonaws-iotjobsdataplane-iotlaserthingjobmanagerexternalservice" }
+service-com-amazonaws-iotmanagedintegrations-iotmanagedintegrations = { path = "services/service-com-amazonaws-iotmanagedintegrations-iotmanagedintegrations" }
+service-com-amazonaws-iotsecuretunneling-iotsecuredtunneling = { path = "services/service-com-amazonaws-iotsecuretunneling-iotsecuredtunneling" }
+service-com-amazonaws-iotsitewise-awsiotsitewise = { path = "services/service-com-amazonaws-iotsitewise-awsiotsitewise" }
+service-com-amazonaws-iotthingsgraph-iotthingsgraphfrontendservice = { path = "services/service-com-amazonaws-iotthingsgraph-iotthingsgraphfrontendservice" }
+service-com-amazonaws-iottwinmaker-awsiottwinmaker = { path = "services/service-com-amazonaws-iottwinmaker-awsiottwinmaker" }
+service-com-amazonaws-iotwireless-iotwireless = { path = "services/service-com-amazonaws-iotwireless-iotwireless" }
+service-com-amazonaws-ivs-amazoninteractivevideoservice = { path = "services/service-com-amazonaws-ivs-amazoninteractivevideoservice" }
+service-com-amazonaws-ivschat-amazoninteractivevideoservicechat = { path = "services/service-com-amazonaws-ivschat-amazoninteractivevideoservicechat" }
+service-com-amazonaws-ivsrealtime-amazoninteractivevideoservicerealtime = { path = "services/service-com-amazonaws-ivsrealtime-amazoninteractivevideoservicerealtime" }
+service-com-amazonaws-kafka-kafka = { path = "services/service-com-amazonaws-kafka-kafka" }
+service-com-amazonaws-kafkaconnect-kafkaconnect = { path = "services/service-com-amazonaws-kafkaconnect-kafkaconnect" }
+service-com-amazonaws-kendra-awskendrafrontendservice = { path = "services/service-com-amazonaws-kendra-awskendrafrontendservice" }
+service-com-amazonaws-kendraranking-awskendrarerankingfrontendservice = { path = "services/service-com-amazonaws-kendraranking-awskendrarerankingfrontendservice" }
+service-com-amazonaws-keyspaces-keyspacesservice = { path = "services/service-com-amazonaws-keyspaces-keyspacesservice" }
+service-com-amazonaws-keyspacesstreams-keyspacesstreams = { path = "services/service-com-amazonaws-keyspacesstreams-keyspacesstreams" }
+service-com-amazonaws-kinesis-kinesis-20131202 = { path = "services/service-com-amazonaws-kinesis-kinesis-20131202" }
+service-com-amazonaws-kinesisanalytics-kinesisanalytics-20150814 = { path = "services/service-com-amazonaws-kinesisanalytics-kinesisanalytics-20150814" }
+service-com-amazonaws-kinesisanalyticsv2-kinesisanalytics-20180523 = { path = "services/service-com-amazonaws-kinesisanalyticsv2-kinesisanalytics-20180523" }
+service-com-amazonaws-kinesisvideo-kinesisvideo-20170930 = { path = "services/service-com-amazonaws-kinesisvideo-kinesisvideo-20170930" }
+service-com-amazonaws-kinesisvideoarchivedmedia-awsacuityreader = { path = "services/service-com-amazonaws-kinesisvideoarchivedmedia-awsacuityreader" }
+service-com-amazonaws-kinesisvideomedia-awsacuityinletservice = { path = "services/service-com-amazonaws-kinesisvideomedia-awsacuityinletservice" }
+service-com-amazonaws-kinesisvideosignaling-awsacuitysignalingservice = { path = "services/service-com-amazonaws-kinesisvideosignaling-awsacuitysignalingservice" }
+service-com-amazonaws-kinesisvideowebrtcstorage-awsacuityroutingservicelambda = { path = "services/service-com-amazonaws-kinesisvideowebrtcstorage-awsacuityroutingservicelambda" }
+service-com-amazonaws-kms-trentservice = { path = "services/service-com-amazonaws-kms-trentservice" }
+service-com-amazonaws-lakeformation-awslakeformation = { path = "services/service-com-amazonaws-lakeformation-awslakeformation" }
+service-com-amazonaws-lambda-awsgirapiservice = { path = "services/service-com-amazonaws-lambda-awsgirapiservice" }
+service-com-amazonaws-lambdacore-lambdacoreapiservice = { path = "services/service-com-amazonaws-lambdacore-lambdacoreapiservice" }
+service-com-amazonaws-lambdamicrovms-lambdamicrovms = { path = "services/service-com-amazonaws-lambdamicrovms-lambdamicrovms" }
+service-com-amazonaws-lambdaweb-lambdaweb = { path = "services/service-com-amazonaws-lambdaweb-lambdaweb" }
+service-com-amazonaws-launchwizard-launchwizard = { path = "services/service-com-amazonaws-launchwizard-launchwizard" }
+service-com-amazonaws-lexmodelbuildingservice-awsdeepsensemodelbuildingservice = { path = "services/service-com-amazonaws-lexmodelbuildingservice-awsdeepsensemodelbuildingservice" }
+service-com-amazonaws-lexmodelsv2-lexmodelbuildingservicev2 = { path = "services/service-com-amazonaws-lexmodelsv2-lexmodelbuildingservicev2" }
+service-com-amazonaws-lexruntimeservice-awsdeepsenseruntimeservice = { path = "services/service-com-amazonaws-lexruntimeservice-awsdeepsenseruntimeservice" }
+service-com-amazonaws-lexruntimev2-awsdeepsenseruntimeserviceapi2-0 = { path = "services/service-com-amazonaws-lexruntimev2-awsdeepsenseruntimeserviceapi2-0" }
+service-com-amazonaws-licensemanager-awslicensemanager = { path = "services/service-com-amazonaws-licensemanager-awslicensemanager" }
+service-com-amazonaws-licensemanagerlinuxsubscriptions-licensemanagerlinuxsubscriptions = { path = "services/service-com-amazonaws-licensemanagerlinuxsubscriptions-licensemanagerlinuxsubscriptions" }
+service-com-amazonaws-licensemanagerusersubscriptions-licensemanagerusersubscriptions = { path = "services/service-com-amazonaws-licensemanagerusersubscriptions-licensemanagerusersubscriptions" }
+service-com-amazonaws-lightsail-lightsail-20161128 = { path = "services/service-com-amazonaws-lightsail-lightsail-20161128" }
+service-com-amazonaws-location-locationservice = { path = "services/service-com-amazonaws-location-locationservice" }
+service-com-amazonaws-lookoutequipment-awslookoutequipmentfrontendservice = { path = "services/service-com-amazonaws-lookoutequipment-awslookoutequipmentfrontendservice" }
+service-com-amazonaws-m2-awssupernovacontrolplaneservice = { path = "services/service-com-amazonaws-m2-awssupernovacontrolplaneservice" }
+service-com-amazonaws-machinelearning-amazonml-20141212 = { path = "services/service-com-amazonaws-machinelearning-amazonml-20141212" }
+service-com-amazonaws-macie2-macie2 = { path = "services/service-com-amazonaws-macie2-macie2" }
+service-com-amazonaws-mailmanager-mailmanagersvc = { path = "services/service-com-amazonaws-mailmanager-mailmanagersvc" }
+service-com-amazonaws-managedblockchain-taigawebservice = { path = "services/service-com-amazonaws-managedblockchain-taigawebservice" }
+service-com-amazonaws-managedblockchainquery-tietonchainqueryservice = { path = "services/service-com-amazonaws-managedblockchainquery-tietonchainqueryservice" }
+service-com-amazonaws-marketplaceagreement-awsmpcommerceservice-v20200301 = { path = "services/service-com-amazonaws-marketplaceagreement-awsmpcommerceservice-v20200301" }
+service-com-amazonaws-marketplacecatalog-awsmpseymour = { path = "services/service-com-amazonaws-marketplacecatalog-awsmpseymour" }
+service-com-amazonaws-marketplacecommerceanalytics-marketplacecommerceanalytics20150701 = { path = "services/service-com-amazonaws-marketplacecommerceanalytics-marketplacecommerceanalytics20150701" }
+service-com-amazonaws-marketplacedeployment-awsmpdeploymentparametersservice = { path = "services/service-com-amazonaws-marketplacedeployment-awsmpdeploymentparametersservice" }
+service-com-amazonaws-marketplacediscovery-awsmarketplacediscovery = { path = "services/service-com-amazonaws-marketplacediscovery-awsmarketplacediscovery" }
+service-com-amazonaws-marketplaceentitlementservice-awsmpentitlementservice = { path = "services/service-com-amazonaws-marketplaceentitlementservice-awsmpentitlementservice" }
+service-com-amazonaws-marketplacemetering-awsmpmeteringservice = { path = "services/service-com-amazonaws-marketplacemetering-awsmpmeteringservice" }
+service-com-amazonaws-marketplacereporting-awsmarketplacereporting = { path = "services/service-com-amazonaws-marketplacereporting-awsmarketplacereporting" }
+service-com-amazonaws-mediaconnect-mediaconnect = { path = "services/service-com-amazonaws-mediaconnect-mediaconnect" }
+service-com-amazonaws-mediaconvert-mediaconvert = { path = "services/service-com-amazonaws-mediaconvert-mediaconvert" }
+service-com-amazonaws-medialive-medialive = { path = "services/service-com-amazonaws-medialive-medialive" }
+service-com-amazonaws-mediapackage-mediapackage = { path = "services/service-com-amazonaws-mediapackage-mediapackage" }
+service-com-amazonaws-mediapackagev2-mediapackagev2 = { path = "services/service-com-amazonaws-mediapackagev2-mediapackagev2" }
+service-com-amazonaws-mediapackagevod-mediapackagevod = { path = "services/service-com-amazonaws-mediapackagevod-mediapackagevod" }
+service-com-amazonaws-mediastore-mediastore-20170901 = { path = "services/service-com-amazonaws-mediastore-mediastore-20170901" }
+service-com-amazonaws-mediastoredata-mediastoreobject-20170901 = { path = "services/service-com-amazonaws-mediastoredata-mediastoreobject-20170901" }
+service-com-amazonaws-mediatailor-mediatailor = { path = "services/service-com-amazonaws-mediatailor-mediatailor" }
+service-com-amazonaws-medicalimaging-ahigatewayservice = { path = "services/service-com-amazonaws-medicalimaging-ahigatewayservice" }
+service-com-amazonaws-memorydb-amazonmemorydb = { path = "services/service-com-amazonaws-memorydb-amazonmemorydb" }
+service-com-amazonaws-mgn-applicationmigrationservice = { path = "services/service-com-amazonaws-mgn-applicationmigrationservice" }
+service-com-amazonaws-migrationhub-awsmigrationhub = { path = "services/service-com-amazonaws-migrationhub-awsmigrationhub" }
+service-com-amazonaws-migrationhubconfig-awsmigrationhubmultiaccountservice = { path = "services/service-com-amazonaws-migrationhubconfig-awsmigrationhubmultiaccountservice" }
+service-com-amazonaws-migrationhuborchestrator-awsmigrationhuborchestrator = { path = "services/service-com-amazonaws-migrationhuborchestrator-awsmigrationhuborchestrator" }
+service-com-amazonaws-migrationhubrefactorspaces-refactorspaces = { path = "services/service-com-amazonaws-migrationhubrefactorspaces-refactorspaces" }
+service-com-amazonaws-migrationhubstrategy-awsmigrationhubstrategyrecommendation = { path = "services/service-com-amazonaws-migrationhubstrategy-awsmigrationhubstrategyrecommendation" }
+service-com-amazonaws-mpa-awsfluffycoreservice = { path = "services/service-com-amazonaws-mpa-awsfluffycoreservice" }
+service-com-amazonaws-mq-mq = { path = "services/service-com-amazonaws-mq-mq" }
+service-com-amazonaws-mturk-mturkrequesterservicev20170117 = { path = "services/service-com-amazonaws-mturk-mturkrequesterservicev20170117" }
+service-com-amazonaws-mwaa-amazonmwaa = { path = "services/service-com-amazonaws-mwaa-amazonmwaa" }
+service-com-amazonaws-mwaaserverless-amazonmwaaserverless = { path = "services/service-com-amazonaws-mwaaserverless-amazonmwaaserverless" }
+service-com-amazonaws-neptune-amazonrdsv19 = { path = "services/service-com-amazonaws-neptune-amazonrdsv19" }
+service-com-amazonaws-neptunedata-amazonneptunedataplane = { path = "services/service-com-amazonaws-neptunedata-amazonneptunedataplane" }
+service-com-amazonaws-neptunegraph-amazonneptunegraph = { path = "services/service-com-amazonaws-neptunegraph-amazonneptunegraph" }
+service-com-amazonaws-networkfirewall-networkfirewall-20201112 = { path = "services/service-com-amazonaws-networkfirewall-networkfirewall-20201112" }
+service-com-amazonaws-networkflowmonitor-networkflowmonitor = { path = "services/service-com-amazonaws-networkflowmonitor-networkflowmonitor" }
+service-com-amazonaws-networkmanager-networkmanager = { path = "services/service-com-amazonaws-networkmanager-networkmanager" }
+service-com-amazonaws-networkmonitor-networkmonitor = { path = "services/service-com-amazonaws-networkmonitor-networkmonitor" }
+service-com-amazonaws-networksecuritymanager-piccolocustomerapiservice = { path = "services/service-com-amazonaws-networksecuritymanager-piccolocustomerapiservice" }
+service-com-amazonaws-notifications-notifications = { path = "services/service-com-amazonaws-notifications-notifications" }
+service-com-amazonaws-notificationscontacts-notificationscontacts = { path = "services/service-com-amazonaws-notificationscontacts-notificationscontacts" }
+service-com-amazonaws-novaact-amazonnovaagentsdataplane = { path = "services/service-com-amazonaws-novaact-amazonnovaagentsdataplane" }
+service-com-amazonaws-oam-oamservice = { path = "services/service-com-amazonaws-oam-oamservice" }
+service-com-amazonaws-observabilityadmin-observabilityadmin = { path = "services/service-com-amazonaws-observabilityadmin-observabilityadmin" }
+service-com-amazonaws-odb-odb = { path = "services/service-com-amazonaws-odb-odb" }
+service-com-amazonaws-omics-omics = { path = "services/service-com-amazonaws-omics-omics" }
+service-com-amazonaws-opensearch-amazonopensearchservice = { path = "services/service-com-amazonaws-opensearch-amazonopensearchservice" }
+service-com-amazonaws-opensearchmemory-opensearchmemory = { path = "services/service-com-amazonaws-opensearchmemory-opensearchmemory" }
+service-com-amazonaws-opensearchserverless-opensearchserverless = { path = "services/service-com-amazonaws-opensearchserverless-opensearchserverless" }
+service-com-amazonaws-organizations-awsorganizationsv20161128 = { path = "services/service-com-amazonaws-organizations-awsorganizationsv20161128" }
+service-com-amazonaws-osis-amazonopensearchingestionservice = { path = "services/service-com-amazonaws-osis-amazonopensearchingestionservice" }
+service-com-amazonaws-outposts-outpostsolafservice = { path = "services/service-com-amazonaws-outposts-outpostsolafservice" }
+service-com-amazonaws-partnercentralaccount-partnercentralaccount = { path = "services/service-com-amazonaws-partnercentralaccount-partnercentralaccount" }
+service-com-amazonaws-partnercentralanalytics-partnercentralanalytics = { path = "services/service-com-amazonaws-partnercentralanalytics-partnercentralanalytics" }
+service-com-amazonaws-partnercentralbenefits-partnercentralbenefitsservice = { path = "services/service-com-amazonaws-partnercentralbenefits-partnercentralbenefitsservice" }
+service-com-amazonaws-partnercentralchannel-partnercentralchannel = { path = "services/service-com-amazonaws-partnercentralchannel-partnercentralchannel" }
+service-com-amazonaws-partnercentralmarketing-awspartnerdemandgenerator = { path = "services/service-com-amazonaws-partnercentralmarketing-awspartnerdemandgenerator" }
+service-com-amazonaws-partnercentralrevenuemeasurement-partnercentralrevenuemeasurement = { path = "services/service-com-amazonaws-partnercentralrevenuemeasurement-partnercentralrevenuemeasurement" }
+service-com-amazonaws-partnercentralselling-awspartnercentralselling = { path = "services/service-com-amazonaws-partnercentralselling-awspartnercentralselling" }
+service-com-amazonaws-paymentcryptography-paymentcryptographycontrolplane = { path = "services/service-com-amazonaws-paymentcryptography-paymentcryptographycontrolplane" }
+service-com-amazonaws-paymentcryptographydata-paymentcryptographydataplane = { path = "services/service-com-amazonaws-paymentcryptographydata-paymentcryptographydataplane" }
+service-com-amazonaws-payments-awspayments = { path = "services/service-com-amazonaws-payments-awspayments" }
+service-com-amazonaws-pcaconnectorad-pcaconnectorad = { path = "services/service-com-amazonaws-pcaconnectorad-pcaconnectorad" }
+service-com-amazonaws-pcaconnectorscep-pcaconnectorscep = { path = "services/service-com-amazonaws-pcaconnectorscep-pcaconnectorscep" }
+service-com-amazonaws-pcs-awsparallelcomputingservice = { path = "services/service-com-amazonaws-pcs-awsparallelcomputingservice" }
+service-com-amazonaws-personalize-amazonpersonalize = { path = "services/service-com-amazonaws-personalize-amazonpersonalize" }
+service-com-amazonaws-personalizeevents-amazonpersonalizeevents = { path = "services/service-com-amazonaws-personalizeevents-amazonpersonalizeevents" }
+service-com-amazonaws-personalizeruntime-amazonpersonalizeruntime = { path = "services/service-com-amazonaws-personalizeruntime-amazonpersonalizeruntime" }
+service-com-amazonaws-pi-performanceinsightsv20180227 = { path = "services/service-com-amazonaws-pi-performanceinsightsv20180227" }
+service-com-amazonaws-pinpoint-pinpoint = { path = "services/service-com-amazonaws-pinpoint-pinpoint" }
+service-com-amazonaws-pinpointemail-amazonpinpointemailservice = { path = "services/service-com-amazonaws-pinpointemail-amazonpinpointemailservice" }
+service-com-amazonaws-pinpointsmsvoice-pinpointsmsvoice = { path = "services/service-com-amazonaws-pinpointsmsvoice-pinpointsmsvoice" }
+service-com-amazonaws-pinpointsmsvoicev2-pinpointsmsvoicev2 = { path = "services/service-com-amazonaws-pinpointsmsvoicev2-pinpointsmsvoicev2" }
+service-com-amazonaws-pipes-pipes = { path = "services/service-com-amazonaws-pipes-pipes" }
+service-com-amazonaws-polly-parrot-v1 = { path = "services/service-com-amazonaws-polly-parrot-v1" }
+service-com-amazonaws-pricing-awspricelistservice = { path = "services/service-com-amazonaws-pricing-awspricelistservice" }
+service-com-amazonaws-pricingplanmanager-awspricingplanmanager = { path = "services/service-com-amazonaws-pricingplanmanager-awspricingplanmanager" }
+service-com-amazonaws-proton-awsproton20200720 = { path = "services/service-com-amazonaws-proton-awsproton20200720" }
+service-com-amazonaws-qapps-qappsservice = { path = "services/service-com-amazonaws-qapps-qappsservice" }
+service-com-amazonaws-qbusiness-expertq = { path = "services/service-com-amazonaws-qbusiness-expertq" }
+service-com-amazonaws-qconnect-wisdomservice = { path = "services/service-com-amazonaws-qconnect-wisdomservice" }
+service-com-amazonaws-quicksight-quicksight-20180401 = { path = "services/service-com-amazonaws-quicksight-quicksight-20180401" }
+service-com-amazonaws-ram-amazonresourcesharing = { path = "services/service-com-amazonaws-ram-amazonresourcesharing" }
+service-com-amazonaws-rbin-amazonrecyclebin = { path = "services/service-com-amazonaws-rbin-amazonrecyclebin" }
+service-com-amazonaws-rds-amazonrdsv19 = { path = "services/service-com-amazonaws-rds-amazonrdsv19" }
+service-com-amazonaws-rdsdata-rdsdataservice = { path = "services/service-com-amazonaws-rdsdata-rdsdataservice" }
+service-com-amazonaws-redshift-redshiftserviceversion20121201 = { path = "services/service-com-amazonaws-redshift-redshiftserviceversion20121201" }
+service-com-amazonaws-redshiftdata-redshiftdata = { path = "services/service-com-amazonaws-redshiftdata-redshiftdata" }
+service-com-amazonaws-redshiftserverless-redshiftserverless = { path = "services/service-com-amazonaws-redshiftserverless-redshiftserverless" }
+service-com-amazonaws-rekognition-rekognitionservice = { path = "services/service-com-amazonaws-rekognition-rekognitionservice" }
+service-com-amazonaws-repostspace-repostspace = { path = "services/service-com-amazonaws-repostspace-repostspace" }
+service-com-amazonaws-resiliencehub-awsresiliencehub = { path = "services/service-com-amazonaws-resiliencehub-awsresiliencehub" }
+service-com-amazonaws-resiliencehubv2-ngrhservicecore = { path = "services/service-com-amazonaws-resiliencehubv2-ngrhservicecore" }
+service-com-amazonaws-resourceexplorer2-resourceexplorer = { path = "services/service-com-amazonaws-resourceexplorer2-resourceexplorer" }
+service-com-amazonaws-resourcegroups-ardi = { path = "services/service-com-amazonaws-resourcegroups-ardi" }
+service-com-amazonaws-resourcegroupstaggingapi-resourcegroupstaggingapi-20170126 = { path = "services/service-com-amazonaws-resourcegroupstaggingapi-resourcegroupstaggingapi-20170126" }
+service-com-amazonaws-rolesanywhere-rolesanywhere = { path = "services/service-com-amazonaws-rolesanywhere-rolesanywhere" }
+service-com-amazonaws-route53-awsdnsv20130401 = { path = "services/service-com-amazonaws-route53-awsdnsv20130401" }
+service-com-amazonaws-route53domains-route53domains-v20140515 = { path = "services/service-com-amazonaws-route53domains-route53domains-v20140515" }
+service-com-amazonaws-route53globalresolver-ec2dnsglobalresolvercustomerapi = { path = "services/service-com-amazonaws-route53globalresolver-ec2dnsglobalresolvercustomerapi" }
+service-com-amazonaws-route53profiles-route53profiles = { path = "services/service-com-amazonaws-route53profiles-route53profiles" }
+service-com-amazonaws-route53recoverycluster-togglecustomerapi = { path = "services/service-com-amazonaws-route53recoverycluster-togglecustomerapi" }
+service-com-amazonaws-route53recoverycontrolconfig-route53recoverycontrolconfig = { path = "services/service-com-amazonaws-route53recoverycontrolconfig-route53recoverycontrolconfig" }
+service-com-amazonaws-route53recoveryreadiness-route53recoveryreadiness = { path = "services/service-com-amazonaws-route53recoveryreadiness-route53recoveryreadiness" }
+service-com-amazonaws-route53resolver-route53resolver = { path = "services/service-com-amazonaws-route53resolver-route53resolver" }
+service-com-amazonaws-rtbfabric-rtbfabric = { path = "services/service-com-amazonaws-rtbfabric-rtbfabric" }
+service-com-amazonaws-rum-rum = { path = "services/service-com-amazonaws-rum-rum" }
+service-com-amazonaws-s3-amazons3 = { path = "services/service-com-amazonaws-s3-amazons3" }
+service-com-amazonaws-s3control-awss3controlservicev20180820 = { path = "services/service-com-amazonaws-s3control-awss3controlservicev20180820" }
+service-com-amazonaws-s3files-s3files = { path = "services/service-com-amazonaws-s3files-s3files" }
+service-com-amazonaws-s3outposts-s3outposts = { path = "services/service-com-amazonaws-s3outposts-s3outposts" }
+service-com-amazonaws-s3tables-s3tablebuckets = { path = "services/service-com-amazonaws-s3tables-s3tablebuckets" }
+service-com-amazonaws-s3vectors-s3vectors = { path = "services/service-com-amazonaws-s3vectors-s3vectors" }
+service-com-amazonaws-sagemaker-sagemaker = { path = "services/service-com-amazonaws-sagemaker-sagemaker" }
+service-com-amazonaws-sagemakera2iruntime-amazonsagemakera2iruntime = { path = "services/service-com-amazonaws-sagemakera2iruntime-amazonsagemakera2iruntime" }
+service-com-amazonaws-sagemakeredge-amazonsagemakeredge = { path = "services/service-com-amazonaws-sagemakeredge-amazonsagemakeredge" }
+service-com-amazonaws-sagemakerfeaturestoreruntime-amazonsagemakerfeaturestoreruntime = { path = "services/service-com-amazonaws-sagemakerfeaturestoreruntime-amazonsagemakerfeaturestoreruntime" }
+service-com-amazonaws-sagemakergatewayruntime-globalinferencegatewayruntime = { path = "services/service-com-amazonaws-sagemakergatewayruntime-globalinferencegatewayruntime" }
+service-com-amazonaws-sagemakergeospatial-sagemakergeospatial = { path = "services/service-com-amazonaws-sagemakergeospatial-sagemakergeospatial" }
+service-com-amazonaws-sagemakerinferencerouterruntime-sagemakerinferencerouterruntime = { path = "services/service-com-amazonaws-sagemakerinferencerouterruntime-sagemakerinferencerouterruntime" }
+service-com-amazonaws-sagemakerjobruntime-agenticrftruntimeservice = { path = "services/service-com-amazonaws-sagemakerjobruntime-agenticrftruntimeservice" }
+service-com-amazonaws-sagemakermetrics-sagemakermetricsservice = { path = "services/service-com-amazonaws-sagemakermetrics-sagemakermetricsservice" }
+service-com-amazonaws-sagemakerruntime-amazonsagemakerruntime = { path = "services/service-com-amazonaws-sagemakerruntime-amazonsagemakerruntime" }
+service-com-amazonaws-sagemakerruntimehttp2-amazonsagemakerruntimehttp2 = { path = "services/service-com-amazonaws-sagemakerruntimehttp2-amazonsagemakerruntimehttp2" }
+service-com-amazonaws-sagemakertrainingsessionruntime-legorouterservice = { path = "services/service-com-amazonaws-sagemakertrainingsessionruntime-legorouterservice" }
+service-com-amazonaws-savingsplans-awssavingsplan = { path = "services/service-com-amazonaws-savingsplans-awssavingsplan" }
+service-com-amazonaws-scheduler-awschronosservice = { path = "services/service-com-amazonaws-scheduler-awschronosservice" }
+service-com-amazonaws-schemas-schemas = { path = "services/service-com-amazonaws-schemas-schemas" }
+service-com-amazonaws-secretsmanager-secretsmanager = { path = "services/service-com-amazonaws-secretsmanager-secretsmanager" }
+service-com-amazonaws-securityagent-securityagent = { path = "services/service-com-amazonaws-securityagent-securityagent" }
+service-com-amazonaws-securityhub-securityhubapiservice = { path = "services/service-com-amazonaws-securityhub-securityhubapiservice" }
+service-com-amazonaws-securityir-securityincidentresponse = { path = "services/service-com-amazonaws-securityir-securityincidentresponse" }
+service-com-amazonaws-securitylake-securitylake = { path = "services/service-com-amazonaws-securitylake-securitylake" }
+service-com-amazonaws-serverlessapplicationrepository-serverlessapplicationrepository = { path = "services/service-com-amazonaws-serverlessapplicationrepository-serverlessapplicationrepository" }
+service-com-amazonaws-servicecatalog-aws242servicecatalogservice = { path = "services/service-com-amazonaws-servicecatalog-aws242servicecatalogservice" }
+service-com-amazonaws-servicecatalogappregistry-aws242appregistry = { path = "services/service-com-amazonaws-servicecatalogappregistry-aws242appregistry" }
+service-com-amazonaws-servicediscovery-route53autonaming-v20170314 = { path = "services/service-com-amazonaws-servicediscovery-route53autonaming-v20170314" }
+service-com-amazonaws-servicequotas-servicequotasv20190624 = { path = "services/service-com-amazonaws-servicequotas-servicequotasv20190624" }
+service-com-amazonaws-ses-simpleemailservice = { path = "services/service-com-amazonaws-ses-simpleemailservice" }
+service-com-amazonaws-sesv2-simpleemailservice-v2 = { path = "services/service-com-amazonaws-sesv2-simpleemailservice-v2" }
+service-com-amazonaws-sfn-awsstepfunctions = { path = "services/service-com-amazonaws-sfn-awsstepfunctions" }
+service-com-amazonaws-shield-awsshield-20160616 = { path = "services/service-com-amazonaws-shield-awsshield-20160616" }
+service-com-amazonaws-signer-wallabyservice = { path = "services/service-com-amazonaws-signer-wallabyservice" }
+service-com-amazonaws-signerdata-signerdataplane = { path = "services/service-com-amazonaws-signerdata-signerdataplane" }
+service-com-amazonaws-signin-signin = { path = "services/service-com-amazonaws-signin-signin" }
+service-com-amazonaws-simpledbv2-simpledbv2 = { path = "services/service-com-amazonaws-simpledbv2-simpledbv2" }
+service-com-amazonaws-snowball-awsiesnowballjobmanagementservice = { path = "services/service-com-amazonaws-snowball-awsiesnowballjobmanagementservice" }
+service-com-amazonaws-snowdevicemanagement-snowdevicemanagement = { path = "services/service-com-amazonaws-snowdevicemanagement-snowdevicemanagement" }
+service-com-amazonaws-sns-amazonsimplenotificationservice = { path = "services/service-com-amazonaws-sns-amazonsimplenotificationservice" }
+service-com-amazonaws-socialmessaging-socialmessaging = { path = "services/service-com-amazonaws-socialmessaging-socialmessaging" }
+service-com-amazonaws-sqs-amazonsqs = { path = "services/service-com-amazonaws-sqs-amazonsqs" }
+service-com-amazonaws-ssm-amazonssm = { path = "services/service-com-amazonaws-ssm-amazonssm" }
+service-com-amazonaws-ssmcontacts-ssmcontacts = { path = "services/service-com-amazonaws-ssmcontacts-ssmcontacts" }
+service-com-amazonaws-ssmguiconnect-ssmguiconnect = { path = "services/service-com-amazonaws-ssmguiconnect-ssmguiconnect" }
+service-com-amazonaws-ssmincidents-ssmincidents = { path = "services/service-com-amazonaws-ssmincidents-ssmincidents" }
+service-com-amazonaws-ssmquicksetup-quicksetup = { path = "services/service-com-amazonaws-ssmquicksetup-quicksetup" }
+service-com-amazonaws-ssmsap-ssmsap = { path = "services/service-com-amazonaws-ssmsap-ssmsap" }
+service-com-amazonaws-sso-swbportalservice = { path = "services/service-com-amazonaws-sso-swbportalservice" }
+service-com-amazonaws-ssoadmin-swbexternalservice = { path = "services/service-com-amazonaws-ssoadmin-swbexternalservice" }
+service-com-amazonaws-ssooidc-awsssooidcservice = { path = "services/service-com-amazonaws-ssooidc-awsssooidcservice" }
+service-com-amazonaws-startups-startups = { path = "services/service-com-amazonaws-startups-startups" }
+service-com-amazonaws-storagegateway-storagegateway-20130630 = { path = "services/service-com-amazonaws-storagegateway-storagegateway-20130630" }
+service-com-amazonaws-sts-awssecuritytokenservicev20110615 = { path = "services/service-com-amazonaws-sts-awssecuritytokenservicev20110615" }
+service-com-amazonaws-supplychain-galaxypublicapigateway = { path = "services/service-com-amazonaws-supplychain-galaxypublicapigateway" }
+service-com-amazonaws-support-awssupport-20130415 = { path = "services/service-com-amazonaws-support-awssupport-20130415" }
+service-com-amazonaws-supportapp-supportapp = { path = "services/service-com-amazonaws-supportapp-supportapp" }
+service-com-amazonaws-supportauthz-supportauthz = { path = "services/service-com-amazonaws-supportauthz-supportauthz" }
+service-com-amazonaws-sustainability-awssustainabilityapiservice = { path = "services/service-com-amazonaws-sustainability-awssustainabilityapiservice" }
+service-com-amazonaws-swf-simpleworkflowservice = { path = "services/service-com-amazonaws-swf-simpleworkflowservice" }
+service-com-amazonaws-synthetics-synthetics = { path = "services/service-com-amazonaws-synthetics-synthetics" }
+service-com-amazonaws-taxsettings-taxsettings = { path = "services/service-com-amazonaws-taxsettings-taxsettings" }
+service-com-amazonaws-textract-textract = { path = "services/service-com-amazonaws-textract-textract" }
+service-com-amazonaws-timestreaminfluxdb-amazontimestreaminfluxdb = { path = "services/service-com-amazonaws-timestreaminfluxdb-amazontimestreaminfluxdb" }
+service-com-amazonaws-timestreamquery-timestream-20181101 = { path = "services/service-com-amazonaws-timestreamquery-timestream-20181101" }
+service-com-amazonaws-timestreamwrite-timestream-20181101 = { path = "services/service-com-amazonaws-timestreamwrite-timestream-20181101" }
+service-com-amazonaws-transcribe-transcribe = { path = "services/service-com-amazonaws-transcribe-transcribe" }
+service-com-amazonaws-transcribestreaming-transcribe = { path = "services/service-com-amazonaws-transcribestreaming-transcribe" }
+service-com-amazonaws-transfer-transferservice = { path = "services/service-com-amazonaws-transfer-transferservice" }
+service-com-amazonaws-translate-awsshinefrontendservice-20170701 = { path = "services/service-com-amazonaws-translate-awsshinefrontendservice-20170701" }
+service-com-amazonaws-trustedadvisor-trustedadvisor = { path = "services/service-com-amazonaws-trustedadvisor-trustedadvisor" }
+service-com-amazonaws-uxc-awsaccountuxsetting = { path = "services/service-com-amazonaws-uxc-awsaccountuxsetting" }
+service-com-amazonaws-verifiedpermissions-verifiedpermissions = { path = "services/service-com-amazonaws-verifiedpermissions-verifiedpermissions" }
+service-com-amazonaws-voiceid-voiceid = { path = "services/service-com-amazonaws-voiceid-voiceid" }
+service-com-amazonaws-vpclattice-mercurycontrolplane = { path = "services/service-com-amazonaws-vpclattice-mercurycontrolplane" }
+service-com-amazonaws-waf-awswaf-20150824 = { path = "services/service-com-amazonaws-waf-awswaf-20150824" }
+service-com-amazonaws-wafregional-awswaf-regional-20161128 = { path = "services/service-com-amazonaws-wafregional-awswaf-regional-20161128" }
+service-com-amazonaws-wafv2-awswaf-20190729 = { path = "services/service-com-amazonaws-wafv2-awswaf-20190729" }
+service-com-amazonaws-wellarchitected-wellarchitectedapiservicelambda = { path = "services/service-com-amazonaws-wellarchitected-wellarchitectedapiservicelambda" }
+service-com-amazonaws-wickr-wickradminapi = { path = "services/service-com-amazonaws-wickr-wickradminapi" }
+service-com-amazonaws-wisdom-wisdomservice = { path = "services/service-com-amazonaws-wisdom-wisdomservice" }
+service-com-amazonaws-workdocs-awsgorillaboyservice = { path = "services/service-com-amazonaws-workdocs-awsgorillaboyservice" }
+service-com-amazonaws-workmail-workmailservice = { path = "services/service-com-amazonaws-workmail-workmailservice" }
+service-com-amazonaws-workmailmessageflow-giraffemessageintransitservice = { path = "services/service-com-amazonaws-workmailmessageflow-giraffemessageintransitservice" }
+service-com-amazonaws-workspaces-workspacesservice = { path = "services/service-com-amazonaws-workspaces-workspacesservice" }
+service-com-amazonaws-workspacesinstances-eucmifrontendapiservice = { path = "services/service-com-amazonaws-workspacesinstances-eucmifrontendapiservice" }
+service-com-amazonaws-workspacesthinclient-thinclient = { path = "services/service-com-amazonaws-workspacesthinclient-thinclient" }
+service-com-amazonaws-workspacesweb-awserminecontrolplaneservice = { path = "services/service-com-amazonaws-workspacesweb-awserminecontrolplaneservice" }
+service-com-amazonaws-xray-awsxray = { path = "services/service-com-amazonaws-xray-awsxray" }
+
+# The vendored framework (under vendor/, Apache-2.0, see vendor/README.md).
+#
+# `engine` is deliberately ONE crate shared by every service crate and the
+# router: the router builds a single `Arc<InMemoryEngine>` and hands it to each
+# service's operations through their constructor (`new(engine)`), so a
+# second `engine` crate anywhere in the tree would be a second, incompatible
+# `InMemoryEngine` type that the shared engine could not be handed to.
+smithy-macros = { path = "vendor/smithy-macros", package = "aws-emulator-smithy-macros" }
+aws-smithy-schema-server = { path = "vendor/smithy-schema-server", package = "aws-emulator-smithy-schema-server" }
+smithy-server-runtime = { path = "vendor/smithy-server-runtime", package = "aws-emulator-smithy-server-runtime" }
+emulator-server = { path = "vendor/server", package = "aws-emulator-server" }
+engine = { path = "vendor/engine", package = "aws-emulator-engine" }
+emulator-core-build-support = { path = "vendor/build-support", package = "aws-emulator-build-support" }
+emulator-telemetry = { path = "vendor/emulator-telemetry", package = "aws-emulator-emulator-telemetry" }
+emulator-paths = { path = "vendor/emulator-paths", package = "aws-emulator-emulator-paths" }
+
+# Public crates.io deps
+aws-smithy-schema = "0.2.1"
+aws-smithy-runtime-api = { version = "1", features = ["client", "http-1x"] }
+aws-smithy-types = "1"
+# Generated crates use tokio only for `#[tokio::main]` / `#[tokio::test]`.
+tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread"] }
+bytes = "1"
+http = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+sha2 = "0.10"
+hex = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+rustls = { version = "0.23", features = ["aws-lc-rs"] }
+rustls-webpki = "0.103"
+aws-sigv4 = { version = "1", features = ["http1"] }
+aws-credential-types = "1"
+nix = { version = "0.31", features = ["signal"] }
+automod = "1.0.17"

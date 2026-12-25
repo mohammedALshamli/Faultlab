@@ -1,0 +1,13 @@
+*
+!native/**
+!azfloci/azfloci.py
+!docker/entrypoint.sh
+!docker/healthcheck.sh
+!pom.xml
+!src/**
+!target/*.so
+!target/*.properties
+!target/*-runner
+!target/*-runner.jar
+!target/lib/*
+!target/quarkus-app/*

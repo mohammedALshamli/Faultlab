@@ -1,0 +1,149 @@
+{
+  "aws-emulator": {
+    "id": "aws-emulator",
+    "release_tag": "v1.0.1391",
+    "commit_sha": "dabbeb2765490831c12bced635461158e359050a",
+    "synced_at": "2026-12-25",
+    "files_kept": 90,
+    "size_mb": 3.3,
+    "pruned_count": 4,
+    "pruned_entries": [
+      {
+        "path": ".git/",
+        "size_mb": 16.0,
+        "reason": "nested_git_metadata_removed"
+      },
+      {
+        "path": "issues/ (35,932 files)",
+        "size_mb": 75.0,
+        "reason": "non_source_issue_tracker_markdown_pruned"
+      },
+      {
+        "path": "core/router/tests/ (3,145 files)",
+        "size_mb": 64.66,
+        "reason": "large_upstream_integration_test_suite_exceeds_10mb_budget"
+      },
+      {
+        "path": "services/ (463 generated AWS service crates, 89,075 files)",
+        "size_mb": 1850.0,
+        "reason": "exceeds_github_1gb_repo_limit_and_requires_100gb_rust_target_disk_per_aws_readme_use_--full-aws_on_100gb_host"
+      }
+    ]
+  },
+  "floci": {
+    "id": "floci",
+    "release_tag": "2.7.0",
+    "commit_sha": "a1562d0e8111a25ada205dfd7b045fffd899b664",
+    "synced_at": "2026-12-25",
+    "files_kept": 11179,
+    "size_mb": 159.22,
+    "pruned_count": 2,
+    "pruned_entries": [
+      {
+        "path": ".git/",
+        "size_mb": 34.448,
+        "reason": "nested_git_metadata_removed"
+      },
+      {
+        "path": ".mvn/",
+        "size_mb": 0.0,
+        "reason": "non_source_dir:.mvn"
+      }
+    ]
+  },
+  "floci-az": {
+    "id": "floci-az",
+    "release_tag": "0.20.0",
+    "commit_sha": "56c5d113e5909019d7d0a995642130bcaccfbebc",
+    "synced_at": "2026-12-25",
+    "files_kept": 1565,
+    "size_mb": 18.66,
+    "pruned_count": 2,
+    "pruned_entries": [
+      {
+        "path": ".git/",
+        "size_mb": 4.49,
+        "reason": "nested_git_metadata_removed"
+      },
+      {
+        "path": ".mvn/",
+        "size_mb": 0.0,
+        "reason": "non_source_dir:.mvn"
+      }
+    ]
+  },
+  "floci-gcp": {
+    "id": "floci-gcp",
+    "release_tag": "0.16.0",
+    "commit_sha": "ab2a2a8722fb3461c57eeb08271634261e5e049d",
+    "synced_at": "2026-12-25",
+    "files_kept": 1280,
+    "size_mb": 14.44,
+    "pruned_count": 2,
+    "pruned_entries": [
+      {
+        "path": ".git/",
+        "size_mb": 3.325,
+        "reason": "nested_git_metadata_removed"
+      },
+      {
+        "path": ".mvn/",
+        "size_mb": 0.0,
+        "reason": "non_source_dir:.mvn"
+      }
+    ]
+  },
+  "floci-oci": {
+    "id": "floci-oci",
+    "release_tag": "0.9.1",
+    "commit_sha": "e1aa667e3e4a753b767a4b449e627f9c8944c43c",
+    "synced_at": "2026-12-25",
+    "files_kept": 916,
+    "size_mb": 8.32,
+    "pruned_count": 2,
+    "pruned_entries": [
+      {
+        "path": ".git/",
+        "size_mb": 2.142,
+        "reason": "nested_git_metadata_removed"
+      },
+      {
+        "path": ".mvn/",
+        "size_mb": 0.0,
+        "reason": "non_source_dir:.mvn"
+      }
+    ]
+  },
+  "azurite": {
+    "id": "azurite",
+    "release_tag": "v3.38.0",
+    "commit_sha": "f049fde4517aa76917266dc637ff525f8990210b",
+    "synced_at": "2026-12-25",
+    "files_kept": 623,
+    "size_mb": 7.23,
+    "pruned_count": 1,
+    "pruned_entries": [
+      {
+        "path": ".git/",
+        "size_mb": 1.389,
+        "reason": "nested_git_metadata_removed"
+      }
+    ]
+  },
+  "firebase-tools": {
+    "id": "firebase-tools",
+    "release_tag": "v16.0.1",
+    "commit_sha": "d6c5cc868ce754ef4dbf7ffc391696410bfcce1b",
+    "synced_at": "2026-12-25",
+    "files_kept": 2110,
+    "size_mb": 16.84,
+    "pruned_count": 1,
+    "pruned_entries": [
+      {
+        "path": ".git/",
+        "size_mb": 4.591,
+        "reason": "nested_git_metadata_removed"
+      }
+    ]
+  }
+}

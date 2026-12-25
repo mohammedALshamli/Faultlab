@@ -1,0 +1,231 @@
+quarkus:
+  log:
+    console:
+      format: "%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c{3.}] %s%e%n"
+
+  http:
+    port: ${floci-oci.port}
+    host: 0.0.0.0
+    limits:
+      max-body-size: ${floci-oci.max-request-size}M
+  security:
+    security-providers: BC
+  jackson:
+    # Jackson 3 changed these defaults; keep the Jackson 2 behaviour the Quarkus-managed mapper had on
+    # Quarkus 3, so REST bodies keep their shape. The rest are restored in JacksonConfig.MapperCustomizer.
+    fail-on-null-for-primitives: false
+    fail-on-trailing-tokens: false
+    default-view-inclusion: true
+    use-getters-as-setters: true
+    allow-final-fields-as-mutators: true
+  shutdown:
+    # Enables the pre-shutdown phase so stop hooks run before the HTTP server stops.
+    delay-enabled: true
+  native:
+    # No --allow-incomplete-classpath and no --report-unsupported-elements-at-runtime: both have
+    # been no-ops since GraalVM 22.1 (incomplete classpaths are the default, and Quarkus passes
+    # --link-at-build-time itself, so a reachable class missing from the classpath fails the build).
+    additional-build-args:
+      - --enable-url-protocols=http,https
+      - --initialize-at-run-time=com.github.dockerjava.transport.NamedPipeSocket$Kernel32
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.drbg.DRBG$Default
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.drbg.DRBG$NonceAndIV
+      - --initialize-at-run-time=org.bouncycastle.crypto.prng.SP800SecureRandom
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.asymmetric.rsa.KeyPairGeneratorSpi
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.asymmetric.x509.CertificateFactory
+      - --initialize-at-run-time=io.floci.oci.core.common.BouncyCastleInitializer
+      - --initialize-at-run-time=io.floci.oci.config.TlsConfigSource
+      # Classes holding a static SecureRandom: GraalVM refuses to bake a seeded
+      # RNG into the image heap, so their initializers must run at image runtime.
+      - --initialize-at-run-time=io.floci.oci.core.common.Ocids
+      - --initialize-at-run-time=io.floci.oci.core.tls.CertificateGenerator
+      - --initialize-at-run-time=io.floci.oci.services.kms.KmsService
+      - --initialize-at-run-time=io.floci.oci.services.oke.OkeService
+      - --initialize-at-run-time=io.floci.oci.services.notifications.NotificationsService
+
+floci-oci:
+  port: 4599
+  max-request-size: 2048
+  base-url: "http://localhost:4599"
+  # hostname: ""  # When set, overrides the hostname in response URLs.
+                   # Needed for multi-container Docker setups. Example: FLOCI_OCI_HOSTNAME=floci-oci
+  default-region: us-ashburn-1
+  default-realm: oc1  # only used for regions outside the SDK region table; known regions carry their own realm
+  default-tenancy-id: "ocid1.tenancy.oc1..flocilocaltenancy0000000000000000000000000000000000000000"
+  default-namespace: floci-local
+  storage:
+    # Supported modes: memory, persistent, hybrid, wal
+    mode: memory
+    persistent-path: ./data
+    host-persistent-path: ./data
+    prune-volumes-on-delete: false
+    wal:
+      compaction-interval-ms: 30000
+    # Per-service overrides:
+    # services:
+    #   objectstorage:
+    #     mode: wal
+    #     flush-interval-ms: 5000
+  dns:
+    # extra-suffixes:
+    #   - objectstorage.example.internal
+    container-fallback-enabled: true
+    container-fallback-servers:
+      - 8.8.8.8
+      - 8.8.4.4
+    # host-port: 5354  # FLOCI_OCI_DNS_HOST_PORT: on the host, also answer on 127.0.0.1:<port>
+  auth:
+    # When true, requests without a structurally valid OCI Signature Authorization
+    # header are rejected with 401. Whether the signature is checked is signature-verification.
+    require-signature: false
+    # off = parse the keyId only; known-keys = uploaded or trusted API keys and security
+    # tokens must verify, unknown API keys pass; strict = every API key must be known and verify.
+    # The same mode applies to SigV4 on the S3 Compatibility API host, checked against the Customer
+    # Secret Key's stored secret: known-keys lets unknown keys and keys without a stored secret
+    # through; strict refuses them. require-signature or strict refuse an unsigned S3 request (403).
+    signature-verification: "off"  # quoted: YAML 1.1 reads a bare off as false
+    # trusted-public-keys:   # PEM files that verify any keyId with their fingerprint (bootstraps strict)
+    #   - /keys/oci_api_key_public.pem
+    # When true, IAM Deny policy statements are evaluated and a request one matches is refused.
+    # Allow statements are never evaluated: nothing is refused for lack of one.
+    policy-enforcement: false
+  security:
+    disable-cors-headers: false
+    cors-allow-private-network: false
+  tls:
+    enabled: false
+    self-signed: true
+    https-port: 443    # FLOCI_OCI_TLS_HTTPS_PORT — also bind 443 for clients that assume OCI on 443 (0 disables)
+  docker:
+    log-max-size: 10m
+    log-max-file: "3"
+    docker-host: unix:///var/run/docker.sock
+    # FLOCI_OCI_DOCKER_ENDPOINT_MODE: how a sidecar's published port is addressed for clients.
+    # auto = localhost on the host, the container name inside a container;
+    # published = always the Docker daemon's host and the published port.
+    endpoint-mode: auto
+    resource-namespace: ""
+    docker-config-path: ""
+    # FLOCI_OCI_DOCKER_IMAGE_PULL_TIMEOUT_SECONDS: how long one image pull may take before it fails.
+    image-pull-timeout-seconds: 300
+  init-hooks:
+    shell-executable: /bin/sh
+    shutdown-grace-period-seconds: 2
+    timeout-seconds: 30
+  services:
+    identity:
+      enabled: true
+    objectstorage:
+      enabled: true
+      lifecycle-sweep-interval-seconds: 60
+    queue:
+      enabled: true
+    events:
+      enabled: true
+    notifications:
+      enabled: true
+    logging:
+      enabled: true
+    nosql:
+      enabled: true
+      ttl-sweep-interval-seconds: 60
+    dns:
+      enabled: true
+    monitoring:
+      enabled: true
+      alarm-evaluation-interval-seconds: 60
+    networking:
+      enabled: true
+    apigateway:
+      enabled: true
+    loadbalancer:
+      enabled: true
+      mock: false            # true = no listener ports and no health checks; health reads UNKNOWN
+      listener-base-port: 14080  # host ports listeners bind, one per listener
+      listener-max-port: 14179
+      backend-keep-alive: true
+      backend-keep-alive-timeout-seconds: 60
+    kms:
+      enabled: true
+    vault:
+      enabled: true
+    streaming:
+      enabled: true
+      mock: false            # true = no Docker; streams keep their log in floci-oci, pools have no Kafka endpoint
+      kafka-image: "redpandadata/redpanda:v24.2.7"
+      kafka-base-port: 19092 # host ports published for Kafka endpoints, one per stream pool
+      kafka-max-port: 19191
+      ready-timeout-seconds: 60
+    organizations:
+      enabled: true
+    governancerules:
+      enabled: true
+    functions:
+      enabled: true
+      mock: false            # true = no Docker; invocations return a synthetic body
+      server-image: "fnproject/fnserver:0.3.770"
+      server-base-port: 8085
+      server-max-port: 8095
+      startup-timeout-seconds: 120
+    artifacts:
+      enabled: true
+      mock: false            # true = no Docker; image lists are empty and /v2/ answers 503
+      registry-image: "registry:2"
+      registry-base-port: 5200
+      registry-max-port: 5299
+    oke:
+      enabled: true
+      mock: false            # true = no Docker; cluster creation returns synthetic endpoints
+      default-image: "rancher/k3s:v1.30.1-k3s1"
+      api-server-base-port: 6443
+      api-server-max-port: 6543
+      kubeconfig-auth: exec  # exec = real OKE `oci ce cluster generate-token`; token = static bearer token
+      endpoint-mode: host    # host = https://127.0.0.1:<hostPort>; network = sidecar container name (floci-oci in a container)
+      ready-timeout-seconds: 300
+    containerinstances:
+      enabled: true
+      mock: false            # true = no Docker; container instances are management-plane only
+      pause-image: "registry.k8s.io/pause:3.10"  # holds each instance's network namespace
+      helper-image: "busybox:1.36"               # runs the health checks in the pod's network namespace
+    compute:
+      enabled: true
+      mock: false            # true = no Docker; instances are management-plane only
+      oracle-linux-image: "oraclelinux:{version}"  # {version} is the image's major version, e.g. 9
+      ubuntu-image: "ubuntu:{version}"             # {version} is the release, e.g. 24.04
+      ssh-base-port: 12200   # host ports published for each instance's SSH port 22
+      ssh-max-port: 12299
+      metadata-proxy: true   # 169.254.169.254 inside each instance (adds NET_ADMIN, not privileged)
+      user-data-timeout-seconds: 600
+      terminated-retention-seconds: 3600  # TERMINATED instances stay readable this long
+    psql:
+      enabled: true
+      mock: false            # true = no Docker; DB systems are management-plane only
+      image: "postgres:{major}-alpine"  # {major} comes from the DB system's dbVersion
+      base-port: 15432       # host ports published for PostgreSQL endpoints, one per DB system
+      max-port: 15531
+      ready-timeout-seconds: 120
+    mysql:
+      enabled: true
+      mock: false            # true = no Docker; DB systems are management-plane only
+      image: "mysql:{version}"  # {version} is the DB system's mysqlVersion, e.g. 8.4.4
+      base-port: 13306       # host ports published for MySQL endpoints, one per DB system
+      max-port: 13405
+      ready-timeout-seconds: 180
+    database:
+      enabled: true
+      mock: false            # true = no Docker; false = one Autonomous Database Free container (~4 GB RAM) per database
+      image: "container-registry.oracle.com/database/adb-free:26.11.3.1-26ai"
+      base-port: 11522       # host ports for each database's mTLS listener (container 1522)
+      max-port: 11621
+      ready-timeout-seconds: 600
+    redis:
+      enabled: true
+      mock: false            # true = no Docker; OCI Cache clusters are management-plane only
+      valkey-image: "valkey/valkey:{version}-alpine"  # VALKEY_7_2 and VALKEY_8_1 clusters
+      redis-image: "redis:{version}-alpine"           # REDIS_7_0 and V7_0_5 clusters
+      base-port: 6379        # host ports published for cluster endpoints, one per cluster or shard
+      max-port: 6478
+      ready-timeout-seconds: 60
+    recovery:
+      enabled: true
+

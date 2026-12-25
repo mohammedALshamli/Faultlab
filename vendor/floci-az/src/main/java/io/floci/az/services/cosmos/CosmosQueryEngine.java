@@ -1,0 +1,1376 @@
+package io.floci.az.services.cosmos;
+
+import io.floci.az.core.JacksonConfig;
+import org.jboss.logging.Logger;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * In-process query engine for the Cosmos DB SQL dialect.
+ *
+ * <p>Implements a substantial subset of the
+ * <a href="https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/overview">
+ * Azure Cosmos DB NoSQL SQL grammar</a>, sufficient for the vast majority of
+ * application queries:
+ *
+ * <ul>
+ *   <li>SELECT * / SELECT c.field1, c.field2 / SELECT VALUE c.field</li>
+ *   <li>SELECT TOP n</li>
+ *   <li>SELECT VALUE COUNT(1) / SUM / AVG / MIN / MAX — scalar aggregates</li>
+ *   <li>SELECT DISTINCT c.field</li>
+ *   <li>SELECT c.field, COUNT(1) AS alias FROM c GROUP BY c.field</li>
+ *   <li>WHERE with =, !=, &lt;&gt;, &gt;, &gt;=, &lt;, &lt;=, IN, BETWEEN, NOT, AND, OR, parentheses, LIKE</li>
+ *   <li>WHERE functions: IS_DEFINED, IS_NULL, IS_STRING, IS_NUMBER, IS_BOOL, IS_ARRAY, IS_OBJECT,
+ *       IS_INTEGER, IS_PRIMITIVE, CONTAINS, STARTSWITH, ENDSWITH, ARRAY_CONTAINS,
+ *       STRINGEQUALS, REGEXMATCH</li>
+ *   <li>IIF(condition, trueVal, falseVal) — conditional expression</li>
+ *   <li>ORDER BY field [ASC|DESC], multiple fields</li>
+ *   <li>OFFSET n LIMIT m</li>
+ *   <li>String functions: LOWER, UPPER, LENGTH, CONCAT, SUBSTRING, TRIM, LTRIM, RTRIM,
+ *       REPLACE, REVERSE, INDEX_OF, LEFT, RIGHT, TOSTRING, STRINGJOIN, STRINGSPLIT</li>
+ *   <li>Math functions: ABS, CEILING, FLOOR, ROUND, SQRT, POWER, LOG, LOG10, EXP,
+ *       SIGN, TRUNC, PI, RAND</li>
+ *   <li>Array functions: ARRAY_LENGTH, ARRAY_SLICE, ARRAY_CONCAT</li>
+ *   <li>Named parameters (@name)</li>
+ * </ul>
+ */
+public class CosmosQueryEngine {
+
+    private static final Logger LOG = Logger.getLogger(CosmosQueryEngine.class);
+    private static final ObjectMapper MAPPER = JacksonConfig.jsonMapper();
+    /** A property that is not there, as opposed to one set to null. */
+    private static final Object UNDEFINED = new Object();
+    private static final String QUOTED_STRING = "'(?:\\\\.|''|[^'\\\\])*'|\"(?:\\\\.|\"\"|[^\"\\\\])*\"";
+
+    public record OrderByField(String path, boolean asc) {}
+
+    /** Parsed components of a SELECT aggregate expression in the SELECT list. */
+    record AggregateExpr(String type, String field, String alias) {}
+
+    public record ParsedQuery(
+            boolean countQuery,
+            boolean selectValue,
+            List<String> selectFields,   // null = SELECT *
+            String whereClause,          // null = no filter
+            List<OrderByField> orderBy,
+            int top,                     // -1 = none
+            int offset,
+            int limit,                   // -1 = none
+            String aggregateType,        // "SUM","AVG","MIN","MAX" — scalar aggregate without GROUP BY
+            String aggregateField,       // field path for the aggregate (already alias-stripped)
+            boolean distinct,            // SELECT DISTINCT
+            List<String> groupBy,        // GROUP BY field expressions (empty = no GROUP BY)
+            boolean wrappedCountProjection,
+            String rootAlias,
+            boolean aggregateObject      // SELECT COUNT(1) AS n, MAX(c.x) AS m (no VALUE, no GROUP BY)
+    ) {}
+
+    public record QueryResult(List<Object> items, int count) {}
+
+    record QueryContinuation(long consumed, String rid, List<Object> orderValues) {}
+
+    record QueryPage(QueryResult result, QueryContinuation continuation) {}
+
+    // -----------------------------------------------------------------------
+    // Entry point
+    // -----------------------------------------------------------------------
+
+    /**
+     * Substitute parameters and parse the query once.  The result can be
+     * inspected (e.g. composite-index ORDER BY validation) and then passed to
+     * {@link #execute(ParsedQuery, List)} without re-parsing.
+     */
+    public ParsedQuery prepare(String sql, List<Map<String, Object>> params) {
+        return parse(normalizeWhitespace(substituteParams(sql, params)));
+    }
+
+    public QueryResult execute(String sql, List<Map<String, Object>> params, List<Map<String, Object>> documents) {
+        return execute(prepare(sql, params), documents);
+    }
+
+    public QueryResult execute(ParsedQuery q, List<Map<String, Object>> documents) {
+        List<Map<String, Object>> filtered = documents.stream()
+                .filter(doc -> q.whereClause() == null || evalExpr(doc, q.whereClause()))
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        // Aggregates in an object projection — one row, keyed by alias
+        if (q.aggregateObject()) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            for (int i = 0; i < q.selectFields().size(); i++) {
+                String expr = q.selectFields().get(i);
+                AggregateExpr agg = parseAggregateExpr(expr);
+                String alias = ALIAS_PATTERN.matcher(expr).find() ? agg.alias() : "$" + (i + 1);
+                Object value = computeAggregate(agg.type(), agg.field(), filtered);
+                if (value != UNDEFINED && (value != null || isMinMax(agg.type()))) {
+                    row.put(alias, value);
+                }
+            }
+            return new QueryResult(List.of(row), 1);
+        }
+
+        // COUNT(1) / COUNT(*) — scalar
+        if (q.countQuery()) {
+            Object count = (long) filtered.size();
+            if (q.wrappedCountProjection()) {
+                count = List.of(Map.of("item", count));
+            }
+            return new QueryResult(List.of(count), 1);
+        }
+
+        // SUM / AVG / MIN / MAX without GROUP BY — scalar aggregate
+        if (q.aggregateType() != null && q.groupBy().isEmpty()) {
+            Object value = computeAggregate(q.aggregateType(), q.aggregateField(), filtered);
+            if (value == UNDEFINED) {
+                return new QueryResult(List.of(), 0); // MIN / MAX of no values is undefined
+            }
+            Object item = value == null && !isMinMax(q.aggregateType()) ? 0L : value;
+            return new QueryResult(Collections.singletonList(item), 1);
+        }
+
+        // GROUP BY — group and aggregate
+        if (!q.groupBy().isEmpty()) {
+            List<Object> grouped = applyGroupBy(filtered, q);
+            return new QueryResult(grouped, grouped.size());
+        }
+
+        if (!q.orderBy().isEmpty()) {
+            filtered.sort(buildComparator(q.orderBy()));
+        }
+
+        if (q.top() >= 0) {
+            filtered = filtered.stream().limit(q.top()).collect(Collectors.toCollection(ArrayList::new));
+        }
+
+        if (q.offset() > 0 || q.limit() >= 0) {
+            Stream<Map<String, Object>> stream = filtered.stream().skip(q.offset());
+            if (q.limit() >= 0) stream = stream.limit(q.limit());
+            filtered = stream.collect(Collectors.toCollection(ArrayList::new));
+        }
+
+        return projectResults(q, filtered);
+    }
+
+    QueryPage executePage(ParsedQuery q, List<Map<String, Object>> documents,
+                          QueryContinuation continuation, int maxItemCount) {
+        long consumed = continuation == null ? 0 : continuation.consumed();
+        // Legacy tokens must keep their original ordering, including ties, until the query completes.
+        boolean legacyOffset = continuation != null && continuation.rid() == null;
+        // Documents written by an older build, or stripped by a patch, may carry no _rid. Rid bookmarks
+        // cannot address those, so the whole query falls back to offset paging rather than failing.
+        // Only the documents the predicate keeps can reach the comparator, so only those are counted:
+        // a poisoned document elsewhere in the container never influenced this query's order.
+        List<Map<String, Object>> matching = documents.stream()
+                .filter(doc -> q.whereClause() == null || evalExpr(doc, q.whereClause()))
+                .toList();
+        long ridless = matching.stream().filter(doc -> ridOf(doc).isEmpty()).count();
+        if (ridless > 0) {
+            LOG.warnf("%d of %d matching documents have no _rid; paging this query by offset instead of a bookmark",
+                    ridless, matching.size());
+        }
+        if (ridless > 0 && continuation != null && continuation.rid() != null) {
+            // The earlier pages were ordered with an _rid tiebreak that this document set can no
+            // longer reproduce. Falling back to offset paging here would index a differently ordered
+            // list and silently skip or repeat documents, so the token is refused instead.
+            throw new IllegalArgumentException(
+                    "Continuation cannot be resumed: " + ridless + " document(s) have no _rid");
+        }
+        if (legacyOffset || ridless > 0
+                || q.countQuery() || q.aggregateObject() || q.aggregateType() != null
+                || !q.groupBy().isEmpty() || q.distinct()) {
+            List<Object> items = execute(q, documents).items();
+            int start = (int) Math.min(consumed, items.size());
+            int size = pageSize(items.size() - start, maxItemCount);
+            List<Object> page = items.subList(start, start + size);
+            QueryContinuation next = start + size < items.size()
+                    ? new QueryContinuation(consumed + size, null, List.of()) : null;
+            return new QueryPage(new QueryResult(page, size), next);
+        }
+
+        // Keep source identities and sort values until after pagination, even for scalar projections.
+        Comparator<Map<String, Object>> comparator = buildComparator(q.orderBy())
+                .thenComparing(CosmosQueryEngine::ridOf);
+        Stream<Map<String, Object>> remaining = matching.stream().sorted(comparator);
+        if (continuation != null && continuation.rid() != null) {
+            remaining = remaining.filter(doc -> compareContinuation(q, doc, continuation) > 0);
+        } else {
+            remaining = remaining.skip(q.offset());
+        }
+        long available = q.top() < 0 ? Long.MAX_VALUE : Math.max(0L, (long) q.top() - q.offset());
+        if (q.limit() >= 0) {
+            available = Math.min(available, q.limit());
+        }
+        List<Map<String, Object>> rows = remaining.limit(Math.max(0L, available - consumed)).toList();
+        int size = pageSize(rows.size(), maxItemCount);
+        QueryContinuation next = null;
+        if (size < rows.size()) {
+            Map<String, Object> last = rows.get(size - 1);
+            List<Object> values = q.orderBy().stream().map(order -> resolve(last, order.path())).toList();
+            next = new QueryContinuation(consumed + size, ridOf(last), values);
+        }
+        return new QueryPage(projectResults(q, rows.subList(0, size)), next);
+    }
+
+    private int pageSize(int available, int maxItemCount) {
+        return maxItemCount > 0 ? Math.min(available, maxItemCount) : available;
+    }
+
+    private int compareContinuation(ParsedQuery q, Map<String, Object> doc, QueryContinuation continuation) {
+        for (int i = 0; i < q.orderBy().size(); i++) {
+            OrderByField order = q.orderBy().get(i);
+            int comparison = compareSortValues(resolve(doc, order.path()), continuation.orderValues().get(i));
+            if (comparison != 0) {
+                return order.asc() ? comparison : -comparison;
+            }
+        }
+        return ridOf(doc).compareTo(continuation.rid());
+    }
+
+    /** The document's {@code _rid}, or an empty string when it carries none. */
+    private static String ridOf(Map<String, Object> doc) {
+        return doc.get("_rid") instanceof String rid ? rid : "";
+    }
+
+    private QueryResult projectResults(ParsedQuery q, List<Map<String, Object>> filtered) {
+        List<Object> results;
+        if (q.selectValue() && q.selectFields() != null && q.selectFields().size() == 1) {
+            String path = q.selectFields().get(0);
+            results = filtered.stream()
+                    .map(doc -> path.equals(q.rootAlias()) ? doc : resolve(doc, path))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        } else if (q.selectFields() == null) {
+            results = new ArrayList<>(filtered);
+        } else {
+            results = filtered.stream()
+                    .map(doc -> (Object) projectDoc(doc, q.selectFields(), q.rootAlias()))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
+
+        // DISTINCT — deduplicate results after projection
+        if (q.distinct()) {
+            results = applyDistinct(results);
+        }
+
+        return new QueryResult(results, results.size());
+    }
+
+    // -----------------------------------------------------------------------
+    // SQL parsing
+    // -----------------------------------------------------------------------
+
+    private static final Pattern TOP_PATTERN =
+            Pattern.compile("(?i)\\bSELECT\\s+TOP\\s+(\\d+)");
+    private static final Pattern OFFSET_LIMIT_PATTERN =
+            Pattern.compile("(?i)\\bOFFSET\\s+(\\d+)\\s+LIMIT\\s+(\\d+)");
+    private static final Pattern CORRELATED_EXISTS_PATTERN = Pattern.compile(
+            "(?is)EXISTS\\s*\\(\\s*SELECT\\s+VALUE\\s+(\\w+)\\s+"
+                    + "FROM\\s+\\1\\s+IN\\s+([\\w.]+)"
+                    + "(?:\\s+WHERE\\s+(.+))?\\s*\\)");
+    private static final Pattern ALIAS_PATTERN = Pattern.compile("(?i)\\)\\s+AS\\s+\\S+$");
+    private static final Pattern DOTNET_WRAPPED_COUNT_PATTERN = Pattern.compile(
+            "(?i)^SELECT\\s+VALUE\\s+\\[\\{\\s*\"item\"\\s*:\\s*COUNT\\s*\\((?:1|\\*)\\)\\s*}]\\s+FROM\\b");
+
+    ParsedQuery parse(String sql) {
+        String upper = sql.toUpperCase();
+
+        // TOP
+        int top = -1;
+        Matcher topM = TOP_PATTERN.matcher(sql);
+        if (topM.find()) top = Integer.parseInt(topM.group(1));
+
+        // OFFSET … LIMIT …
+        int offset = 0, limit = -1;
+        Matcher olM = OFFSET_LIMIT_PATTERN.matcher(sql);
+        if (olM.find()) {
+            offset = Integer.parseInt(olM.group(1));
+            limit  = Integer.parseInt(olM.group(2));
+        }
+
+        // Locate all clause keyword positions
+        int fromIdx    = indexOfKeyword(upper, "FROM",     0);
+        int whereIdx   = fromIdx >= 0 ? indexOfKeyword(upper, "WHERE",    fromIdx) : -1;
+        int groupByIdx = fromIdx >= 0 ? indexOfKeyword(upper, "GROUP BY", fromIdx) : -1;
+        int orderIdx   = indexOfKeyword(upper, "ORDER BY", Math.max(fromIdx, 0));
+        int offsetIdx  = indexOfKeyword(upper, "OFFSET",   Math.max(Math.max(orderIdx, groupByIdx), 0));
+        String rootAlias = "c";
+        if (fromIdx >= 0) {
+            int fromEnd = minPositive(whereIdx, groupByIdx, orderIdx, offsetIdx, sql.length());
+            String[] fromTokens = sql.substring(fromIdx + 4, fromEnd).trim().split("\\s+");
+            if (fromTokens.length > 0 && !fromTokens[0].isBlank()) {
+                rootAlias = fromTokens[0];
+                if (fromTokens.length > 2 && "AS".equalsIgnoreCase(fromTokens[1])) {
+                    rootAlias = fromTokens[2];
+                } else if (fromTokens.length == 2) {
+                    rootAlias = fromTokens[1];
+                }
+            }
+        }
+
+        // WHERE clause text — ends at the first of: GROUP BY, ORDER BY, OFFSET, or end
+        String where = null;
+        if (whereIdx >= 0) {
+            int end = minPositive(groupByIdx, orderIdx, offsetIdx, sql.length());
+            where = sql.substring(whereIdx + 6, end).trim();
+        }
+
+        // ORDER BY fields — ends at OFFSET or end
+        List<OrderByField> orderBy = new ArrayList<>();
+        if (orderIdx >= 0) {
+            int end = offsetIdx >= 0 ? offsetIdx : sql.length();
+            String orderClause = sql.substring(orderIdx + 8, end).trim();
+            for (String part : splitTopLevel(orderClause, ',')) {
+                part = part.trim();
+                if (part.isEmpty()) continue;
+                boolean asc = !part.toUpperCase().endsWith(" DESC");
+                String path = part.replaceAll("(?i)\\s+(ASC|DESC)$", "").trim();
+                orderBy.add(new OrderByField(path, asc));
+            }
+        }
+
+        // GROUP BY fields — ends at ORDER BY, OFFSET, or end
+        List<String> groupBy = new ArrayList<>();
+        if (groupByIdx >= 0) {
+            int end = minPositive(orderIdx, offsetIdx, sql.length());
+            String groupClause = sql.substring(groupByIdx + 8, end).trim();
+            for (String g : splitTopLevel(groupClause, ',')) {
+                String g2 = g.trim();
+                if (!g2.isEmpty()) groupBy.add(g2);
+            }
+        }
+
+        List<String> aggregateItems = groupBy.isEmpty() ? aggregateSelectItems(sql, upper, fromIdx) : null;
+
+        // COUNT query: only true when there is no GROUP BY
+        boolean countQuery = groupBy.isEmpty() && aggregateItems == null
+                && (upper.contains("COUNT(1)") || upper.contains("COUNT(*)"));
+        boolean wrappedCountProjection = countQuery && DOTNET_WRAPPED_COUNT_PATTERN.matcher(sql).find();
+
+        // SELECT clause
+        boolean selectValue   = false;
+        boolean distinct      = false;
+        List<String> selectFields = null;
+        String aggregateType  = null;
+        String aggregateField = null;
+
+        if (aggregateItems != null) {
+            selectFields = aggregateItems;
+        } else if (!countQuery) {
+            int selectKw  = indexOfKeyword(upper, "SELECT", 0);
+            int selectEnd = fromIdx >= 0 ? fromIdx : sql.length();
+            if (selectKw >= 0) {
+                String selectClause = sql.substring(selectKw + 6, selectEnd).trim();
+                // Strip TOP n
+                selectClause = selectClause.replaceFirst("(?i)^TOP\\s+\\d+\\s+", "");
+
+                // DISTINCT
+                if (selectClause.toUpperCase().startsWith("DISTINCT ")) {
+                    distinct = true;
+                    selectClause = selectClause.substring(9).trim();
+                }
+
+                // VALUE — scalar expression
+                if (selectClause.toUpperCase().startsWith("VALUE ")) {
+                    selectValue = true;
+                    selectClause = selectClause.substring(6).trim();
+
+                    // SUM / AVG / MIN / MAX scalar aggregate
+                    Matcher aggM = Pattern.compile("(?i)(SUM|AVG|MIN|MAX)\\s*\\(([^)]+)\\)").matcher(selectClause);
+                    if (aggM.matches()) {
+                        aggregateType  = aggM.group(1).toUpperCase();
+                        aggregateField = aggM.group(2).trim();
+                    } else if (!"*".equals(selectClause)) {
+                        selectFields = splitTopLevel(selectClause, ',').stream()
+                                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+                    }
+                } else if (!"*".equals(selectClause)) {
+                    selectFields = splitTopLevel(selectClause, ',').stream()
+                            .map(String::trim).filter(s -> !s.isEmpty()).toList();
+                }
+            }
+        }
+
+        return new ParsedQuery(countQuery, selectValue, selectFields, where, orderBy, top, offset, limit,
+                aggregateType, aggregateField, distinct, groupBy, wrappedCountProjection, rootAlias,
+                aggregateItems != null);
+    }
+
+    /** The SELECT items when every one of them is an aggregate and there is no VALUE, else null. */
+    private List<String> aggregateSelectItems(String sql, String upper, int fromIdx) {
+        int selectKw = indexOfKeyword(upper, "SELECT", 0);
+        if (selectKw < 0) return null;
+        String selectClause = sql.substring(selectKw + 6, fromIdx >= 0 ? fromIdx : sql.length()).trim();
+        if (selectClause.toUpperCase().startsWith("VALUE ")) return null;
+        List<String> items = splitTopLevel(selectClause, ',').stream()
+                .map(String::trim).filter(s -> !s.isEmpty()).toList();
+        if (items.isEmpty() || !items.stream().allMatch(item -> parseAggregateExpr(item) != null)) return null;
+        return items;
+    }
+
+    // -----------------------------------------------------------------------
+    // WHERE evaluation — recursive descent
+    // -----------------------------------------------------------------------
+
+    boolean evalExpr(Map<String, Object> doc, String expr) {
+        expr = expr.trim();
+        if (expr.isEmpty()) return true;
+        if ("true".equalsIgnoreCase(expr)) return true;
+        if ("false".equalsIgnoreCase(expr)) return false;
+
+        // Strip balanced outer parens
+        if (expr.startsWith("(") && matchingCloseParen(expr, 0) == expr.length() - 1) {
+            return evalExpr(doc, expr.substring(1, expr.length() - 1));
+        }
+
+        // OR  (lower precedence → split first)
+        int orIdx = findTopLevelKeyword(expr, "OR");
+        if (orIdx >= 0) {
+            return evalExpr(doc, expr.substring(0, orIdx).trim())
+                    || evalExpr(doc, expr.substring(orIdx + 2).trim());
+        }
+
+        // AND
+        int andIdx = findTopLevelKeyword(expr, "AND");
+        if (andIdx >= 0) {
+            return evalExpr(doc, expr.substring(0, andIdx).trim())
+                    && evalExpr(doc, expr.substring(andIdx + 3).trim());
+        }
+
+        // NOT binds more tightly than AND and OR.
+        if (expr.toUpperCase().startsWith("NOT ")) {
+            return !evalExpr(doc, expr.substring(4));
+        }
+
+        return evalPredicate(doc, expr);
+    }
+
+    private boolean evalPredicate(Map<String, Object> doc, String pred) {
+        pred = pred.trim();
+        Matcher m;
+
+        // EXISTS(SELECT VALUE item FROM item IN c.items WHERE item.field = value)
+        m = CORRELATED_EXISTS_PATTERN.matcher(pred);
+        if (m.matches()) {
+            String itemAlias = m.group(1);
+            String sourcePath = m.group(2);
+            Object source = resolve(doc, sourcePath);
+            if (!(source instanceof List<?> items)) return false;
+            String where = m.group(3);
+            if (where == null) return !items.isEmpty();
+            String outerAlias = sourcePath.contains(".") ? sourcePath.substring(0, sourcePath.indexOf('.')) : null;
+            return items.stream().anyMatch(item -> evalExistsItem(doc, item, itemAlias, outerAlias, where));
+        }
+
+        // IS_DEFINED(c.field)
+        m = Pattern.compile("(?i)IS_DEFINED\\s*\\(([^)]+)\\)").matcher(pred);
+        if (m.matches()) return resolve(doc, m.group(1).trim()) != null;
+
+        // IS_NULL(c.field)
+        m = Pattern.compile("(?i)IS_NULL\\s*\\(([^)]+)\\)").matcher(pred);
+        if (m.matches()) return resolve(doc, m.group(1).trim()) == null;
+
+        // IS_INTEGER(c.field)
+        m = Pattern.compile("(?i)IS_INTEGER\\s*\\(([^)]+)\\)").matcher(pred);
+        if (m.matches()) {
+            Object val = resolve(doc, m.group(1).trim());
+            return val instanceof Long || val instanceof Integer;
+        }
+
+        // IS_PRIMITIVE(c.field)
+        m = Pattern.compile("(?i)IS_PRIMITIVE\\s*\\(([^)]+)\\)").matcher(pred);
+        if (m.matches()) {
+            Object val = resolve(doc, m.group(1).trim());
+            return val instanceof String || val instanceof Number || val instanceof Boolean || val == null;
+        }
+
+        // IS_STRING / IS_NUMBER / IS_BOOL / IS_ARRAY / IS_OBJECT
+        m = Pattern.compile("(?i)(IS_STRING|IS_NUMBER|IS_BOOL|IS_ARRAY|IS_OBJECT)\\s*\\(([^)]+)\\)").matcher(pred);
+        if (m.matches()) {
+            Object val = resolve(doc, m.group(2).trim());
+            return switch (m.group(1).toUpperCase()) {
+                case "IS_STRING" -> val instanceof String;
+                case "IS_NUMBER" -> val instanceof Number;
+                case "IS_BOOL"   -> val instanceof Boolean;
+                case "IS_ARRAY"  -> val instanceof List;
+                case "IS_OBJECT" -> val instanceof Map;
+                default          -> false;
+            };
+        }
+
+        // CONTAINS(field, str [, ignoreCase])
+        m = Pattern.compile("(?i)CONTAINS\\s*\\(([^,]+),\\s*(.+?)(?:,\\s*(true|false))?\\s*\\)").matcher(pred);
+        if (m.matches()) {
+            Object val  = resolve(doc, m.group(1).trim());
+            String srch = stripQuotes(m.group(2).trim());
+            boolean ci  = "true".equalsIgnoreCase(m.group(3));
+            if (!(val instanceof String s)) return false;
+            return ci ? s.toLowerCase().contains(srch.toLowerCase()) : s.contains(srch);
+        }
+
+        // STARTSWITH(field, str [, ignoreCase])
+        m = Pattern.compile("(?i)STARTSWITH\\s*\\(([^,]+),\\s*(.+?)(?:,\\s*(true|false))?\\s*\\)").matcher(pred);
+        if (m.matches()) {
+            Object val = resolve(doc, m.group(1).trim());
+            String srch = stripQuotes(m.group(2).trim());
+            boolean ci  = "true".equalsIgnoreCase(m.group(3));
+            if (!(val instanceof String s)) return false;
+            return ci ? s.toLowerCase().startsWith(srch.toLowerCase()) : s.startsWith(srch);
+        }
+
+        // ENDSWITH(field, str [, ignoreCase])
+        m = Pattern.compile("(?i)ENDSWITH\\s*\\(([^,]+),\\s*(.+?)(?:,\\s*(true|false))?\\s*\\)").matcher(pred);
+        if (m.matches()) {
+            Object val = resolve(doc, m.group(1).trim());
+            String srch = stripQuotes(m.group(2).trim());
+            boolean ci  = "true".equalsIgnoreCase(m.group(3));
+            if (!(val instanceof String s)) return false;
+            return ci ? s.toLowerCase().endsWith(srch.toLowerCase()) : s.endsWith(srch);
+        }
+
+        // STRINGEQUALS(field, str [, ignoreCase])
+        m = Pattern.compile("(?i)STRINGEQUALS\\s*\\(([^,]+),\\s*(.+?)(?:,\\s*(true|false))?\\s*\\)").matcher(pred);
+        if (m.matches()) {
+            Object val  = resolve(doc, m.group(1).trim());
+            String srch = stripQuotes(m.group(2).trim());
+            boolean ci  = "true".equalsIgnoreCase(m.group(3));
+            if (!(val instanceof String s)) return false;
+            return ci ? s.equalsIgnoreCase(srch) : s.equals(srch);
+        }
+
+        // REGEXMATCH(field, regex [, flags])
+        m = Pattern.compile("(?i)REGEXMATCH\\s*\\(([^,]+),\\s*(.+?)(?:,\\s*'([^']*)')?\\s*\\)").matcher(pred);
+        if (m.matches()) {
+            Object val   = resolve(doc, m.group(1).trim());
+            String regex = stripQuotes(m.group(2).trim());
+            String flags = m.group(3) != null ? m.group(3) : "";
+            if (!(val instanceof String s)) return false;
+            int pFlags = 0;
+            if (flags.contains("i")) pFlags |= Pattern.CASE_INSENSITIVE;
+            if (flags.contains("m")) pFlags |= Pattern.MULTILINE;
+            if (flags.contains("s")) pFlags |= Pattern.DOTALL;
+            return Pattern.compile(regex, pFlags).matcher(s).find();
+        }
+
+        // Both arguments are expressions: the array may itself be a parameter or literal.
+        m = Pattern.compile("(?i)ARRAY_CONTAINS\\s*\\(.*\\)").matcher(pred);
+        if (m.matches()) {
+            return Boolean.TRUE.equals(resolveExpr(doc, pred));
+        }
+
+        // field IN (val1, val2, …)
+        m = Pattern.compile("(?i)(.+?)\\s+IN\\s*\\((.+)\\)").matcher(pred);
+        if (m.matches()) {
+            Object val = resolve(doc, m.group(1).trim());
+            for (String raw : splitTopLevel(m.group(2), ',')) {
+                if (objectEquals(val, parseLiteral(raw.trim()))) return true;
+            }
+            return false;
+        }
+
+        // field BETWEEN low AND high
+        m = Pattern.compile("(?i)(.+?)\\s+BETWEEN\\s+(.+?)\\s+AND\\s+(.+)").matcher(pred);
+        if (m.matches()) {
+            Object val  = resolve(doc, m.group(1).trim());
+            Object low  = parseLiteral(m.group(2).trim());
+            Object high = parseLiteral(m.group(3).trim());
+            return compareValues(val, low) >= 0 && compareValues(val, high) <= 0;
+        }
+
+        // field LIKE pattern
+        m = Pattern.compile("(?i)(.+?)\\s+LIKE\\s+(.+)").matcher(pred);
+        if (m.matches()) {
+            Object val = resolveExpr(doc, m.group(1).trim());
+            if (!(val instanceof String s)) return false;
+            String pattern = stripQuotes(m.group(2).trim());
+            return likeMatches(s, pattern);
+        }
+
+        // expr OP expr  (supports function calls on either side)
+        m = Pattern.compile("(.+?)\\s*(=|!=|<>|>=|<=|>|<)\\s*(.+)").matcher(pred);
+        if (m.matches()) {
+            Object lhs = resolveExpr(doc, m.group(1).trim());
+            Object rhs = resolveExpr(doc, m.group(3).trim());
+            return compare(lhs, m.group(2).trim(), rhs);
+        }
+
+        return false;
+    }
+
+    private boolean evalExistsItem(Map<String, Object> outerDocument, Object item, String itemAlias,
+                                   String outerAlias, String where) {
+        QueryScope scope = new QueryScope(outerDocument);
+        scope.bind(itemAlias, item);
+        if (outerAlias != null) {
+            scope.bind(outerAlias, outerDocument);
+        }
+        return evalExpr(scope, where);
+    }
+
+    /** Convert a SQL LIKE pattern (% and _ wildcards) to a regex and match. */
+    private boolean likeMatches(String value, String pattern) {
+        StringBuilder sb = new StringBuilder("^");
+        for (int i = 0; i < pattern.length(); i++) {
+            char c = pattern.charAt(i);
+            if (c == '%') sb.append(".*");
+            else if (c == '_') sb.append('.');
+            else sb.append(Pattern.quote(String.valueOf(c)));
+        }
+        sb.append('$');
+        return Pattern.compile(sb.toString(), Pattern.CASE_INSENSITIVE).matcher(value).matches();
+    }
+
+    // -----------------------------------------------------------------------
+    // Field resolution
+    // -----------------------------------------------------------------------
+
+    private static final Pattern PROPERTY_ALIAS = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*(?=[.\\[])");
+    private static final Pattern PROPERTY_MEMBER = Pattern.compile(
+            "(?:^|\\.)([a-zA-Z_][a-zA-Z0-9_-]*)|\\[\\s*(\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|''|[^'\\\\])*')\\s*]");
+
+    /** Strips the FROM alias, preserving quoted member names for property resolution. */
+    static String stripAlias(String path) {
+        Matcher alias = PROPERTY_ALIAS.matcher(path);
+        if (alias.find()) {
+            int end = alias.end();
+            return path.substring(path.charAt(end) == '.' ? end + 1 : end);
+        }
+        return path;
+    }
+
+    Object resolve(Map<String, Object> doc, String path) {
+        Object value = resolveOrUndefined(doc, path);
+        return value == UNDEFINED ? null : value;
+    }
+
+    /** Like resolve, but a property that is not there is UNDEFINED, not null. */
+    private Object resolveOrUndefined(Map<String, Object> doc, String path) {
+        if (doc instanceof QueryScope scope && scope.hasBinding(path)) {
+            return scope.binding(path);
+        }
+        Matcher alias = PROPERTY_ALIAS.matcher(path);
+        Object current = doc;
+        if (alias.find() && doc instanceof QueryScope scope && scope.hasBinding(alias.group())) {
+            current = scope.binding(alias.group());
+        }
+        List<String> names = propertyNames(path);
+        for (String name : names) {
+            if (!(current instanceof Map<?, ?> map) || !map.containsKey(name)) {
+                return UNDEFINED;
+            }
+            current = map.get(name);
+        }
+        return names.isEmpty() ? UNDEFINED : current;
+    }
+
+    /** Shared by evaluation and composite-index validation so quoted dots stay within a member. */
+    static List<String> propertyNames(String path) {
+        String members = stripAlias(path);
+        Matcher member = PROPERTY_MEMBER.matcher(members);
+        List<String> names = new ArrayList<>();
+        int end = 0;
+        while (member.find()) {
+            if (member.start() != end) {
+                return List.of();
+            }
+            String key = member.group(1);
+            if (key == null) {
+                String literal = member.group(2);
+                try {
+                    key = literal.startsWith("\"") ? MAPPER.readValue(literal, String.class) : stripQuotes(literal);
+                } catch (JacksonException e) {
+                    return List.of();
+                }
+            }
+            names.add(key);
+            end = member.end();
+        }
+        return end == members.length() ? names : List.of();
+    }
+
+    private static final class QueryScope extends LinkedHashMap<String, Object> {
+        private final Map<String, Object> bindings = new HashMap<>();
+
+        private QueryScope(Map<String, Object> document) {
+            super(document);
+        }
+
+        private void bind(String alias, Object value) {
+            bindings.put(alias, value);
+        }
+
+        private boolean hasBinding(String alias) {
+            return bindings.containsKey(alias);
+        }
+
+        private Object binding(String alias) {
+            return bindings.get(alias);
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Projection
+    // -----------------------------------------------------------------------
+
+    private Map<String, Object> projectDoc(Map<String, Object> doc, List<String> fields, String rootAlias) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (String field : fields) {
+            int asIdx = findTopLevelKeyword(field, "AS");
+            String expr, alias;
+            if (asIdx >= 0) {
+                expr  = field.substring(0, asIdx).trim();
+                alias = field.substring(asIdx + 2).trim();
+            } else {
+                expr = field;
+                List<String> members = propertyNames(expr);
+                if (expr.contains("[") && !members.isEmpty()) {
+                    result.put(members.getLast(), resolveExpr(doc, expr));
+                    continue;
+                }
+                if (expr.contains("(")) {
+                    Matcher fm = Pattern.compile("(?i)(\\w+)\\s*\\(").matcher(expr);
+                    alias = fm.find() ? fm.group(1).toLowerCase() : expr;
+                } else {
+                    alias = expr.contains(".") ? expr.substring(expr.indexOf('.') + 1) : expr;
+                }
+            }
+            Object val = expr.equals(rootAlias) ? doc : resolveExpr(doc, expr);
+            setNested(result, alias, val);
+        }
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void setNested(Map<String, Object> target, String path, Object value) {
+        String[] parts = path.split("\\.", 2);
+        if (parts.length == 1) {
+            target.put(parts[0], value);
+        } else {
+            Map<String, Object> child = (Map<String, Object>)
+                    target.computeIfAbsent(parts[0], k -> new LinkedHashMap<>());
+            setNested(child, parts[1], value);
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Comparison
+    // -----------------------------------------------------------------------
+
+    private boolean compare(Object docVal, String op, Object lit) {
+        if (docVal == null && lit == null) return "=".equals(op);
+        if (docVal == null || lit == null)  return "!=".equals(op) || "<>".equals(op);
+        int cmp = compareValues(docVal, lit);
+        return switch (op) {
+            case "="        -> cmp == 0;
+            case "!=", "<>" -> cmp != 0;
+            case ">"        -> cmp > 0;
+            case ">="       -> cmp >= 0;
+            case "<"        -> cmp < 0;
+            case "<="       -> cmp <= 0;
+            default         -> false;
+        };
+    }
+
+    int compareValues(Object a, Object b) {
+        if (a instanceof Number na && b instanceof Number nb) {
+            return Double.compare(na.doubleValue(), nb.doubleValue());
+        }
+        if (a instanceof String sa && b instanceof String sb) return sa.compareTo(sb);
+        if (a instanceof Boolean ba && b instanceof Boolean bb) return Boolean.compare(ba, bb);
+        try {
+            double da = Double.parseDouble(String.valueOf(a));
+            double db = Double.parseDouble(String.valueOf(b));
+            return Double.compare(da, db);
+        } catch (NumberFormatException ignored) {}
+        return String.valueOf(a).compareTo(String.valueOf(b));
+    }
+
+    private boolean objectEquals(Object a, Object b) {
+        if (a == null && b == null) return true;
+        if (a == null || b == null) return false;
+        if (a instanceof Number na && b instanceof Number nb)
+            return Double.compare(na.doubleValue(), nb.doubleValue()) == 0;
+        return a.equals(b);
+    }
+
+    // -----------------------------------------------------------------------
+    // Sorting
+    // -----------------------------------------------------------------------
+
+    private Comparator<Map<String, Object>> buildComparator(List<OrderByField> orderBy) {
+        Comparator<Map<String, Object>> comp = null;
+        for (OrderByField ob : orderBy) {
+            final String path = ob.path();
+            Comparator<Map<String, Object>> single = (a, b) -> {
+                Object va = resolve(a, path);
+                Object vb = resolve(b, path);
+                return compareSortValues(va, vb);
+            };
+            if (!ob.asc()) single = single.reversed();
+            comp = comp == null ? single : comp.thenComparing(single);
+        }
+        return comp != null ? comp : (a, b) -> 0;
+    }
+
+    private int compareSortValues(Object a, Object b) {
+        if (a == null && b == null) {
+            return 0;
+        }
+        if (a == null) {
+            return -1;
+        }
+        if (b == null) {
+            return 1;
+        }
+        return compareValues(a, b);
+    }
+
+    // -----------------------------------------------------------------------
+    // Parsing utilities
+    // -----------------------------------------------------------------------
+
+    private String substituteParams(String sql, List<Map<String, Object>> params) {
+        if (params == null || params.isEmpty()) return sql;
+        Map<String, String> literals = new HashMap<>();
+        for (Map<String, Object> p : params) {
+            String name  = (String) p.get("name");
+            if (name != null) {
+                literals.put(name, toLiteral(p.get("value")));
+            }
+        }
+        // Match complete parameter tokens, never text within literals or replacement values.
+        Matcher tokens = Pattern.compile(QUOTED_STRING + "|@[A-Za-z_][A-Za-z0-9_]*")
+                .matcher(sql);
+        return tokens.replaceAll(match -> Matcher.quoteReplacement(
+                literals.getOrDefault(match.group(), match.group())));
+    }
+
+    private String toLiteral(Object value) {
+        if (value == null)             return "null";
+        if (value instanceof List<?> list) {
+            return list.stream().map(this::toLiteral).collect(Collectors.joining(",", "[", "]"));
+        }
+        if (value instanceof Map<?, ?> map) {
+            return map.entrySet().stream()
+                    .map(entry -> toLiteral(String.valueOf(entry.getKey())) + ":" + toLiteral(entry.getValue()))
+                    .collect(Collectors.joining(",", "{", "}"));
+        }
+        // Escape embedded quotes with SQL-standard doubling ('') rather than a
+        // backslash escape.  A doubled quote keeps the string scanners' state
+        // balanced across the literal boundary (they exit then immediately
+        // re-enter string mode), so keyword detection — ORDER BY, AND/OR, IN —
+        // is not swallowed by a value such as "Alice's".  A backslash escape
+        // ('\'') would leave the scanners stuck inside a phantom string.
+        if (value instanceof String s) return "'" + s.replace("\\", "\\\\").replace("'", "''") + "'";
+        if (value instanceof Boolean b) return b.toString();
+        return String.valueOf(value);
+    }
+
+    Object parseLiteral(String s) {
+        if (s == null || s.isEmpty() || "null".equalsIgnoreCase(s)) return null;
+        if ("true".equalsIgnoreCase(s))  return Boolean.TRUE;
+        if ("false".equalsIgnoreCase(s)) return Boolean.FALSE;
+        if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith("\"") && s.endsWith("\"")))
+            return stripQuotes(s);
+        try { return Long.parseLong(s); }   catch (NumberFormatException ignored) {}
+        try { return Double.parseDouble(s); } catch (NumberFormatException ignored) {}
+        return s;
+    }
+
+    /**
+     * Strip matching outer quotes and unescape the string-literal content:
+     * SQL-standard doubled quotes ({@code ''} → {@code '}) plus backslash
+     * escapes ({@code \'}, {@code \"}) for hand-written SQL.  Inverse of the
+     * escaping in {@link #toLiteral}.
+     */
+    private static String stripQuotes(String s) {
+        if (s == null || s.length() < 2) return s;
+        char f = s.charAt(0), l = s.charAt(s.length() - 1);
+        if ((f == '\'' && l == '\'') || (f == '"' && l == '"')) {
+            StringBuilder decoded = new StringBuilder();
+            for (int i = 1; i < s.length() - 1; i++) {
+                char current = s.charAt(i);
+                if (i + 1 < s.length() - 1) {
+                    char next = s.charAt(i + 1);
+                    if ((current == f && next == f)
+                            || (current == '\\' && (next == '\\' || next == '\'' || next == '"'))) {
+                        decoded.append(next);
+                        i++;
+                        continue;
+                    }
+                }
+                decoded.append(current);
+            }
+            return decoded.toString();
+        }
+        return s;
+    }
+
+    private String normalizeWhitespace(String s) {
+        Matcher tokens = Pattern.compile(QUOTED_STRING + "|\\s+").matcher(s.trim());
+        return tokens.replaceAll(match -> Matcher.quoteReplacement(
+                Character.isWhitespace(match.group().charAt(0)) ? " " : match.group()));
+    }
+
+    // -----------------------------------------------------------------------
+    // String scanning helpers
+    // -----------------------------------------------------------------------
+
+    int findTopLevelKeyword(String expr, String keyword) {
+        int depth = 0;
+        boolean inStr = false;
+        boolean betweenRange = false;
+        char strCh = 0;
+        String upper = expr.toUpperCase();
+
+        for (int i = 0; i < expr.length(); i++) {
+            char c = expr.charAt(i);
+            if (inStr) {
+                if (c == '\\') { i++; } else if (c == strCh) { inStr = false; }
+                continue;
+            }
+            if (c == '\'' || c == '"') { inStr = true; strCh = c; continue; }
+            if (c == '(') { depth++; continue; }
+            if (c == ')') { depth--; continue; }
+
+            if (depth == 0 && keyword.equals("AND") && upper.regionMatches(i, "BETWEEN", 0, 7)
+                    && i > 0 && Character.isWhitespace(expr.charAt(i - 1))
+                    && i + 7 < expr.length() && Character.isWhitespace(expr.charAt(i + 7))) {
+                betweenRange = true;
+                i += 6;
+                continue;
+            }
+            if (depth == 0 && upper.regionMatches(i, keyword, 0, keyword.length())) {
+                int end = i + keyword.length();
+                boolean beforeOk = i == 0 || !Character.isLetterOrDigit(expr.charAt(i - 1));
+                boolean afterOk  = end >= expr.length() || !Character.isLetterOrDigit(expr.charAt(end));
+                if (beforeOk && afterOk) {
+                    // BETWEEN consumes one AND as a range separator, not a logical conjunction.
+                    if (betweenRange) {
+                        betweenRange = false;
+                        i = end - 1;
+                        continue;
+                    }
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private int indexOfKeyword(String upperSql, String keyword, int from) {
+        // String-literal state must be tracked from position 0 — `from` may
+        // otherwise land inside a quoted value (e.g. WHERE c.x = 'order by').
+        boolean inStr = false;
+        char strCh = 0;
+        for (int i = 0; i < upperSql.length(); i++) {
+            char c = upperSql.charAt(i);
+            if (inStr) {
+                if (c == '\\') { i++; } else if (c == strCh) { inStr = false; }
+                continue;
+            }
+            if (c == '\'' || c == '"') { inStr = true; strCh = c; continue; }
+            if (i < from) continue;
+            if (upperSql.regionMatches(i, keyword, 0, keyword.length())) {
+                int end = i + keyword.length();
+                boolean beforeOk = i == 0 || !Character.isLetterOrDigit(upperSql.charAt(i - 1));
+                boolean afterOk  = end >= upperSql.length() || !Character.isLetterOrDigit(upperSql.charAt(end));
+                if (beforeOk && afterOk) return i;
+            }
+        }
+        return -1;
+    }
+
+    private int matchingCloseParen(String s, int start) {
+        int depth = 0;
+        for (int i = start; i < s.length(); i++) {
+            if (s.charAt(i) == '(') depth++;
+            else if (s.charAt(i) == ')') { if (--depth == 0) return i; }
+        }
+        return -1;
+    }
+
+    List<String> splitTopLevel(String s, char delim) {
+        List<String> result = new ArrayList<>();
+        int parenthesisDepth = 0;
+        int bracketDepth = 0;
+        int braceDepth = 0;
+        boolean inStr = false;
+        char strCh = 0;
+        int start = 0;
+
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (inStr) {
+                if (c == '\\') { i++; } else if (c == strCh) { inStr = false; }
+            } else if (c == '\'' || c == '"') {
+                inStr = true; strCh = c;
+            } else if (c == '(') { parenthesisDepth++;
+            } else if (c == ')') { parenthesisDepth--;
+            } else if (c == '[') { bracketDepth++;
+            } else if (c == ']') { bracketDepth--;
+            } else if (c == '{') { braceDepth++;
+            } else if (c == '}') { braceDepth--;
+            } else if (c == delim && parenthesisDepth == 0 && bracketDepth == 0 && braceDepth == 0) {
+                result.add(s.substring(start, i));
+                start = i + 1;
+            }
+        }
+        result.add(s.substring(start));
+        return result;
+    }
+
+    // -----------------------------------------------------------------------
+    // Expression evaluation (field path, literal, or function call)
+    // -----------------------------------------------------------------------
+
+    /**
+     * Evaluate any SQL expression against a document:
+     * string/null/boolean/numeric literals, function calls, IIF, field paths.
+     */
+    Object resolveExpr(Map<String, Object> doc, String expr) {
+        expr = expr.trim();
+        if (expr.isEmpty()) return null;
+
+        // String literal
+        if ((expr.startsWith("'") && expr.endsWith("'"))
+                || (expr.startsWith("\"") && expr.endsWith("\""))) {
+            return stripQuotes(expr);
+        }
+
+        // null / boolean keyword literals
+        if ("null".equalsIgnoreCase(expr))  return null;
+        if ("true".equalsIgnoreCase(expr))  return Boolean.TRUE;
+        if ("false".equalsIgnoreCase(expr)) return Boolean.FALSE;
+
+        if (expr.startsWith("[") && expr.endsWith("]")) {
+            String content = expr.substring(1, expr.length() - 1).trim();
+            if (content.isEmpty()) {
+                return List.of();
+            }
+            return splitTopLevel(content, ',').stream().map(item -> resolveExpr(doc, item)).toList();
+        }
+        if (expr.startsWith("{") && expr.endsWith("}")) {
+            Map<String, Object> object = new LinkedHashMap<>();
+            String content = expr.substring(1, expr.length() - 1).trim();
+            if (!content.isEmpty()) {
+                for (String property : splitTopLevel(content, ',')) {
+                    List<String> pair = splitTopLevel(property, ':');
+                    if (pair.size() != 2) {
+                        throw new IllegalArgumentException("Invalid object expression: " + expr);
+                    }
+                    object.put(stripQuotes(pair.get(0).trim()), resolveExpr(doc, pair.get(1)));
+                }
+            }
+            return object;
+        }
+
+        // Numeric literal
+        if (expr.matches("-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?")) {
+            try { return Long.parseLong(expr); }   catch (NumberFormatException ignored) {}
+            try { return Double.parseDouble(expr); } catch (NumberFormatException ignored) {}
+        }
+
+        // Function call: NAME(args…)
+        int parenIdx = -1;
+        boolean inStr = false;
+        char strCh = 0;
+        for (int i = 0; i < expr.length(); i++) {
+            char c = expr.charAt(i);
+            if (inStr) { if (c == '\\') { i++; } else if (c == strCh) { inStr = false; } continue; }
+            if (c == '\'' || c == '"') { inStr = true; strCh = c; continue; }
+            if (c == '(') { parenIdx = i; break; }
+        }
+        if (parenIdx > 0 && expr.endsWith(")")) {
+            String fname   = expr.substring(0, parenIdx).trim().toUpperCase();
+            String argsStr = expr.substring(parenIdx + 1, expr.length() - 1);
+
+            // IIF(condition, trueVal, falseVal) — special handling
+            if ("IIF".equals(fname)) {
+                List<String> parts = splitTopLevel(argsStr, ',');
+                if (parts.size() == 3) {
+                    boolean cond = evalExpr(doc, parts.get(0).trim());
+                    return resolveExpr(doc, cond ? parts.get(1).trim() : parts.get(2).trim());
+                }
+                return null;
+            }
+
+            List<String> argExprs = splitTopLevel(argsStr, ',');
+            return applyFunction(fname, argExprs, doc);
+        }
+
+        // Field path (default)
+        return resolve(doc, expr);
+    }
+
+    /**
+     * Evaluate a named Cosmos DB scalar function.
+     * Covers string, math, and array functions from the official SQL reference.
+     */
+    private Object applyFunction(String fname, List<String> argExprs, Map<String, Object> doc) {
+        Object a0 = argExprs.isEmpty()  ? null : resolveExpr(doc, argExprs.get(0).trim());
+        Object a1 = argExprs.size() < 2 ? null : resolveExpr(doc, argExprs.get(1).trim());
+        Object a2 = argExprs.size() < 3 ? null : resolveExpr(doc, argExprs.get(2).trim());
+
+        return switch (fname) {
+            // ── String functions ──────────────────────────────────────────
+            case "LOWER"     -> a0 instanceof String s ? s.toLowerCase()  : a0;
+            case "UPPER"     -> a0 instanceof String s ? s.toUpperCase()  : a0;
+            case "LENGTH"    -> a0 instanceof String s ? (long) s.length(): null;
+            case "TRIM"      -> a0 instanceof String s ? s.trim()         : a0;
+            case "LTRIM"     -> a0 instanceof String s ? s.stripLeading() : a0;
+            case "RTRIM"     -> a0 instanceof String s ? s.stripTrailing(): a0;
+            case "REVERSE"   -> a0 instanceof String s ? new StringBuilder(s).reverse().toString() : a0;
+            case "TOSTRING"  -> a0 == null ? null : String.valueOf(a0);
+
+            case "CONCAT" -> {
+                StringBuilder sb = new StringBuilder();
+                for (String arg : argExprs) {
+                    Object v = resolveExpr(doc, arg.trim());
+                    if (v != null) sb.append(v);
+                }
+                yield sb.toString();
+            }
+
+            case "SUBSTRING" -> {
+                if (!(a0 instanceof String s) || !(a1 instanceof Number startN)) yield null;
+                int start = startN.intValue();
+                if (a2 instanceof Number lenN) {
+                    int end = Math.min(start + lenN.intValue(), s.length());
+                    yield start < s.length() ? s.substring(start, Math.max(start, end)) : "";
+                }
+                yield start < s.length() ? s.substring(start) : "";
+            }
+
+            case "REPLACE" -> {
+                if (!(a0 instanceof String s) || !(a1 instanceof String srch)
+                        || !(a2 instanceof String repl)) yield a0;
+                yield s.replace(srch, repl);
+            }
+
+            case "INDEX_OF" -> {
+                if (!(a0 instanceof String s) || !(a1 instanceof String srch)) yield -1L;
+                yield (long) s.indexOf(srch);
+            }
+
+            case "LEFT" -> {
+                if (!(a0 instanceof String s) || !(a1 instanceof Number n)) yield a0;
+                yield s.substring(0, Math.min(n.intValue(), s.length()));
+            }
+
+            case "RIGHT" -> {
+                if (!(a0 instanceof String s) || !(a1 instanceof Number n)) yield a0;
+                int from = Math.max(0, s.length() - n.intValue());
+                yield s.substring(from);
+            }
+
+            case "STRINGEQUALS" -> {
+                if (a0 == null || a1 == null) yield a0 == null && a1 == null;
+                boolean ci = Boolean.TRUE.equals(a2);
+                yield a0 instanceof String s0 && a1 instanceof String s1
+                        ? (ci ? s0.equalsIgnoreCase(s1) : s0.equals(s1)) : a0.equals(a1);
+            }
+
+            case "STRINGJOIN" -> {
+                // STRINGJOIN(separator, array)
+                if (!(a1 instanceof List<?> list)) yield null;
+                String sep = a0 instanceof String s ? s : "";
+                yield list.stream().map(String::valueOf)
+                        .collect(Collectors.joining(sep));
+            }
+
+            case "STRINGSPLIT" -> {
+                // STRINGSPLIT(str, separator)
+                if (!(a0 instanceof String s)) yield null;
+                String sep = a1 instanceof String sep2 ? sep2 : " ";
+                yield Arrays.asList(s.split(Pattern.quote(sep), -1));
+            }
+
+            // ── Math functions ────────────────────────────────────────────
+            case "ABS"   -> a0 instanceof Number n ? Math.abs(n.doubleValue())   : null;
+            case "CEILING" -> a0 instanceof Number n ? (long) Math.ceil(n.doubleValue())  : null;
+            case "FLOOR"   -> a0 instanceof Number n ? (long) Math.floor(n.doubleValue()) : null;
+            case "ROUND"   -> a0 instanceof Number n ? (long) Math.round(n.doubleValue()) : null;
+            case "TRUNC"   -> a0 instanceof Number n ? (long) n.longValue() : null;
+            case "SQRT"    -> a0 instanceof Number n ? Math.sqrt(n.doubleValue()) : null;
+            case "POWER"   -> (a0 instanceof Number b && a1 instanceof Number e)
+                    ? Math.pow(b.doubleValue(), e.doubleValue()) : null;
+            case "LOG"     -> a0 instanceof Number n
+                    ? (a1 instanceof Number base
+                        ? Math.log(n.doubleValue()) / Math.log(base.doubleValue())
+                        : Math.log(n.doubleValue()))
+                    : null;
+            case "LOG10"   -> a0 instanceof Number n ? Math.log10(n.doubleValue()) : null;
+            case "EXP"     -> a0 instanceof Number n ? Math.exp(n.doubleValue())   : null;
+            case "SIGN"    -> a0 instanceof Number n ? (long) (int) Math.signum(n.doubleValue()) : null;
+            case "PI"      -> Math.PI;
+            case "RAND"    -> Math.random();
+
+            // ── Array functions ───────────────────────────────────────────
+            case "ARRAY_CONTAINS" -> a0 instanceof List<?> list
+                    && list.stream().anyMatch(item -> objectEquals(item, a1));
+            case "ARRAY_LENGTH" -> a0 instanceof List<?> list ? (long) list.size() : null;
+
+            case "ARRAY_SLICE" -> {
+                if (!(a0 instanceof List<?> list) || !(a1 instanceof Number startN)) yield null;
+                int start = startN.intValue();
+                if (start < 0) start = Math.max(0, list.size() + start);
+                int end = a2 instanceof Number lenN
+                        ? Math.min(start + lenN.intValue(), list.size())
+                        : list.size();
+                yield start < list.size() ? new ArrayList<>(list.subList(start, Math.min(end, list.size()))) : List.of();
+            }
+
+            case "ARRAY_CONCAT" -> {
+                List<Object> result = new ArrayList<>();
+                for (String arg : argExprs) {
+                    Object v = resolveExpr(doc, arg.trim());
+                    if (v instanceof List<?> list) result.addAll((List<?>) list);
+                }
+                yield result;
+            }
+
+            default -> null;
+        };
+    }
+
+    private int minPositive(int... candidates) {
+        int min = Integer.MAX_VALUE;
+        for (int c : candidates) if (c >= 0) min = Math.min(min, c);
+        return min == Integer.MAX_VALUE ? candidates[candidates.length - 1] : min;
+    }
+
+    // -----------------------------------------------------------------------
+    // Aggregate helpers
+    // -----------------------------------------------------------------------
+
+    private Object computeAggregate(String type, String field, List<Map<String, Object>> docs) {
+        if ("COUNT".equals(type)) return (long) docs.size();
+        if ("MIN".equals(type) || "MAX".equals(type)) return minMax(type, field, docs);
+
+        List<Double> values = docs.stream()
+                .map(doc -> resolve(doc, field))
+                .filter(v -> v instanceof Number)
+                .map(v -> ((Number) v).doubleValue())
+                .toList();
+
+        if (values.isEmpty()) return null;
+
+        return switch (type) {
+            case "SUM" -> {
+                double sum = values.stream().mapToDouble(Double::doubleValue).sum();
+                yield isWholeNumber(sum) ? (long) sum : sum;
+            }
+            case "AVG" -> values.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+            default -> null;
+        };
+    }
+
+    // MIN / MAX take null, booleans and strings too; across types: null < boolean < number < string.
+    // A missing property is skipped, and no values at all give UNDEFINED.
+    private Object minMax(String type, String field, List<Map<String, Object>> docs) {
+        Comparator<Object> order = Comparator.comparingInt(this::minMaxTypeRank).thenComparing(this::compareValues);
+        List<Object> values = docs.stream()
+                .map(doc -> resolveOrUndefined(doc, field))
+                .filter(v -> minMaxTypeRank(v) >= 0)
+                .toList();
+        if (values.isEmpty()) return UNDEFINED;
+        Object result = "MIN".equals(type) ? Collections.min(values, order) : Collections.max(values, order);
+        return result instanceof Number n && isWholeNumber(n.doubleValue()) ? n.longValue() : result;
+    }
+
+    private int minMaxTypeRank(Object v) {
+        if (v == null) return 0;
+        if (v instanceof Boolean) return 1;
+        if (v instanceof Number) return 2;
+        if (v instanceof String) return 3;
+        return -1;
+    }
+
+    private static boolean isMinMax(String type) {
+        return "MIN".equals(type) || "MAX".equals(type);
+    }
+
+    private boolean isWholeNumber(double d) {
+        return !Double.isInfinite(d) && !Double.isNaN(d) && d == Math.floor(d);
+    }
+
+    private AggregateExpr parseAggregateExpr(String expr) {
+        Matcher m = Pattern.compile(
+                "(?i)(COUNT|SUM|AVG|MIN|MAX)\\s*\\(([^)]+)\\)(?:\\s+[Aa][Ss]\\s+(\\S+))?")
+                .matcher(expr.trim());
+        if (m.matches()) {
+            String type  = m.group(1).toUpperCase();
+            String field = m.group(2).trim();
+            String alias = m.group(3) != null ? m.group(3) : type.toLowerCase();
+            return new AggregateExpr(type, field, alias);
+        }
+        return null;
+    }
+
+    private List<Object> applyGroupBy(List<Map<String, Object>> docs, ParsedQuery q) {
+        Map<String, List<Map<String, Object>>> groups = new LinkedHashMap<>();
+        for (Map<String, Object> doc : docs) {
+            StringBuilder key = new StringBuilder();
+            for (String gbField : q.groupBy()) {
+                Object val = resolve(doc, gbField);
+                key.append(val == null ? "\0null\0" : val).append(' ');
+            }
+            groups.computeIfAbsent(key.toString(), k -> new ArrayList<>()).add(doc);
+        }
+
+        List<Object> results = new ArrayList<>();
+        for (List<Map<String, Object>> group : groups.values()) {
+            Map<String, Object> row = new LinkedHashMap<>();
+
+            for (String gbField : q.groupBy()) {
+                Object val = resolve(group.get(0), gbField);
+                String key = gbField.contains(".")
+                        ? gbField.substring(gbField.lastIndexOf('.') + 1)
+                        : gbField;
+                row.put(key, val);
+            }
+
+            if (q.selectFields() != null) {
+                for (String expr : q.selectFields()) {
+                    AggregateExpr agg = parseAggregateExpr(expr);
+                    if (agg != null) {
+                        Object val = computeAggregate(agg.type(), agg.field(), group);
+                        if (val != UNDEFINED) {
+                            row.put(agg.alias(), val == null && !isMinMax(agg.type()) ? 0L : val);
+                        }
+                    }
+                }
+            }
+
+            results.add(row);
+        }
+        return results;
+    }
+
+    private List<Object> applyDistinct(List<Object> items) {
+        List<Object> result = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (Object item : items) {
+            try {
+                String key = MAPPER.writeValueAsString(item);
+                if (seen.add(key)) result.add(item);
+            } catch (JacksonException e) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+}

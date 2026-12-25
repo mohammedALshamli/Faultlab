@@ -1,0 +1,72 @@
+FaultLab — Software & Infrastructure Assurance Platform
+Copyright 2026 FaultLab Contributors
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+================================================================================
+THIRD-PARTY OPEN-SOURCE SOFTWARE VENDORED UNDER vendor/
+================================================================================
+
+FaultLab vendors unmodified full source code (with non-source caches and files
+over 10 MB pruned and documented in vendor/README.md) of the following
+open-source local cloud emulation tools. None of the code under vendor/ is
+authored by FaultLab; all copyrights, trademarks, and licenses belong strictly
+to their respective upstream projects and contributors. Each project's original
+LICENSE file(s) remain intact inside its vendor/<tool>/ directory and are also
+archived in vendor/LICENSES/.
+
+1. AWS Emulator (aws/aws-emulator)
+   - Upstream: https://github.com/aws/aws-emulator
+   - Vendored Path: vendor/aws-emulator/
+   - Pinned Version: v1.0.1391 (commit dabbeb2765490831c12bced635461158e359050a)
+   - Licenses:
+     * Root repository: Creative Commons Zero v1.0 Universal (CC0-1.0)
+       (vendor/aws-emulator/LICENSE)
+     * Internal vendor/ crates: Apache License, Version 2.0 (Apache-2.0)
+       Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+       (vendor/aws-emulator/vendor/LICENSE and vendor/aws-emulator/vendor/NOTICE)
+   - Usage Policy: Executed locally with telemetry disabled (--telemetry off).
+     All outputs are labeled SIMULATED, never production measurements, and never
+     security-test evidence per official AWS Emulator guidance.
+
+2. Floci (floci-io/floci) — Local AWS Emulator
+   - Upstream: https://github.com/floci-io/floci
+   - Vendored Path: vendor/floci/
+   - Pinned Version: 2.7.0 (commit a1562d0e8111a25ada205dfd7b045fffd899b664)
+   - License: MIT License (vendor/floci/LICENSE)
+   - Copyright: Floci Contributors
+
+3. Floci AZ (floci-io/floci-az) — Local Azure Emulator
+   - Upstream: https://github.com/floci-io/floci-az
+   - Vendored Path: vendor/floci-az/
+   - Pinned Version: 0.20.0 (commit 56c5d113e5909019d7d0a995642130bcaccfbebc)
+   - License: MIT License (vendor/floci-az/LICENSE)
+   - Copyright: Floci Contributors
+
+4. Floci GCP (floci-io/floci-gcp) — Local Google Cloud Emulator
+   - Upstream: https://github.com/floci-io/floci-gcp
+   - Vendored Path: vendor/floci-gcp/
+   - Pinned Version: 0.16.0 (commit ab2a2a8722fb3461c57eeb08271634261e5e049d)
+   - License: MIT License (vendor/floci-gcp/LICENSE)
+   - Copyright: Floci Contributors
+
+5. Floci OCI (floci-io/floci-oci) — Local Oracle Cloud Emulator
+   - Upstream: https://github.com/floci-io/floci-oci
+   - Vendored Path: vendor/floci-oci/
+   - Pinned Version: 0.9.1 (commit e1aa667e3e4a753b767a4b449e627f9c8944c43c)
+   - License: MIT License (vendor/floci-oci/LICENSE)
+   - Copyright: Floci Contributors
+
+6. Azure Azurite (Azure/Azurite) — Local Azure Storage Emulator
+   - Upstream: https://github.com/Azure/Azurite
+   - Vendored Path: vendor/azurite/
+   - Pinned Version: v3.38.0 (commit f049fde4517aa76917266dc637ff525f8990210b)
+   - License: MIT License (vendor/azurite/LICENSE)
+   - Copyright: Microsoft Corporation
+
+7. Firebase Emulator Suite / Firebase CLI (firebase/firebase-tools)
+   - Upstream: https://github.com/firebase/firebase-tools
+   - Vendored Path: vendor/firebase-tools/
+   - Pinned Version: v16.0.1 (commit d6c5cc868ce754ef4dbf7ffc391696410bfcce1b)
+   - License: MIT License as published in upstream vendor/firebase-tools/LICENSE
+     (with Apache-2.0 licensed Firebase Emulator components noted upstream).
+   - Copyright: Google LLC / Firebase Contributors

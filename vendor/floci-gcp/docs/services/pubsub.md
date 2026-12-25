@@ -1,0 +1,498 @@
+# Pub/Sub
+
+floci-gcp emulates Google Cloud Pub/Sub over gRPC using the real `google.pubsub.v1` protocol.
+It also exposes the Pub/Sub REST v1 JSON surface used by tools such as Terraform.
+
+## Configuration
+
+| Variable | Default | Description |
+|---|---|---|
+| `FLOCI_GCP_SERVICES_PUBSUB_ENABLED` | `true` | Enable/disable Pub/Sub |
+
+## Emulator Variable
+
+```bash
+export PUBSUB_EMULATOR_HOST=localhost:4588
+```
+
+GCP Pub/Sub SDK clients use this variable to route requests to floci-gcp instead of `pubsub.googleapis.com`.
+
+## IAM enforcement
+
+With `FLOCI_GCP_SERVICES_IAM_AUTHORIZATION_MODE=enforce`, Floci-issued
+service-account credentials are checked against topic, subscription, snapshot,
+and inherited project policies. Anonymous and external credentials retain the
+emulator's setup bypass. The default `disabled` mode leaves operations permissive.
+
+REST JSON and gRPC topic and subscription data methods check the corresponding
+`pubsub.topics.*` or `pubsub.subscriptions.*` permission. Policy reads and writes
+check the resource's `getIamPolicy` or `setIamPolicy` permission; `testIamPermissions`
+filters its response. Both transports check the snapshot methods, `Seek`,
+`ListTopicSubscriptions`, `DetachSubscription`, `ModifyPushConfig`, and
+`ModifyAckDeadline`. The gRPC transport also checks `StreamingPull`. Topic creation checks
+`pubsub.topics.create` using the proposed topic name and its inherited project
+policy, so a condition on `resource.name` can scope creation. Subscription creation checks
+`pubsub.subscriptions.create` on the containing project and
+`pubsub.topics.attachSubscription` on its topic. Snapshot creation checks
+`pubsub.snapshots.create` on the containing project and
+`pubsub.subscriptions.consume` on its subscription. Seek requires
+`pubsub.subscriptions.consume` and, when seeking to a snapshot,
+`pubsub.snapshots.seek`. `ListTopicSubscriptions` and `ListTopicSnapshots` require
+`pubsub.topics.get`; `DetachSubscription` requires
+`pubsub.topics.detachSubscription` on the subscription's topic. `StreamingPull`
+requires `pubsub.subscriptions.consume` on the subscription named in its first
+message. Later messages must omit the subscription name. Floci checks active
+streams again before delivering newly available messages and closes a stream
+if its grant has been revoked. This stream-closing behavior is an emulator
+choice, not a verified behavior of Google Cloud Pub/Sub.
+
+Supported predefined roles are `roles/pubsub.admin`, `roles/pubsub.editor`,
+`roles/pubsub.viewer`, `roles/pubsub.publisher`, and `roles/pubsub.subscriber`.
+Admin grants the implemented Pub/Sub permissions. Editor excludes IAM policy
+read and write; viewer grants implemented metadata reads and lists; publisher
+grants topic publish; subscriber grants subscription consume, topic attachment,
+and snapshot seek. Project basic roles contribute corresponding supported
+Pub/Sub permissions.
+
+Version 3 policy conditions can use the shared restricted profile: `resource.name`,
+`resource.type`, `resource.service`, and `request.time`, with supported string,
+logical, and time comparisons. Pub/Sub resource names are
+`projects/{project}/topics/{topic}`, `projects/{project}/subscriptions/{subscription}`,
+and `projects/{project}/snapshots/{snapshot}`. Types are
+`pubsub.googleapis.com/Topic`, `pubsub.googleapis.com/Subscription`, and
+`pubsub.googleapis.com/Snapshot`. A list call evaluates its project resource,
+so a condition limited to one child name does not grant listing.
+
+Permission names and multi-resource checks follow Google's
+[Pub/Sub access-control reference](https://cloud.google.com/pubsub/docs/access-control).
+Role slices follow the [Pub/Sub predefined-role catalog](https://cloud.google.com/iam/docs/roles-permissions/pubsub).
+Request fields and StreamingPull's first-message rule follow the
+[Pub/Sub v1 proto](https://github.com/googleapis/googleapis/blob/aa87617d67/google/pubsub/v1/pubsub.proto#L2248-L2250).
+
+## REST / Terraform Endpoint
+
+Terraform's Google provider can use the REST endpoint with:
+
+```hcl
+provider "google" {
+  pubsub_custom_endpoint = "http://localhost:4588/v1/"
+}
+```
+
+The REST surface supports topic, subscription and snapshot create/read/list/update/delete, publish, pull, acknowledge, modifyAckDeadline, modifyPushConfig, seek, and detach:
+
+- `PUT /v1/projects/{project}/topics/{topic}`
+- `GET /v1/projects/{project}/topics/{topic}`
+- `GET /v1/projects/{project}/topics`
+- `PATCH /v1/projects/{project}/topics/{topic}?updateMask=...`
+- `DELETE /v1/projects/{project}/topics/{topic}`
+- `POST /v1/projects/{project}/topics/{topic}:publish`
+- `GET /v1/projects/{project}/topics/{topic}/subscriptions`
+- `PUT /v1/projects/{project}/subscriptions/{subscription}`
+- `GET /v1/projects/{project}/subscriptions/{subscription}`
+- `GET /v1/projects/{project}/subscriptions`
+- `PATCH /v1/projects/{project}/subscriptions/{subscription}?updateMask=...`
+- `DELETE /v1/projects/{project}/subscriptions/{subscription}`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:pull`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:acknowledge`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:modifyAckDeadline`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:modifyPushConfig`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:seek`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:detach`
+- `PUT /v1/projects/{project}/snapshots/{snapshot}`
+- `GET /v1/projects/{project}/snapshots/{snapshot}`
+- `GET /v1/projects/{project}/snapshots`
+- `GET /v1/projects/{project}/topics/{topic}/snapshots`
+- `PATCH /v1/projects/{project}/snapshots/{snapshot}?updateMask=...`
+- `DELETE /v1/projects/{project}/snapshots/{snapshot}`
+
+REST subscription responses include `"pushConfig": {}` for pull subscriptions, including those
+created over gRPC with the push configuration omitted.
+
+IAM policy methods are served for topics, subscriptions, and snapshots:
+
+- `GET /v1/projects/{project}/topics/{topic}:getIamPolicy`
+- `POST /v1/projects/{project}/topics/{topic}:setIamPolicy`
+- `POST /v1/projects/{project}/topics/{topic}:testIamPermissions`
+- `GET /v1/projects/{project}/subscriptions/{subscription}:getIamPolicy`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:setIamPolicy`
+- `POST /v1/projects/{project}/subscriptions/{subscription}:testIamPermissions`
+- `GET /v1/projects/{project}/snapshots/{snapshot}:getIamPolicy`
+- `POST /v1/projects/{project}/snapshots/{snapshot}:setIamPolicy`
+- `POST /v1/projects/{project}/snapshots/{snapshot}:testIamPermissions`
+
+## Quick Start
+
+=== "gcloud CLI"
+
+    ```bash
+    export PUBSUB_EMULATOR_HOST=localhost:4588
+    gcloud config set project floci-local
+
+    # Create topic and subscription
+    gcloud pubsub topics create my-topic
+    gcloud pubsub subscriptions create my-sub --topic=my-topic
+
+    # Publish a message
+    gcloud pubsub topics publish my-topic --message="hello from floci-gcp"
+
+    # Pull messages
+    gcloud pubsub subscriptions pull my-sub --auto-ack --limit=10
+    ```
+
+=== "Java"
+
+    ```java
+    ManagedChannel channel = ManagedChannelBuilder
+        .forTarget("localhost:4588")
+        .usePlaintext()
+        .build();
+
+    TransportChannelProvider channelProvider =
+        FixedTransportChannelProvider.create(GrpcTransportChannel.create(channel));
+    CredentialsProvider credentialsProvider = NoCredentialsProvider.create();
+
+    // Create topic
+    TopicAdminClient topicAdminClient = TopicAdminClient.create(
+        TopicAdminSettings.newBuilder()
+            .setTransportChannelProvider(channelProvider)
+            .setCredentialsProvider(credentialsProvider)
+            .build());
+
+    topicAdminClient.createTopic(TopicName.of("floci-local", "my-topic"));
+
+    // Create subscription
+    SubscriptionAdminClient subscriptionAdminClient = SubscriptionAdminClient.create(
+        SubscriptionAdminSettings.newBuilder()
+            .setTransportChannelProvider(channelProvider)
+            .setCredentialsProvider(credentialsProvider)
+            .build());
+
+    subscriptionAdminClient.createSubscription(
+        SubscriptionName.of("floci-local", "my-sub"),
+        TopicName.of("floci-local", "my-topic"),
+        PushConfig.getDefaultInstance(),
+        10);
+
+    // Publish
+    Publisher publisher = Publisher.newBuilder(TopicName.of("floci-local", "my-topic"))
+        .setChannelProvider(channelProvider)
+        .setCredentialsProvider(credentialsProvider)
+        .build();
+
+    PubsubMessage message = PubsubMessage.newBuilder()
+        .setData(ByteString.copyFromUtf8("hello from floci-gcp"))
+        .build();
+
+    publisher.publish(message).get();
+
+    // Pull
+    SubscriberStubSettings subscriberSettings = SubscriberStubSettings.newBuilder()
+        .setTransportChannelProvider(channelProvider)
+        .setCredentialsProvider(credentialsProvider)
+        .build();
+
+    try (SubscriberStub subscriber = GrpcSubscriberStub.create(subscriberSettings)) {
+        PullRequest pullRequest = PullRequest.newBuilder()
+            .setMaxMessages(10)
+            .setSubscription(SubscriptionName.of("floci-local", "my-sub").toString())
+            .build();
+
+        PullResponse response = subscriber.pullCallable().call(pullRequest);
+        response.getReceivedMessagesList().forEach(msg ->
+            System.out.println(msg.getMessage().getData().toStringUtf8()));
+    }
+    ```
+
+=== "Python"
+
+    ```python
+    import os
+    os.environ["PUBSUB_EMULATOR_HOST"] = "localhost:4588"
+
+    from google.cloud import pubsub_v1
+
+    project_id = "floci-local"
+
+    # Create topic
+    publisher = pubsub_v1.PublisherClient()
+    topic_path = publisher.topic_path(project_id, "my-topic")
+    publisher.create_topic(request={"name": topic_path})
+
+    # Create subscription
+    subscriber = pubsub_v1.SubscriberClient()
+    sub_path = subscriber.subscription_path(project_id, "my-sub")
+    subscriber.create_subscription(request={
+        "name": sub_path,
+        "topic": topic_path,
+    })
+
+    # Publish
+    future = publisher.publish(topic_path, b"hello from floci-gcp")
+    future.result()
+
+    # Pull
+    response = subscriber.pull(request={"subscription": sub_path, "max_messages": 10})
+    for msg in response.received_messages:
+        print(msg.message.data.decode())
+    ```
+
+## Subscription Filters
+
+A subscription can declare a `filter` so it only receives messages whose attributes match it.
+Non-matching messages are never delivered to that subscription. As in GCP, the service acknowledges
+them automatically on your behalf. Subscriptions without a filter receive every message published
+to the topic.
+
+```java
+subscriptionAdminClient.createSubscription(Subscription.newBuilder()
+    .setName(SubscriptionName.of("floci-local", "invoices").toString())
+    .setTopic(TopicName.of("floci-local", "events").toString())
+    .setAckDeadlineSeconds(10)
+    .setFilter("attributes.event_type = \"ocr-invoice\"")
+    .build());
+```
+
+```python
+subscriber.create_subscription(request={
+    "name": sub_path,
+    "topic": topic_path,
+    "filter": 'attributes.event_type = "ocr-invoice"',
+})
+```
+
+### Supported syntax
+
+| Form | Example | Matches |
+|---|---|---|
+| Attribute exists | `attributes:name` | messages that carry a `name` attribute |
+| Quoted key | `attributes:"iana.org/language_tag"` | keys with characters other than hyphens, underscores or alphanumerics |
+| Equality | `attributes.name = "com"` | `name` is exactly `com` |
+| Inequality | `attributes.name != "com"` | `name` differs from `com`, **including when the attribute is absent** |
+| Prefix | `hasPrefix(attributes.name, "co")` | `name` starts with `co` |
+| Conjunction | `attributes:a AND attributes.b = "1"` | both operands match |
+| Disjunction | `attributes.a = "1" OR attributes.a = "2"` | either operand matches |
+| Negation | `NOT attributes:a` / `-attributes:a` | operand does not match |
+
+Rules that mirror GCP:
+
+- Keys and values are **case-sensitive**; `AND`, `OR` and `NOT` must be **uppercase**.
+- `NOT` has the highest precedence; `-` is a unary alias for it.
+- `AND` and `OR` **cannot be combined without parentheses**. `a AND b OR c` is a syntax error;
+  write `a AND (b OR c)`.
+- `hasPrefix` is the only function: there is no regular-expression support.
+- String literals may contain unicode, hexadecimal and octal escape sequences, for example
+  `attributes:"みんな"`. Escapes outside a string literal are invalid.
+- A filter must be at most **256 bytes**.
+
+An unparseable filter, or one over the byte limit, is rejected with `INVALID_ARGUMENT` at creation
+time, rather than being accepted and silently ignored.
+
+### The filter is immutable
+
+As in GCP, the filter is a property of the subscription that cannot change after creation. A
+`subscriptions.patch` that names `filter` in its update mask is rejected with `INVALID_ARGUMENT`,
+whatever value it carries. GCP rejects on the presence of the field in the mask, not on whether the
+value differs, so restating the current filter fails too. A patch that does not name `filter` in its
+mask succeeds and leaves the filter untouched, even when the request body carries one. The update
+mask governs, so clients that echo a whole subscription back keep working.
+
+GCP requires an update mask on `subscriptions.patch`; floci-gcp also accepts a patch without one and
+treats it as replacing every field. On that path a body carrying the subscription's current filter is
+accepted and the filter is left alone, a body carrying a different one is rejected, and a body
+omitting it leaves the filter in place rather than clearing it.
+
+To change a filter, follow the same path as in GCP: snapshot the subscription, create a new one with
+the desired filter, `Seek` to the snapshot, move subscribers over, then delete the old subscription.
+
+## Push Subscriptions
+
+floci-gcp supports push subscriptions: it delivers messages to an HTTP endpoint you configure:
+
+```java
+subscriptionAdminClient.createSubscription(
+    SubscriptionName.of("floci-local", "my-sub"),
+    TopicName.of("floci-local", "my-topic"),
+    PushConfig.newBuilder()
+        .setPushEndpoint("http://my-app:8080/pubsub/push")
+        .build(),
+    0);
+```
+
+Messages are delivered as HTTP POST requests to the configured endpoint. Any response other than
+102, 200, 201, 202 or 204, and a request not answered within the subscription's ack deadline
+(`ackDeadlineSeconds`, 10 seconds by default), is a failed attempt.
+
+A failed push is retried after Pub/Sub's push backoff: 100 milliseconds, doubling on each attempt up to
+60 seconds. With a `retryPolicy`, each retry waits the larger of the push backoff and the policy's own
+backoff, whose minimum (10 seconds by default) doubles on each attempt up to the maximum (600 seconds by
+default), so a `minimumBackoff` of `0s` still waits the push backoff. With a dead-letter policy, the
+message is forwarded to the dead-letter topic once it has failed `maxDeliveryAttempts` times, exactly as
+for pull subscriptions. The request body then also carries `deliveryAttempt`, the number of this attempt
+starting from one, beside `message` and `subscription`.
+
+With `PushConfig.oidc_token` set, each request carries `Authorization: Bearer <ID token>`. The token
+is an RS256 JWT with `iss` `https://accounts.google.com`, `aud` from `oidc_token.audience` (the push
+endpoint when unset), `email` set to `oidc_token.service_account_email` with `email_verified` true, and
+`sub` and `azp` set to the account's numeric unique ID; it expires after one hour. For an account floci IAM
+does not know, the ID is derived from the email, so it is the same on every token. The service account does not have to exist in floci
+IAM, and IAM enforcement does not apply. The token is signed with a key of floci's own; floci does not
+publish its public key, so a receiver has to skip signature verification locally.
+floci does not check `iam.serviceAccounts.actAs` when a push `oidcToken` is configured, unlike Scheduler, which
+rejects restricted callers configuring OIDC targets in enforce mode.
+
+`PushConfig.attributes` can name the endpoint version as `x-goog-version`: `v1`, `v1beta1` or `v1beta2`. Any
+other value is `INVALID_ARGUMENT` on `CreateSubscription`, on `ModifyPushConfig` and on an `UpdateSubscription`
+whose mask names `push_config` or `push_config.attributes`. Another update does not read the version of the
+request and answers with the one the subscription has. As in Pub/Sub, a push subscription keeps its version, the responses of
+`CreateSubscription` and `UpdateSubscription` show it in `push_config.attributes`, and a get or a list
+leaves the attributes out. An update whose mask names `push_config.attributes` also returns the attributes of
+the request, for a pull subscription too. floci-gcp sends the same request body for every version.
+
+## Snapshots
+
+A snapshot keeps what its subscription had not acknowledged when it was created, plus every message
+published to the topic afterwards. Seeking a subscription on the same topic to it makes exactly those
+messages unacknowledged again, through the seeking subscription's filter; a push subscription gets them
+pushed again. A message still waiting in the subscription keeps its delivery attempt count; a push
+redelivery after a seek starts counting its attempts again from one.
+
+A snapshot expires 7 days after the oldest unacknowledged message it captured (7 days after creation
+when there was none), and `CreateSnapshot` fails with `FAILED_PRECONDITION` when that is less than an
+hour away. Seeking to an expired snapshot returns `NOT_FOUND`, to a snapshot of another topic
+`INVALID_ARGUMENT`, and seeking a detached subscription `FAILED_PRECONDITION`.
+
+The retained messages are kept in memory, like the subscription queues: after a restart a snapshot
+still exists but seeking to it restores nothing.
+
+Create and restore snapshots to replay messages:
+
+```java
+// Create snapshot
+snapshotAdminClient.createSnapshot(
+    SnapshotName.of("floci-local", "my-snapshot"),
+    SubscriptionName.of("floci-local", "my-sub"));
+
+// Seek to snapshot (replay messages from snapshot point)
+subscriptionAdminClient.seek(SeekRequest.newBuilder()
+    .setSubscription(SubscriptionName.of("floci-local", "my-sub").toString())
+    .setSnapshot(SnapshotName.of("floci-local", "my-snapshot").toString())
+    .build());
+```
+
+## Topic Message Storage Policy
+
+A topic keeps the `messageStoragePolicy` it is given. Create, get, list and update return it, with the
+regions sorted and without duplicates. A topic created without a policy has none. The policy does not
+change where floci keeps messages.
+
+Region names are not checked, so a name that Pub/Sub does not support is accepted. A policy that allows
+no region is `INVALID_ARGUMENT`.
+
+An update whose mask names `message_storage_policy` or one of its fields replaces the whole policy. When
+the request has no policy, such an update removes the stored one.
+`gcloud pubsub topics update --recompute-message-storage-policy` sends that request, so against floci it
+removes the policy. The gcloud help says that Pub/Sub then recomputes the regions from the
+organization's "Resource Location Restriction" policy. floci has no such policy and recomputes nothing.
+
+## Publish Request Size
+
+gRPC `Publish` accepts a request of up to 10,000,000 bytes and answers `INVALID_ARGUMENT` for a larger
+one, like Pub/Sub. Past the gRPC request limit (10 MiB by default, `FLOCI_GCP_MAX_GRPC_MESSAGE_SIZE`)
+the gRPC server refuses the request with `RESOURCE_EXHAUSTED`, where Pub/Sub answers
+`INVALID_ARGUMENT`. REST `publish` has no such check.
+
+## StreamingPull Flow Control
+
+A stream holds no more unacknowledged messages than the `max_outstanding_messages` and
+`max_outstanding_bytes` of its first request allow. Zero or less means no limit. A stream gets
+messages while it holds fewer bytes than `max_outstanding_bytes`, so the message that reaches the
+limit is still sent. The stream gets more once its messages are acknowledged, nacked, expired or
+dropped by a seek. Setting either field or the subscription on a later request ends the stream
+with `INVALID_ARGUMENT`.
+
+The byte count is the size of the data, the attributes and the ordering key. Pub/Sub counts a
+different size, so it can stop a few messages earlier or later than the emulator does.
+
+On a subscription with message ordering, the oldest open stream receives every message. Pub/Sub
+spreads the ordering keys over the open streams.
+
+## IAM Policies
+
+IAM policies on topics, subscriptions, and snapshots are stored and returned.
+In `enforce` mode, supported Pub/Sub methods evaluate them for Floci-issued
+service-account credentials, including supported version 3 conditions.
+
+Policy semantics:
+
+- `getIamPolicy` on an existing resource with no policy returns an empty policy
+  with the well-known etag `ACAB`, matching GCP.
+- `getIamPolicy` / `setIamPolicy` against a resource that does not exist fail
+  with `NOT_FOUND`.
+- The etag rotates on every write. A `setIamPolicy` carrying a stale etag fails
+  with `ABORTED` (HTTP 409), so read-modify-write flows such as Terraform's
+  `google_pubsub_topic_iam_member` behave as they do against real GCP. Omitting
+  the etag performs a blind write.
+- Deleting a resource deletes its policy; recreating the same name starts empty.
+- `testIamPermissions` returns the caller's granted permissions in `enforce`
+  mode. In `disabled` mode and for bypass callers, it echoes the requested
+  permissions. A missing resource returns an empty permission set.
+- Schemas are not implemented, so schema IAM paths are not served.
+
+Over gRPC these methods are served by the standalone `google.iam.v1.IAMPolicy`
+service (Pub/Sub declares IAM as a service-config mixin), which the Pub/Sub
+SDKs call transparently via `TopicAdminClient` / `SubscriptionAdminClient`.
+
+```java
+// Grant a worker publish access to a topic, then read it back
+TopicName topic = TopicName.of("floci-local", "my-topic");
+Policy policy = topicAdminClient.getIamPolicy(GetIamPolicyRequest.newBuilder()
+    .setResource(topic.toString()).build());
+Policy updated = topicAdminClient.setIamPolicy(SetIamPolicyRequest.newBuilder()
+    .setResource(topic.toString())
+    .setPolicy(policy.toBuilder()
+        .addBindings(Binding.newBuilder()
+            .setRole("roles/pubsub.publisher")
+            .addMembers("serviceAccount:worker@floci-local.iam.gserviceaccount.com"))
+        .build())
+    .build());
+```
+
+## Supported Operations
+
+**Publisher:**
+
+- `CreateTopic`
+- `UpdateTopic`
+- `DeleteTopic`
+- `GetTopic`
+- `ListTopics`
+- `ListTopicSubscriptions`
+- `ListTopicSnapshots`
+- `DetachSubscription`
+- `Publish`
+
+**Subscriber:**
+
+- `CreateSubscription`
+- `UpdateSubscription`
+- `DeleteSubscription`
+- `GetSubscription`
+- `ListSubscriptions`
+- `Pull`
+- `StreamingPull`
+- `Acknowledge`
+- `ModifyAckDeadline`
+- `ModifyPushConfig`
+- `CreateSnapshot`
+- `GetSnapshot`
+- `ListSnapshots`
+- `UpdateSnapshot`
+- `DeleteSnapshot`
+- `Seek` (a seek to a time only affects unacknowledged messages, because acknowledged messages are not retained here even with `retain_acked_messages`; see [Snapshots](#snapshots) for a seek to a snapshot)
+
+**IAM (`google.iam.v1.IAMPolicy` mixin):**
+
+- `GetIamPolicy`
+- `SetIamPolicy`
+- `TestIamPermissions` (filters granted permissions in `enforce` mode; empty set for missing resources)

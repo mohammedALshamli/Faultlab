@@ -1,0 +1,34 @@
+target/
+data/
+*.class
+*.jar
+*.war
+.idea/
+*.iml
+.settings/
+.project
+.classpath
+.vscode/
+.zed/settings.json
+.DS_Store
+.zed/settings.json
+.kiro/
+
+CLAUDE.md
+GEMINI.md
+COPILOT.md
+.claude
+
+posts
+local
+
+.terraform.lock.hcl
+go.sum
+package-lock.json
+test-results.xml
+
+*.log
+
+# The Release Cut toolchain is pinned; its lockfile must be committed
+# (npm ci fails without it) despite the global package-lock.json ignore.
+!.github/release-tooling/package-lock.json

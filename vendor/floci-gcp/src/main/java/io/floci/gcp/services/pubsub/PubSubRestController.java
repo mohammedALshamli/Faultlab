@@ -1,0 +1,815 @@
+package io.floci.gcp.services.pubsub;
+
+import com.google.protobuf.ByteString;
+import com.google.protobuf.Timestamp;
+import com.google.protobuf.util.Timestamps;
+import com.google.pubsub.v1.AcknowledgeRequest;
+import com.google.pubsub.v1.ModifyAckDeadlineRequest;
+import com.google.pubsub.v1.ModifyPushConfigRequest;
+import com.google.pubsub.v1.PublishRequest;
+import com.google.pubsub.v1.PubsubMessage;
+import com.google.pubsub.v1.PullRequest;
+import com.google.pubsub.v1.ReceivedMessage;
+import com.google.pubsub.v1.Subscription;
+import com.google.pubsub.v1.Topic;
+import com.google.pubsub.v1.UpdateSnapshotRequest;
+import com.google.pubsub.v1.UpdateSubscriptionRequest;
+import com.google.pubsub.v1.UpdateTopicRequest;
+import io.floci.gcp.core.common.GcpException;
+import io.floci.gcp.core.common.MediaTypes;
+import io.floci.gcp.core.common.PageToken;
+import io.floci.gcp.core.common.ProjectRegistry;
+import io.floci.gcp.core.common.ProtoJsonBytes;
+import io.floci.gcp.services.iam.IamPolicyCodec;
+import io.floci.gcp.services.iam.IamService;
+import io.floci.gcp.services.pubsub.model.StoredSnapshot;
+import io.floci.gcp.services.pubsub.model.StoredSubscription;
+import io.floci.gcp.services.pubsub.model.StoredTopic;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import org.jboss.logging.Logger;
+
+import java.math.BigDecimal;
+import java.text.ParseException;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Path("/v1/projects/{project}")
+@ApplicationScoped
+@Produces(MediaTypes.APPLICATION_JSON_UTF8)
+@Consumes(MediaType.APPLICATION_JSON)
+public class PubSubRestController {
+
+    private static final Logger LOG = Logger.getLogger(PubSubRestController.class);
+
+    private final PubSubService service;
+    private final IamService iamService;
+    private final ProjectRegistry projects;
+
+    PubSubRestController() {
+        this.service = null;
+        this.iamService = null;
+        this.projects = null;
+    }
+
+    @Inject
+    public PubSubRestController(PubSubService service, IamService iamService, ProjectRegistry projects) {
+        this.service = service;
+        this.iamService = iamService;
+        this.projects = projects;
+    }
+
+    @PUT
+    @Path("/topics/{topic}")
+    public Response createTopic(@PathParam("project") String project,
+                                @PathParam("topic") String topicId,
+                                Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, Topic.getDescriptor());
+        String name = topicName(project, topicId);
+        LOG.infof("REST create Pub/Sub topic name=%s", name);
+        StoredTopic topic = service.createTopic(name, stringMap(body, "labels"),
+                messageRetention(body, "message_retention_duration"),
+                TopicMessageStoragePolicy.fromRest(body, ""));
+        return Response.ok(topicResponse(topic)).build();
+    }
+
+    @GET
+    @Path("/topics/{topic}")
+    public Response getTopic(@PathParam("project") String project,
+                             @PathParam("topic") String topicId) {
+        return Response.ok(topicResponse(service.getTopic(topicName(project, topicId)))).build();
+    }
+
+    @GET
+    @Path("/topics")
+    public Response listTopics(@PathParam("project") String project,
+                               @QueryParam("pageSize") @DefaultValue("0") int pageSize,
+                               @QueryParam("pageToken") String pageToken) {
+        PageToken.Page<StoredTopic> page = PageToken.paginate(
+                service.listTopics(project), pageSize, pageToken);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("topics", page.items().stream()
+                .map(PubSubRestController::topicResponse)
+                .toList());
+        if (page.nextPageToken() != null) {
+            response.put("nextPageToken", page.nextPageToken());
+        }
+        return Response.ok(response).build();
+    }
+
+    @PATCH
+    @Path("/topics/{topic}")
+    public Response updateTopic(@PathParam("project") String project,
+                                @PathParam("topic") String topicId,
+                                @QueryParam("updateMask") String updateMask,
+                                @QueryParam("update_mask") String protoUpdateMask,
+                                Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, UpdateTopicRequest.getDescriptor());
+        Map<String, Object> topicBody = updateResource(body, "topic");
+        StoredTopic topic = service.updateTopic(topicName(project, topicId),
+                stringMap(topicBody, "labels"), messageRetention(topicBody, "topic.message_retention_duration"),
+                TopicMessageStoragePolicy.fromRest(topicBody, "topic"),
+                updateMaskPaths(updateMask(body, updateMask, protoUpdateMask)));
+        return Response.ok(topicResponse(topic)).build();
+    }
+
+    @DELETE
+    @Path("/topics/{topic}")
+    @Consumes(MediaType.WILDCARD)
+    public Response deleteTopic(@PathParam("project") String project,
+                                @PathParam("topic") String topicId) {
+        service.deleteTopic(topicName(project, topicId));
+        return Response.ok(Map.of()).build();
+    }
+
+    @POST
+    @Path("/topics/{topic}:publish")
+    public Response publish(@PathParam("project") String project,
+                            @PathParam("topic") String topicId,
+                            Map<String, Object> body) {
+        List<PubsubMessage> messages = messages(RestFieldNames.toJsonNames(body, PublishRequest.getDescriptor()));
+        List<String> ids = service.publish(topicName(project, topicId), messages);
+        return Response.ok(Map.of("messageIds", ids)).build();
+    }
+
+    @PUT
+    @Path("/subscriptions/{subscription}")
+    public Response createSubscription(@PathParam("project") String project,
+                                       @PathParam("subscription") String subscriptionId,
+                                       Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, Subscription.getDescriptor());
+        String name = subscriptionName(project, subscriptionId);
+        String topic = canonical(stringValue(body, "topic"));
+        LOG.infof("REST create Pub/Sub subscription name=%s topic=%s", name, topic);
+        StoredSubscription subscription = service.createSubscription(
+                name,
+                topic,
+                int32Value(body, "ackDeadlineSeconds", "ack_deadline_seconds"),
+                stringMap(body, "labels"),
+                booleanValue(body, "retainAckedMessages"),
+                messageRetention(body, "message_retention_duration"),
+                stringValue(body, "filter"),
+                pushEndpoint(body),
+                pushOidcToken(body),
+                pushAttributes(body, "push_config"),
+                objectMap(body, "bigqueryConfig"),
+                expirationPolicy(body),
+                retryPolicy(body),
+                canonical(deadLetterTopic(body)),
+                maxDeliveryAttempts(body, "dead_letter_policy"),
+                booleanValue(body, "enableMessageOrdering"),
+                booleanValue(body, "enableExactlyOnceDelivery"));
+        return Response.ok(subscriptionResponse(subscription, PushAttributes.ofCreated(subscription))).build();
+    }
+
+    @GET
+    @Path("/subscriptions/{subscription}")
+    public Response getSubscription(@PathParam("project") String project,
+                                    @PathParam("subscription") String subscriptionId) {
+        return Response.ok(subscriptionResponse(
+                service.getSubscription(subscriptionName(project, subscriptionId)))).build();
+    }
+
+    @GET
+    @Path("/subscriptions")
+    public Response listSubscriptions(@PathParam("project") String project,
+                                      @QueryParam("pageSize") @DefaultValue("0") int pageSize,
+                                      @QueryParam("pageToken") String pageToken) {
+        PageToken.Page<StoredSubscription> page = PageToken.paginate(
+                service.listSubscriptions(project), pageSize, pageToken);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("subscriptions", page.items().stream()
+                .map(PubSubRestController::subscriptionResponse)
+                .toList());
+        if (page.nextPageToken() != null) {
+            response.put("nextPageToken", page.nextPageToken());
+        }
+        return Response.ok(response).build();
+    }
+
+    @PATCH
+    @Path("/subscriptions/{subscription}")
+    public Response updateSubscription(@PathParam("project") String project,
+                                       @PathParam("subscription") String subscriptionId,
+                                       @QueryParam("updateMask") String updateMask,
+                                       @QueryParam("update_mask") String protoUpdateMask,
+                                       Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, UpdateSubscriptionRequest.getDescriptor());
+        Map<String, Object> subscriptionBody = updateResource(body, "subscription");
+        List<String> maskPaths = updateMaskPaths(updateMask(body, updateMask, protoUpdateMask));
+        Map<String, String> pushAttributes = pushAttributes(subscriptionBody, "subscription.push_config");
+        int maxDeliveryAttempts = maxDeliveryAttempts(subscriptionBody, "subscription.dead_letter_policy");
+        StoredSubscription subscription = service.updateSubscription(
+                subscriptionName(project, subscriptionId),
+                int32Value(subscriptionBody, "ackDeadlineSeconds", "subscription.ack_deadline_seconds"),
+                stringMap(subscriptionBody, "labels"),
+                optionalBooleanValue(subscriptionBody, "retainAckedMessages"),
+                messageRetention(subscriptionBody, "subscription.message_retention_duration"),
+                stringValue(subscriptionBody, "filter"),
+                pushEndpoint(subscriptionBody),
+                pushOidcToken(subscriptionBody),
+                pushAttributes,
+                objectMap(subscriptionBody, "bigqueryConfig"),
+                expirationPolicy(subscriptionBody),
+                retryPolicy(subscriptionBody),
+                canonical(deadLetterTopic(subscriptionBody)),
+                maxDeliveryAttempts == 0 ? null : maxDeliveryAttempts,
+                optionalBooleanValue(subscriptionBody, "enableMessageOrdering"),
+                optionalBooleanValue(subscriptionBody, "enableExactlyOnceDelivery"),
+                maskPaths);
+        // A request without a mask replaces the whole subscription here.
+        boolean attributesMasked = maskPaths.isEmpty() || PushAttributes.masked(maskPaths);
+        return Response.ok(subscriptionResponse(subscription,
+                PushAttributes.ofUpdated(attributesMasked, pushAttributes, subscription))).build();
+    }
+
+    @DELETE
+    @Path("/subscriptions/{subscription}")
+    @Consumes(MediaType.WILDCARD)
+    public Response deleteSubscription(@PathParam("project") String project,
+                                       @PathParam("subscription") String subscriptionId) {
+        service.deleteSubscription(subscriptionName(project, subscriptionId));
+        return Response.ok(Map.of()).build();
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:pull")
+    public Response pull(@PathParam("project") String project,
+                         @PathParam("subscription") String subscriptionId,
+                         Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, PullRequest.getDescriptor());
+        int maxMessages = int32Value(body, "maxMessages", "max_messages");
+        List<Map<String, Object>> messages = service.pull(
+                        subscriptionName(project, subscriptionId), maxMessages > 0 ? maxMessages : 1)
+                .stream()
+                .map(PubSubRestController::receivedMessageResponse)
+                .toList();
+        return Response.ok(Map.of("receivedMessages", messages)).build();
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:acknowledge")
+    public Response acknowledge(@PathParam("project") String project,
+                                @PathParam("subscription") String subscriptionId,
+                                Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, AcknowledgeRequest.getDescriptor());
+        service.acknowledge(subscriptionName(project, subscriptionId), stringList(body, "ackIds"));
+        return Response.ok(Map.of()).build();
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:modifyAckDeadline")
+    public Response modifyAckDeadline(@PathParam("project") String project,
+                                      @PathParam("subscription") String subscriptionId,
+                                      Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, ModifyAckDeadlineRequest.getDescriptor());
+        service.modifyAckDeadline(subscriptionName(project, subscriptionId),
+                stringList(body, "ackIds"), int32Value(body, "ackDeadlineSeconds", "ack_deadline_seconds"));
+        return Response.ok(Map.of()).build();
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:seek")
+    public Response seek(@PathParam("project") String project,
+                         @PathParam("subscription") String subscriptionId,
+                         Map<String, Object> body) {
+        String time = stringValue(body, "time");
+        String snapshot = canonical(stringValue(body, "snapshot"));
+        service.seek(subscriptionName(project, subscriptionId),
+                snapshot == null || snapshot.isBlank() ? null : snapshot,
+                time == null || time.isBlank() ? null : timestamp(time, "time"));
+        return Response.ok(Map.of()).build();
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:modifyPushConfig")
+    public Response modifyPushConfig(@PathParam("project") String project,
+                                     @PathParam("subscription") String subscriptionId,
+                                     Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, ModifyPushConfigRequest.getDescriptor());
+        String endpoint = pushEndpoint(body);
+        if (endpoint == null && value(body, "pushConfig") instanceof Map<?, ?>) {
+            endpoint = "";
+        }
+        service.modifyPushConfig(subscriptionName(project, subscriptionId), endpoint, pushOidcToken(body),
+                pushAttributes(body, "push_config"));
+        return Response.ok(Map.of()).build();
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:detach")
+    @Consumes(MediaType.WILDCARD)
+    public Response detachSubscription(@PathParam("project") String project,
+                                       @PathParam("subscription") String subscriptionId) {
+        service.detachSubscription(subscriptionName(project, subscriptionId));
+        return Response.ok(Map.of()).build();
+    }
+
+    // ── Snapshots ──────────────────────────────────────────────────────────────
+
+    @PUT
+    @Path("/snapshots/{snapshot}")
+    public Response createSnapshot(@PathParam("project") String project,
+                                   @PathParam("snapshot") String snapshotId,
+                                   Map<String, Object> body) {
+        String subscription = canonical(stringValue(body, "subscription"));
+        if (subscription == null || subscription.isBlank()) {
+            throw GcpException.invalidArgument("subscription is required");
+        }
+        return Response.ok(snapshotResponse(service.createSnapshot(snapshotName(project, snapshotId),
+                subscription, stringMap(body, "labels")))).build();
+    }
+
+    @GET
+    @Path("/snapshots/{snapshot}")
+    public Response getSnapshot(@PathParam("project") String project,
+                                @PathParam("snapshot") String snapshotId) {
+        return Response.ok(snapshotResponse(service.getSnapshot(snapshotName(project, snapshotId)))).build();
+    }
+
+    @GET
+    @Path("/snapshots")
+    public Response listSnapshots(@PathParam("project") String project,
+                                  @QueryParam("pageSize") @DefaultValue("0") int pageSize,
+                                  @QueryParam("pageToken") String pageToken) {
+        PageToken.Page<StoredSnapshot> page = PageToken.paginate(service.listSnapshots(project), pageSize, pageToken);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("snapshots", page.items().stream().map(PubSubRestController::snapshotResponse).toList());
+        if (page.nextPageToken() != null) {
+            response.put("nextPageToken", page.nextPageToken());
+        }
+        return Response.ok(response).build();
+    }
+
+    @PATCH
+    @Path("/snapshots/{snapshot}")
+    public Response updateSnapshot(@PathParam("project") String project,
+                                   @PathParam("snapshot") String snapshotId,
+                                   @QueryParam("updateMask") String updateMask,
+                                   @QueryParam("update_mask") String protoUpdateMask,
+                                   Map<String, Object> body) {
+        body = RestFieldNames.toJsonNames(body, UpdateSnapshotRequest.getDescriptor());
+        Map<String, Object> snapshotBody = updateResource(body, "snapshot");
+        String expireTime = stringValue(snapshotBody, "expireTime");
+        StoredSnapshot snapshot = service.updateSnapshot(snapshotName(project, snapshotId),
+                stringMap(snapshotBody, "labels"),
+                expireTime == null ? null : timestampInstant(expireTime, "expireTime"),
+                updateMaskPaths(updateMask(body, updateMask, protoUpdateMask)));
+        return Response.ok(snapshotResponse(snapshot)).build();
+    }
+
+    @DELETE
+    @Path("/snapshots/{snapshot}")
+    @Consumes(MediaType.WILDCARD)
+    public Response deleteSnapshot(@PathParam("project") String project,
+                                   @PathParam("snapshot") String snapshotId) {
+        service.deleteSnapshot(snapshotName(project, snapshotId));
+        return Response.ok(Map.of()).build();
+    }
+
+    @GET
+    @Path("/topics/{topic}/snapshots")
+    public Response listTopicSnapshots(@PathParam("project") String project,
+                                       @PathParam("topic") String topicId,
+                                       @QueryParam("pageSize") @DefaultValue("0") int pageSize,
+                                       @QueryParam("pageToken") String pageToken) {
+        PageToken.Page<String> page = PageToken.paginate(
+                service.listTopicSnapshots(topicName(project, topicId)), pageSize, pageToken);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("snapshots", page.items());
+        if (page.nextPageToken() != null) {
+            response.put("nextPageToken", page.nextPageToken());
+        }
+        return Response.ok(response).build();
+    }
+
+    @GET
+    @Path("/topics/{topic}/subscriptions")
+    public Response listTopicSubscriptions(@PathParam("project") String project,
+                                           @PathParam("topic") String topicId,
+                                           @QueryParam("pageSize") @DefaultValue("0") int pageSize,
+                                           @QueryParam("pageToken") String pageToken) {
+        PageToken.Page<String> page = PageToken.paginate(
+                service.listTopicSubscriptions(topicName(project, topicId)), pageSize, pageToken);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("subscriptions", page.items());
+        if (page.nextPageToken() != null) {
+            response.put("nextPageToken", page.nextPageToken());
+        }
+        return Response.ok(response).build();
+    }
+
+    // ── IAM policies (google.iam.v1.IAMPolicy mixin) ───────────────────────────
+    // More-literal templates win over /topics/{topic} etc. during JAX-RS sorting,
+    // the same mechanism the :publish and :pull routes rely on.
+
+    @GET
+    @Path("/topics/{topic}:getIamPolicy")
+    public Response getTopicIamPolicy(@PathParam("project") String project,
+                                      @PathParam("topic") String topicId) {
+        return Response.ok(iamService.getPolicy(topicName(project, topicId))).build();
+    }
+
+    @POST
+    @Path("/topics/{topic}:setIamPolicy")
+    public Response setTopicIamPolicy(@PathParam("project") String project,
+                                      @PathParam("topic") String topicId,
+                                      Map<String, Object> body) {
+        return setIamPolicy(topicName(project, topicId), body);
+    }
+
+    @POST
+    @Path("/topics/{topic}:testIamPermissions")
+    public Response testTopicIamPermissions(@PathParam("project") String project,
+                                            @PathParam("topic") String topicId,
+                                            Map<String, Object> body) {
+        return testIamPermissions(topicName(project, topicId), body);
+    }
+
+    @GET
+    @Path("/subscriptions/{subscription}:getIamPolicy")
+    public Response getSubscriptionIamPolicy(@PathParam("project") String project,
+                                             @PathParam("subscription") String subscriptionId) {
+        return Response.ok(iamService.getPolicy(subscriptionName(project, subscriptionId))).build();
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:setIamPolicy")
+    public Response setSubscriptionIamPolicy(@PathParam("project") String project,
+                                             @PathParam("subscription") String subscriptionId,
+                                             Map<String, Object> body) {
+        return setIamPolicy(subscriptionName(project, subscriptionId), body);
+    }
+
+    @POST
+    @Path("/subscriptions/{subscription}:testIamPermissions")
+    public Response testSubscriptionIamPermissions(@PathParam("project") String project,
+                                                   @PathParam("subscription") String subscriptionId,
+                                                   Map<String, Object> body) {
+        return testIamPermissions(subscriptionName(project, subscriptionId), body);
+    }
+
+    @GET
+    @Path("/snapshots/{snapshot}:getIamPolicy")
+    public Response getSnapshotIamPolicy(@PathParam("project") String project,
+                                         @PathParam("snapshot") String snapshotId) {
+        return Response.ok(iamService.getPolicy(snapshotName(project, snapshotId))).build();
+    }
+
+    @POST
+    @Path("/snapshots/{snapshot}:setIamPolicy")
+    public Response setSnapshotIamPolicy(@PathParam("project") String project,
+                                         @PathParam("snapshot") String snapshotId,
+                                         Map<String, Object> body) {
+        return setIamPolicy(snapshotName(project, snapshotId), body);
+    }
+
+    @POST
+    @Path("/snapshots/{snapshot}:testIamPermissions")
+    public Response testSnapshotIamPermissions(@PathParam("project") String project,
+                                               @PathParam("snapshot") String snapshotId,
+                                               Map<String, Object> body) {
+        return testIamPermissions(snapshotName(project, snapshotId), body);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Response setIamPolicy(String resource, Map<String, Object> body) {
+        LOG.infof("REST setIamPolicy resource=%s", resource);
+        Map<String, Object> policyMap = body != null ? (Map<String, Object>) body.get("policy") : null;
+        return Response.ok(iamService.setPolicy(resource, IamPolicyCodec.fromJsonMap(policyMap))).build();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Response testIamPermissions(String resource, Map<String, Object> body) {
+        List<String> requested = body != null ? (List<String>) body.get("permissions") : List.of();
+        List<String> granted = iamService.testPermissions(resource, requested != null ? requested : List.of());
+        return Response.ok(Map.of("permissions", granted)).build();
+    }
+
+    private static String topicName(String project, String topicId) {
+        return "projects/" + project + "/topics/" + topicId;
+    }
+
+    private static String snapshotName(String project, String snapshotId) {
+        return "projects/" + project + "/snapshots/" + snapshotId;
+    }
+
+    private static String subscriptionName(String project, String subscriptionId) {
+        return "projects/" + project + "/subscriptions/" + subscriptionId;
+    }
+
+    private static Map<String, Object> snapshotResponse(StoredSnapshot snapshot) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("name", snapshot.getName());
+        response.put("topic", snapshot.getTopic());
+        if (snapshot.getExpireTime() != null) {
+            response.put("expireTime", snapshot.getExpireTime());
+        }
+        if (snapshot.getLabels() != null && !snapshot.getLabels().isEmpty()) {
+            response.put("labels", snapshot.getLabels());
+        }
+        return response;
+    }
+
+    private static Timestamp timestamp(String value, String field) {
+        try {
+            return Timestamps.parse(value);
+        } catch (ParseException e) {
+            throw GcpException.invalidArgument("Invalid " + field + ": " + value);
+        }
+    }
+
+    private static String timestampInstant(String value, String field) {
+        Timestamp parsed = timestamp(value, field);
+        return Instant.ofEpochSecond(parsed.getSeconds(), parsed.getNanos()).toString();
+    }
+
+    private static Map<String, Object> topicResponse(StoredTopic topic) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("name", topic.getName());
+        if (topic.getLabels() != null) {
+            response.put("labels", topic.getLabels());
+        }
+        if (topic.getMessageRetentionDuration() != null) {
+            response.put("messageRetentionDuration", topic.getMessageRetentionDuration());
+        }
+        if (topic.getMessageStoragePolicy() != null) {
+            response.put("messageStoragePolicy", topic.getMessageStoragePolicy());
+        }
+        return response;
+    }
+
+    private static Map<String, Object> subscriptionResponse(StoredSubscription subscription) {
+        return subscriptionResponse(subscription, null);
+    }
+
+    private static Map<String, Object> subscriptionResponse(StoredSubscription subscription,
+            Map<String, String> pushAttributes) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("name", subscription.getName());
+        response.put("topic", subscription.getTopic());
+        response.put("ackDeadlineSeconds", subscription.getAckDeadlineSeconds());
+        response.put("retainAckedMessages", subscription.isRetainAckedMessages());
+        response.put("enableMessageOrdering", subscription.isEnableMessageOrdering());
+        response.put("enableExactlyOnceDelivery", subscription.isEnableExactlyOnceDelivery());
+        response.put("detached", subscription.isDetached());
+        if (subscription.getLabels() != null) {
+            response.put("labels", subscription.getLabels());
+        }
+        response.put("messageRetentionDuration", MessageRetention.ofSubscription(
+                subscription.getMessageRetentionDuration(), subscription.getExpirationPolicy()));
+        if (subscription.getFilter() != null) {
+            response.put("filter", subscription.getFilter());
+        }
+        if (subscription.hasPushEndpoint()) {
+            Map<String, Object> pushConfig = new LinkedHashMap<>();
+            pushConfig.put("pushEndpoint", subscription.getPushEndpoint());
+            if (subscription.getPushOidcServiceAccountEmail() != null) {
+                Map<String, Object> oidcToken = new LinkedHashMap<>();
+                oidcToken.put("serviceAccountEmail", subscription.getPushOidcServiceAccountEmail());
+                if (subscription.getPushOidcAudience() != null) {
+                    oidcToken.put("audience", subscription.getPushOidcAudience());
+                }
+                pushConfig.put("oidcToken", oidcToken);
+            }
+            if (pushAttributes != null) {
+                pushConfig.put("attributes", pushAttributes);
+            }
+            response.put("pushConfig", pushConfig);
+        } else if (subscription.getBigQueryConfig() == null) {
+            response.put("pushConfig", pushAttributes == null ? Map.of() : Map.of("attributes", pushAttributes));
+        }
+        if (subscription.getBigQueryConfig() != null) {
+            Map<String, Object> bigQueryConfig = new LinkedHashMap<>(subscription.getBigQueryConfig());
+            bigQueryConfig.putIfAbsent("state", "ACTIVE");
+            response.put("bigqueryConfig", bigQueryConfig);
+        }
+        if (subscription.getExpirationPolicy() != null) {
+            response.put("expirationPolicy", subscription.getExpirationPolicy());
+        }
+        if (subscription.getRetryPolicy() != null) {
+            response.put("retryPolicy", SubscriptionRetryPolicy.served(subscription.getRetryPolicy()));
+        }
+        if (subscription.getDeadLetterTopic() != null) {
+            response.put("deadLetterPolicy", Map.of(
+                    "deadLetterTopic", subscription.getDeadLetterTopic(),
+                    "maxDeliveryAttempts", subscription.getMaxDeliveryAttempts()));
+        }
+        return response;
+    }
+
+    private static Map<String, Object> receivedMessageResponse(ReceivedMessage received) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("ackId", received.getAckId());
+        response.put("message", messageResponse(received.getMessage()));
+        if (received.getDeliveryAttempt() > 0) {
+            response.put("deliveryAttempt", received.getDeliveryAttempt());
+        }
+        return response;
+    }
+
+    private static Map<String, Object> messageResponse(PubsubMessage message) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("messageId", message.getMessageId());
+        response.put("data", Base64.getEncoder().encodeToString(message.getData().toByteArray()));
+        if (!message.getAttributesMap().isEmpty()) {
+            response.put("attributes", message.getAttributesMap());
+        }
+        if (!message.getOrderingKey().isEmpty()) {
+            response.put("orderingKey", message.getOrderingKey());
+        }
+        return response;
+    }
+
+    private static List<PubsubMessage> messages(Map<String, Object> body) {
+        Object raw = value(body, "messages");
+        if (!(raw instanceof List<?> list)) {
+            return List.of();
+        }
+        List<PubsubMessage> messages = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i) instanceof Map<?, ?> map) {
+                PubsubMessage.Builder builder = PubsubMessage.newBuilder();
+                String data = stringValue(map, "data");
+                if (data != null) {
+                    builder.setData(ByteString.copyFrom(ProtoJsonBytes.decode(data, "messages[" + i + "].data")));
+                }
+                Map<String, String> attributes = stringMap(map, "attributes");
+                if (attributes != null) {
+                    builder.putAllAttributes(attributes);
+                }
+                String orderingKey = stringValue(map, "orderingKey");
+                if (orderingKey != null) {
+                    builder.setOrderingKey(orderingKey);
+                }
+                messages.add(builder.build());
+            }
+        }
+        return messages;
+    }
+
+    private static List<String> updateMaskPaths(String updateMask) {
+        if (updateMask == null || updateMask.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(updateMask.split(","))
+                .map(String::trim)
+                .filter(path -> !path.isEmpty())
+                .toList();
+    }
+
+    // Pub/Sub applies every mask of a request, the ones in the query and the one in the body.
+    private static String updateMask(Map<String, Object> body, String jsonQueryMask, String protoQueryMask) {
+        List<String> masks = new ArrayList<>();
+        for (String mask : new String[] {jsonQueryMask, protoQueryMask, stringValue(body, "updateMask")}) {
+            if (mask != null && !mask.isBlank()) {
+                masks.add(mask);
+            }
+        }
+        return String.join(",", masks);
+    }
+
+    private static Map<String, Object> updateResource(Map<String, Object> body, String key) {
+        Map<String, Object> nested = objectMap(body, key);
+        return nested == null ? body : nested;
+    }
+
+    private static String pushEndpoint(Map<String, Object> body) {
+        Map<String, Object> pushConfig = objectMap(body, "pushConfig");
+        return pushConfig == null ? null : stringValue(pushConfig, "pushEndpoint");
+    }
+
+    private static Map<String, String> pushAttributes(Map<String, Object> body, String pushConfigPath) {
+        Map<String, Object> pushConfig = objectMap(body, "pushConfig");
+        return pushConfig == null ? null : PushAttributes.fromJson(pushConfig.get("attributes"), pushConfigPath);
+    }
+
+    private static PubSubService.PushOidcToken pushOidcToken(Map<String, Object> body) {
+        Map<String, Object> pushConfig = objectMap(body, "pushConfig");
+        Map<String, Object> oidcToken = pushConfig == null ? null : objectMap(pushConfig, "oidcToken");
+        return oidcToken == null ? null : new PubSubService.PushOidcToken(
+                stringValue(oidcToken, "serviceAccountEmail"), stringValue(oidcToken, "audience"));
+    }
+
+    private static Map<String, Object> retryPolicy(Map<String, Object> body) {
+        return value(body, "retryPolicy") instanceof Map<?, ?> policy
+                ? SubscriptionRetryPolicy.toStored(policy) : null;
+    }
+
+    private static int maxDeliveryAttempts(Map<String, Object> body, String policyPath) {
+        Map<String, Object> deadLetterPolicy = objectMap(body, "deadLetterPolicy");
+        return deadLetterPolicy == null ? 0
+                : int32Value(deadLetterPolicy, "maxDeliveryAttempts", policyPath + ".max_delivery_attempts");
+    }
+
+    private String canonical(String resource) {
+        return projects == null ? resource : projects.canonicalResourceName(resource);
+    }
+
+    private static String deadLetterTopic(Map<String, Object> body) {
+        Map<String, Object> deadLetterPolicy = objectMap(body, "deadLetterPolicy");
+        return deadLetterPolicy == null ? null : stringValue(deadLetterPolicy, "deadLetterTopic");
+    }
+
+    private static Map<String, String> stringMap(Map<?, ?> body, String key) {
+        Object raw = value(body, key);
+        if (!(raw instanceof Map<?, ?> map) || map.isEmpty()) {
+            return null;
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                out.put(entry.getKey().toString(), entry.getValue().toString());
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, Object> objectMap(Map<String, Object> body, String key) {
+        Object raw = value(body, key);
+        if (!(raw instanceof Map<?, ?> map) || map.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            if (entry.getKey() != null) {
+                out.put(entry.getKey().toString(), entry.getValue());
+            }
+        }
+        return out;
+    }
+
+    // Unlike objectMap, keeps an empty policy: it means "never expires" and an absent one does not.
+    private static Map<String, Object> expirationPolicy(Map<String, Object> body) {
+        Map<String, Object> policy = objectMap(body, "expirationPolicy");
+        return policy == null && value(body, "expirationPolicy") instanceof Map<?, ?> ? Map.of() : policy;
+    }
+
+    private static List<String> stringList(Map<String, Object> body, String key) {
+        Object raw = value(body, key);
+        if (!(raw instanceof List<?> list)) {
+            return List.of();
+        }
+        return list.stream()
+                .filter(item -> item != null)
+                .map(Object::toString)
+                .toList();
+    }
+
+    private static String messageRetention(Map<?, ?> body, String path) {
+        return RestDuration.read(value(body, "messageRetentionDuration"), path, "messageRetentionDuration");
+    }
+
+    private static String stringValue(Map<?, ?> body, String key) {
+        Object value = value(body, key);
+        return value == null ? null : value.toString();
+    }
+
+    // proto3 JSON: a missing or null int32 is 0, a numeric string or an integral float is accepted,
+    // anything else is rejected the way GCP does ("Invalid value at 'field' (TYPE_INT32), literal").
+    private static int int32Value(Map<String, Object> body, String key, String protoField) {
+        Object value = value(body, key);
+        if (value == null) {
+            return 0;
+        }
+        try {
+            if (!(value instanceof Number) && !(value instanceof String)) {
+                throw new NumberFormatException();
+            }
+            return new BigDecimal(value.toString()).intValueExact();
+        } catch (NumberFormatException | ArithmeticException e) {
+            String literal = value instanceof String ? "\"" + value + "\"" : String.valueOf(value);
+            throw GcpException.invalidArgument("Invalid value at '" + protoField + "' (TYPE_INT32), " + literal);
+        }
+    }
+
+    private static boolean booleanValue(Map<String, Object> body, String key) {
+        return Boolean.TRUE.equals(value(body, key));
+    }
+
+    private static Boolean optionalBooleanValue(Map<String, Object> body, String key) {
+        Object value = value(body, key);
+        return value instanceof Boolean bool ? bool : null;
+    }
+
+    private static Object value(Map<?, ?> body, String key) {
+        return body == null ? null : body.get(key);
+    }
+}

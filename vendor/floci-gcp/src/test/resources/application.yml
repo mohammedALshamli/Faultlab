@@ -1,0 +1,93 @@
+quarkus:
+  grpc:
+    server:
+      max-inbound-message-size: ${floci-gcp.max-grpc-message-size}
+  log:
+    level: WARN
+    category:
+      "io.floci.gcp":
+        level: INFO
+
+floci-gcp:
+  port: 4588
+  max-grpc-message-size: 10485760
+  default-project-id: test-project
+  locations:
+    strict: false
+  projects:
+    strict: false
+  storage:
+    mode: memory
+  services:
+    compute:
+      enabled: true
+      operation-delay-ms: 10
+      mock: true
+    iam:
+      enabled: true
+      authorization-mode: disabled
+    iamcredentials:
+      enabled: true
+    sts:
+      enabled: true
+      allow-private-oidc-discovery: false
+    datastore:
+      enabled: true
+    bigtable:
+      enabled: true
+    kafka:
+      enabled: true
+      mock: true
+    cloudsql:
+      enabled: true
+      mock: true
+    cloudtasks:
+      enabled: true
+    cloudrun:
+      enabled: true
+      mock: true
+      execution:
+        default-port: 8080
+        startup-timeout: 240s
+        request-timeout: 300s
+        operation-timeout: 300s
+        cleanup-timeout: 15s
+        url-host-suffix:
+        max-worker-instances: 1
+        security-opts:
+    cloudfunctions:
+      enabled: true
+    monitoring:
+      enabled: true
+      alerting-enabled: true
+      evaluation-interval-seconds: 1
+      uptime-checks-enabled: true
+      uptime-tick-interval-seconds: 1
+    scheduler:
+      enabled: true
+      invocation-enabled: true
+      tick-interval-seconds: 1
+    eventarc:
+      enabled: true
+    bigquery:
+      enabled: true
+      mock: true
+    gke:
+      enabled: true
+      mock: true
+    serviceusage:
+      enabled: true
+      enforcement-enabled: false
+    resourcemanager:
+      enabled: true
+    cloudbilling:
+      enabled: true
+    billingbudgets:
+      enabled: true
+    clouddns:
+      enabled: true
+    firebaseauth:
+      enabled: true
+  docker:
+    api-timeout: 30s
+    resource-namespace: ""

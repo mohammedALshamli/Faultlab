@@ -1,0 +1,266 @@
+quarkus:
+  log:
+    console:
+      format: "%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c{3.}] %s%e%n"
+      async:
+        enabled: true
+        overflow: block
+        queue-length: 512
+
+  http:
+    port: ${floci-gcp.port}
+    host: 0.0.0.0
+    http2: true
+    limits:
+      max-body-size: ${floci-gcp.max-request-size}M
+      # One form field, such as a /token assertion or an STS subject_token. Quarkus's 2048-byte default answers 413
+      # to a service account JWT that requests many scopes; Google's token endpoint reads at least 2 MiB. Fixed rather
+      # than tied to max-request-size, which can exceed the int this limit must fit in.
+      max-form-attribute-size: 8M
+
+  grpc:
+    server:
+      max-inbound-message-size: ${floci-gcp.max-grpc-message-size}
+
+  shutdown:
+    delay-enabled: true
+
+  jackson:
+    # Jackson 3 changed these defaults; keep the Jackson 2 behaviour the Quarkus-managed mapper had on
+    # Quarkus 3, so REST bodies keep their shape. The rest are restored in JacksonConfig.MapperCustomizer.
+    fail-on-null-for-primitives: false
+    fail-on-trailing-tokens: false
+    default-view-inclusion: true
+    use-getters-as-setters: true
+    allow-final-fields-as-mutators: true
+
+  native:
+    # Classpath resources read at run time; native image bundles only what is listed here.
+    resources:
+      includes: locations/gcp-locations.json,com/ibm/icu/impl/data/**/nfkc_cf.nrm,compute/public-images.json,compute/image-catalog.json,oauth/oauth-scopes.json
+    # No --allow-incomplete-classpath and no --report-unsupported-elements-at-runtime: both have
+    # been no-ops since GraalVM 22.1 (incomplete classpaths are the default, and Quarkus passes
+    # --link-at-build-time itself, so a reachable class missing from the classpath fails the build).
+    additional-build-args:
+      - --enable-url-protocols=http,https
+      - --initialize-at-run-time=com.github.dockerjava.transport.NamedPipeSocket$Kernel32
+      - --initialize-at-run-time=io.floci.gcp.services.cloudkms.KmsCrypto
+      # Holds a static SecureRandom; native image refuses one in the image heap.
+      - --initialize-at-run-time=io.floci.gcp.services.gcs.GcsHmacKeyService
+      - --initialize-at-run-time=io.floci.gcp.services.firebaseauth.FirebaseAuthService
+      - --initialize-at-run-time=io.floci.gcp.services.cloudsql.CloudSqlContainerDataPlane
+      - --initialize-at-run-time=io.floci.gcp.services.cloudsql.CloudSqlPostgresDataPlane
+      - --initialize-at-run-time=io.floci.gcp.services.cloudsql.CloudSqlMySqlDataPlane
+      - --initialize-at-run-time=io.floci.gcp.services.scheduler.SchedulerExpressionParser
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.drbg.DRBG$Default
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.drbg.DRBG$NonceAndIV
+      - --initialize-at-run-time=org.bouncycastle.crypto.prng.SP800SecureRandom
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.asymmetric.rsa.KeyPairGeneratorSpi
+      - --initialize-at-run-time=org.bouncycastle.jcajce.provider.asymmetric.x509.CertificateFactory
+      - --initialize-at-run-time=io.floci.gcp.core.tls.TlsConfigSource
+      - --initialize-at-run-time=io.floci.gcp.core.tls.CertificateGenerator
+
+floci-gcp:
+  port: 4588
+  max-request-size: 512
+  max-grpc-message-size: 10485760  # FLOCI_GCP_MAX_GRPC_MESSAGE_SIZE, in bytes; Bigtable bulk writes need more
+  base-url: "http://localhost:4588"
+  tls:
+    enabled: false     # FLOCI_GCP_TLS_ENABLED, serve HTTP+HTTPS on the same port via protocol-sniffing proxy
+    self-signed: true  # FLOCI_GCP_TLS_SELF_SIGNED, auto-generate a cert when no cert-path/key-path given
+    https-port: 443    # FLOCI_GCP_TLS_HTTPS_PORT, also bind 443 so GCP SDK default-HTTPS clients reach floci-gcp (0 disables)
+    # cert-path: ""    # FLOCI_GCP_TLS_CERT_PATH (PEM certificate file)
+    # key-path: ""     # FLOCI_GCP_TLS_KEY_PATH (PEM private key file)
+  default-project-id: floci-local
+  locations:
+    strict: false  # FLOCI_GCP_LOCATIONS_STRICT, reject unknown locations on regional create/list calls and locations that do not belong together (e.g. a Cloud SQL zone outside the instance region) with INVALID_ARGUMENT
+  projects:
+    # When true, only the default project and projects created via Resource Manager exist;
+    # REST requests for other projects return 403 PERMISSION_DENIED.
+    strict: false
+  storage:
+    mode: memory
+    persistent-path: ./data
+    host-persistent-path: ./data
+    prune-volumes-on-delete: false
+    wal:
+      compaction-interval-ms: 30000
+  services:
+    compute:
+      enabled: true
+      operation-delay-ms: 50
+      # regions: us-central1,europe-west1   # FLOCI_GCP_SERVICES_COMPUTE_REGIONS; optional allow-list, unset serves the full location catalog
+      mock: true                          # FLOCI_GCP_SERVICES_COMPUTE_MOCK; false runs each instance as a Docker container
+      default-image: debian:12            # Docker image for boot images the catalog does not map
+      # image-catalog-path:               # JSON file replacing the bundled compute/image-catalog.json
+      # docker-network:                   # falls back to floci-gcp.services.docker-network
+      instance-resource-limits: true      # bound containers by the machine type's vCPUs and memory
+      allow-privileged-containers: false  # honour securityContext.privileged in gce-container-declaration (privileged on the Docker host)
+      reconcile-containers-on-startup: true
+      launch-timeout: 5m
+      startup-script-timeout: 30m         # startup scripts still running after this are reported on serial port 1 and left running
+      shutdown-script-timeout: 90s        # stop and delete wait this long for shutdown scripts
+      metadata-server:
+        enabled: true                     # /computeMetadata/v1 on the main port; instance containers get GCE_METADATA_HOST
+        default-wait-timeout: 300s        # wait_for_change without timeout_sec
+    gcs:
+      enabled: true
+      upload-session-idle-timeout-seconds: 604800
+      upload-session-sweep-interval-seconds: 3600
+      soft-delete-sweep-interval-seconds: 3600
+    pubsub:
+      enabled: true
+    firestore:
+      enabled: true
+    datastore:
+      enabled: true
+    bigtable:
+      enabled: true
+    iam:
+      enabled: true
+      authorization-mode: disabled
+      # bootstrap-admin-member: serviceAccount:admin@example.iam.gserviceaccount.com
+    iamcredentials:
+      enabled: true
+    sts:
+      enabled: true
+      allow-private-oidc-discovery: false
+    secretmanager:
+      enabled: true
+    logging:
+      enabled: true
+    kms:
+      enabled: true
+    kafka:
+      enabled: true
+      mock: false
+      default-image: "redpandadata/redpanda:v26.3.1"
+      connect-image: "apache/kafka:4.3.1"
+    cloudsql:
+      enabled: true
+      mock: false
+      postgres15-image: "postgres:15.18-alpine"
+      postgres16-image: "postgres:16.14-alpine"
+      postgres17-image: "postgres:17.10-alpine"
+      postgres18-image: "postgres:18.4-alpine"
+      mysql80-image: "mysql:8.0.46"
+      mysql84-image: "mysql:8.4.11"
+      startup-timeout-seconds: 90
+    cloudtasks:
+      enabled: true
+    cloudrun:
+      enabled: true
+      mock: false
+      execution:
+        default-port: 8080
+        startup-timeout: 240s
+        request-timeout: 300s
+        operation-timeout: 300s
+        cleanup-timeout: 15s
+        url-host-suffix:
+        max-worker-instances: 1
+        security-opts:                # FLOCI_GCP_SERVICES_CLOUDRUN_EXECUTION_SECURITY_OPTS=seccomp=unconfined
+    cloudfunctions:
+      enabled: true
+    monitoring:
+      enabled: true
+      alerting-enabled: true
+      evaluation-interval-seconds: 30
+      uptime-checks-enabled: true
+      uptime-tick-interval-seconds: 10
+    scheduler:
+      enabled: true
+      invocation-enabled: true
+      tick-interval-seconds: 10
+    eventarc:
+      enabled: true
+    bigquery:
+      enabled: true
+      mock: false
+      upload-session-idle-timeout-seconds: 604800
+      upload-session-sweep-interval-seconds: 3600
+      duck:
+        default-image: "floci/floci-duck:1.1.0"
+        # Point at an already running floci-duck; empty starts one per emulator.
+        url:
+        # Bearer token for floci-duck's SQL endpoints; a managed container gets it as FLOCI_DUCK_TOKEN.
+        # Empty sends none.
+        token:
+        # Only needed when `url` points at a sidecar that cannot reach floci-gcp through the
+        # resolved docker host. Empty means "derive it".
+        callback-url:
+    gke:
+      enabled: true
+      mock: false
+      default-image: "rancher/k3s:v1.37.2-k3s1"
+      api-server-base-port: 6550
+      api-server-max-port: 6599
+      keep-running-on-shutdown: false
+      endpoint-mode: host
+      docker-network:
+    serviceusage:
+      enabled: true
+      # Reject calls to APIs that are not ENABLED in Service Usage for the caller's project
+      # (403 PERMISSION_DENIED, reason SERVICE_DISABLED), like real GCP.
+      enforcement-enabled: false
+      # APIs treated as ENABLED in every project until explicitly disabled (GCP's default set
+      # for new projects). Only consulted when enforcement-enabled is true.
+      default-enabled:
+        - analyticshub.googleapis.com
+        - apptopology.googleapis.com
+        - bigquery.googleapis.com
+        - bigqueryconnection.googleapis.com
+        - bigquerydatapolicy.googleapis.com
+        - bigquerydatatransfer.googleapis.com
+        - bigquerymigration.googleapis.com
+        - bigqueryreservation.googleapis.com
+        - bigquerystorage.googleapis.com
+        - cloudapis.googleapis.com
+        - cloudtrace.googleapis.com
+        - dataform.googleapis.com
+        - dataplex.googleapis.com
+        - datastore.googleapis.com
+        - logging.googleapis.com
+        - monitoring.googleapis.com
+        - servicemanagement.googleapis.com
+        - serviceusage.googleapis.com
+        - sql-component.googleapis.com
+        - storage-api.googleapis.com
+        - storage-component.googleapis.com
+        - storage.googleapis.com
+        - telemetry.googleapis.com
+    resourcemanager:
+      enabled: true
+    cloudbilling:
+      enabled: true
+    billingbudgets:
+      enabled: true
+    clouddns:
+      enabled: true
+    firebaseauth:
+      enabled: true
+  dns:
+    extra-suffixes:
+    # Public resolvers appended after floci-gcp's embedded DNS in every spawned container.
+    # Lets Cloud Run/GKE/sidecar containers resolve public hostnames even if the embedded
+    # forwarder cannot answer. Disable in offline/locked-down networks where these
+    # resolvers are blocked.
+    container-fallback-enabled: true              # FLOCI_GCP_DNS_CONTAINER_FALLBACK_ENABLED
+    container-fallback-servers:                   # FLOCI_GCP_DNS_CONTAINER_FALLBACK_SERVERS=1.1.1.1,1.0.0.1
+      - 8.8.8.8
+      - 8.8.4.4
+  docker:
+    log-max-size: "10m"
+    log-max-file: "3"
+    docker-host: "unix:///var/run/docker.sock"
+    api-timeout: 30s
+    resource-namespace: ""          # FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE; scopes sidecar container/volume names
+    # image-registry-base: mirror.example.com     # FLOCI_GCP_DOCKER_IMAGE_REGISTRY_BASE; prefixes every launched image
+    # registry-credentials:                       # explicit credentials for private registries
+    #   - server: myregistry.example.com
+    #     username: user
+    #     password: secret
+  init-hooks:
+    shell-executable: /bin/sh
+    shutdown-grace-period-seconds: 2
+    timeout-seconds: 30
