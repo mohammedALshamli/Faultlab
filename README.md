@@ -1,56 +1,70 @@
-# FaultLab — Software & Infrastructure Assurance Platform
+# FaultLab — Open-Source Software & Infrastructure Assurance Platform
 
-**FaultLab** is an open-source Software & Infrastructure Assurance Platform built for vibe coders: GitHub intake, code/QA/security checks, Docker/CI validation, load and failure testing, observability, minimal-cost VPS sizing, migration readiness, and an evidence-based bilingual (EN/AR) Assurance Report where every finding carries **severity, measured evidence, fix, cost, and retest state**.
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-## Tech Stack
+**FaultLab** is an open-source Software & Infrastructure Assurance Platform built for vibe coders and minimal-cost production teams. Every finding carries **severity, measured evidence, EN/AR fix, cost impact, and retest state** — never bare pass/fail, and never presenting modeled predictions as measured numbers.
 
-| Path | Language & Runtime | Responsibility |
+See [LICENSE](LICENSE) (Apache-2.0) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Fixed Architecture Stack
+
+| Path | Stack | Responsibility |
 |---|---|---|
-| `crates/faultlab-contracts` | **Rust** | Shared evidence-based contracts (`Finding`, `ResourceUsage`, `StreamTick`, `EngineJobRequest`, `IntakeRequest`) |
-| `apps/api` | **Rust (Axum + Tokio)** | Control Plane REST API, Prometheus `/metrics`, live SSE `/api/v1/stream`, Python engine orchestration |
-| `apps/runner` | **Rust** (single lightweight binary) | Isolated execution runner; enforces hardened minimal-resource containers & calls Python `engines/` over HTTP |
-| `engines/` | **Python 3.12+** (separate service) | QA, Security, Analysis & Bilingual RTL PDF Report services (`FastAPI`, `Pytest`, `Playwright`, `WeasyPrint`) — **never imports Rust code** |
-| `apps/web` | **React + TypeScript + Vite + TailwindCSS** | Interactive EN/AR (RTL↔LTR) dashboard talking to Rust API over REST + SSE; contract types mirrored once in `apps/web/src/contracts.ts` |
-| `tests/e2e` | **Playwright-Python** | End-to-end Chromium verification against React web app + live Rust API + live Python engines |
+| `crates/faultlab-contracts` | **Rust** | Single-source shared contracts (`Finding`, `ResourceUsage`, `StreamTick`, `IntakeRunRecord`, `AssuranceReport`, `SbomSummary`, `QaExecutionResult`, `TimelineEvent`) mirrored 1:1 in `apps/web/src/contracts.ts` |
+| `apps/api` | **Rust (Axum + Tokio + SQLite)** | Control Plane REST API, SQLite persistence (`data/faultlab.db`), SSE `/api/v1/stream`, Prometheus `/metrics`, Dokploy explicit approval gate, QR device pairing registry |
+| `apps/runner` | **Rust** (static `musl` binary) | Hardened isolated container runner (`--read-only`, `--cap-drop=ALL`, `--network=none`, CPU/RAM/PIDs/timeout limits) |
+| `engines/` | **Python 3.12+** (FastAPI service) | Decoupled QA, Security, Analysis, Load/Failure, Cost, Deployment, Migration, Fault Injection, Repurposed Device & Bilingual EN/AR WeasyPrint PDF services — **never imports Rust code** |
+| `apps/web` | **React + TypeScript (strict) + Vite + TailwindCSS** | 7-screen interactive EN/AR (`RTL↔LTR`) Obsidian dashboard wired live to Rust API + SSE |
+| `deploy/observability` | **Prometheus + Grafana + Loki** | Minimal-cost self-hosted observability compose (`<= 576 MB` combined RAM limits) scraping `/metrics` |
+| `tests/e2e` | **Playwright-Python** | End-to-end Chromium verification across all 7 live screens + live Rust API + live Python engines |
 
-## Current Implementation Status (Built vs. Planned)
+## Honest Implementation Status (Built & Tested vs. Planned)
 
-### Web Screens (`apps/web`)
-| # | Screen | Status | Details |
+### Day 1 — Core Path (Items 1–8)
+| # | Module | Status | Verified Behavior & Honest Notes |
 |---|---|---|---|
-| 01 | **GitHub Intake & Assurance** | **Built & Verified** | Live EN/AR (RTL↔LTR) intake form, vulnerable/hardened presets, Dockerfile & CI analysis via Rust API → Python engine, minimal-cost VPS sizing, measured QA resource usage, evidence cards, and live Retest workflow. |
-| 02 | **Scale Lab** | Planned | Placeholder route in navigation; not built yet. |
-| 03 | **Run Replay** | Planned | Placeholder route in navigation; not built yet. |
-| 04 | **Observability & SVG Charts** | Planned | Placeholder route in navigation (live SSE heartbeat & SVG sparkline active in shell); full dashboards not built yet. |
-| 05 | **Minimal-Cost VPS Sizing** | Planned | Placeholder route in navigation; full calculator not built yet. |
-| 06 | **Security & Migration** | Planned | Placeholder route in navigation; not built yet. |
-| 07 | **Assurance Report (EN/AR)** | Planned | Placeholder route in navigation; full report viewer & PDF export not built yet. |
+| 1 | **Apache-2.0 `LICENSE`, `CONTRIBUTING.md`, Honest `README.md`** | **Built & Verified** | Complete license, contributor guide, and built-vs-planned matrix. |
+| 2 | **Green CI Pipeline (`.github/workflows/ci.yml`)** | **Built & Verified** | Runs `cargo fmt --check`, `clippy -D warnings`, `cargo test`, `ruff`, `mypy --strict`, `pytest`, `tsc --noEmit`, `eslint`, `vite build`, Playwright E2E, and Docker image size reporting. |
+| 3 | **GitHub Intake + SQLite Persistence** | **Built & Verified** | Clones repository at exact pinned commit SHA (`git clone` + `git checkout --detach`), detects Node/Python/Rust/Go/Docker/Compose/Postgres/Redis/Terraform, persists runs & replay timelines in SQLite across restarts. |
+| 4 | **Security Engine** | **Built & Verified** | Secrets scanner (redacted evidence), dependency CVE scanner, Terraform/Dockerfile Checkov checks (runs `checkov` CLI when installed + built-in Checkov rules), and CycloneDX 1.5 SBOM generation. |
+| 5 | **QA Engine & Isolated Runner** | **Built & Verified** | Executes target `pytest` suites inside hardened Docker container when daemon is reachable (transparent `isolated_subprocess_fallback` otherwise), meters real per-test CPU/RAM/duration, and detects flaky tests via automatic reruns. |
+| 6 | **Docker / CI Validation Engine** | **Built & Verified** | Static Dockerfile + CI YAML validation plus live `docker build` → `docker run` → HTTP health probe → `docker stats` metering when Docker daemon is available (honestly reports `docker_daemon_unavailable_on_host` when absent). |
+| 7 | **Bilingual EN/AR PDF Assurance Report** | **Built & Verified** | Generates real EN (LTR) & AR (full RTL) PDFs via **WeasyPrint** on Linux/Docker (verified in CI; Playwright Chromium PDF fallback on Windows hosts missing GTK DLLs), strictly separating `MEASURED`/`STATIC_ANALYSIS` from `PREDICTED`, with computed Design Verdict. |
+| 8 | **Web: Intake & Report Screens + Live SSE** | **Built & Verified** | Interactive React screens wired live to Rust API + SSE with one-click EN/AR PDF download and live Retest workflow. |
 
-### Python Engines (`engines/`) & Runner (`apps/runner`)
-| Component | Status | Details |
-|---|---|---|
-| **Analysis & Retest Engine (`engines/faultlab_engines/analysis`)** | **Built & Verified** | Real Dockerfile validation (`FL-DOCKER-*`), CI workflow checks (`FL-CI-*`), minimal-cost VPS tiering, `tracemalloc`/CPU resource accounting, and live finding retesting (`/v1/analysis/intake`, `/v1/analysis/retest`). |
-| **QA Engine (`engines/faultlab_engines/qa`)** | Planned | Scaffold endpoint wired; Pytest/Playwright workload runner not built yet. |
-| **Security Engine (`engines/faultlab_engines/security`)** | Planned | Scaffold endpoint wired; Checkov, Ansible, FortiGate & AI/MCP analyzers not built yet. |
-| **Reports Engine (`engines/faultlab_engines/reports`)** | Planned | Bilingual EN/AR RTL HTML scaffold wired; WeasyPrint PDF generation not built yet. |
-| **Isolated Runner (`apps/runner`)** | Scaffold Verified | Single static Rust binary (`musl` + `scratch`), host capability detection & hardened container command builder; container job loop not built yet. |
+### Day 2 — Full Platform Modules (Items 9–16)
+| # | Module | Status | Verified Behavior & Honest Notes |
+|---|---|---|---|
+| 9 | **Load/Failure, Waterfall & Scale Lab** | **Built & Verified** | Real concurrent HTTP ramp + runnable `k6` script generation, real socket-level Timing Waterfall (`DNS`, `TCP connect`, `TLS`, `TTFB`, `Download`), live SIGKILL-to-200OK recovery drill, and 4-stage `PREDICTED` Scale Lab bottleneck model (`DB → Cache → LB → Queue`). |
+| 10 | **Observability & Synced Run Replay** | **Built & Verified** | Prometheus + Grafana + Loki compose stack (`deploy/observability/`) + SQLite incident evidence timeline + Run Replay screen with Play/Step/Speed controls synchronizing Topology, Sequence, and Evidence Inspector. |
+| 11 | **VPS Sizing & Minimal-Cost Engine** | **Built & Verified** | Budget / Recommended / Growth tiers from measured data, USD & LYD cost per request & per 1M requests, waste detection, and CI Cost Gate (`ALLOW`/`WARN`/`BLOCK`, CLI-callable). |
+| 12 | **Deployment Intelligence** | **Built & Verified** | Free Hosting Advisor (Cloudflare/Vercel/Firebase/Self-Hosted), Dokploy Compose/env generator with SQLite-enforced **explicit single-approval gate** (HTTP 403 without approval; zero paid API calls), Backup Advisor (R2/B2/S3) with **live tested SQLite restore SHA-256 drill**, and Firebase FCM v1 validator. |
+| 13 | **Specialist Security + NISSA/CBL** | **Built & Verified** | 7 real analyzers (FortiGate `.conf`, AI-Agent/MCP JSON, IAM/Keycloak, Cloud Network VPC/VPN/DNS/TLS, SQL zero-downtime migration safety, Container Image Signing Policy Gate) mapped to **Libyan NISSA** & **Central Bank of Libya (CBL)** controls. |
+| 14 | **Migration Readiness (VMware → Proxmox / ZStack)** | **Built & Verified** | Evaluates NSX/vSAN/RDM/Snapshots/Windows VirtIO/FT blockers, sizes N+1 Proxmox VE or ZStack cluster, builds phased waves, and computes 3-year Broadcom license savings (USD & LYD). |
+| 15 | **Visual Fault Injection** | **Built & Verified** | Declarative fault catalog where one definition produces (1) runnable execution command + Toxiproxy rule, (2) `PREDICTED` topology propagation map, and (3) bilingual EN/AR explanation + Prometheus alert expression. |
+| 16 | **Repurposed Device Server (QR Pairing)** | **Built & Verified** | Pure-Python ISO/IEC 18004 scannable inline SVG QR pairing backed by SQLite, real host hardware probe, SMART/battery-as-UPS assessment, role recommendation, and Linux/Docker/80%-battery auto-config bundle. |
+
+### Future Roadmap (Planned Post-v1)
+- Multi-tenant RBAC & OIDC SSO login for shared team workspaces.
+- Live remote Dokploy webhook execution after explicit user approval & configured endpoint secret.
+- Continuous scheduled background re-scans & Slack/Telegram/FCM webhook dispatch.
 
 ## Local Verification Commands
 
 ```bash
-# Rust formatting, strict clippy & tests
+# 1. Rust formatting, strict clippy & unit/integration tests
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# React + TypeScript web checks & production build
-cd apps/web && npm ci && npm run typecheck && npm run lint && npm run build
-
-# Python engines lint, strict typecheck & unit tests
+# 2. Python engines lint, strict typecheck & unit/integration tests
 ruff check --config engines/pyproject.toml engines tests/e2e
 mypy --config-file engines/pyproject.toml engines/faultlab_engines
 pytest engines/tests -v
 
-# Playwright end-to-end tests (with uvicorn on :8000 and faultlab-api on :4000)
+# 3. React + TypeScript web strict checks & production build
+cd apps/web && npm ci && npm run typecheck && npm run lint && npm run build
+
+# 4. Playwright end-to-end tests across all 7 live screens
 pytest tests/e2e -v
 ```

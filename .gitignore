@@ -1,6 +1,7 @@
 target/
 apps/web/dist/
 apps/web/node_modules/
+data/
 .venv/
 __pycache__/
 *.pyc

@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libffi8 \
     shared-mime-info \
     fonts-noto-core \
+    git \
     curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -r -u 10003 -m engines

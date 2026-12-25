@@ -1,0 +1,41 @@
+{
+  "uid": "faultlab-overview",
+  "title": "FaultLab Control Plane & Minimal-Cost Assurance",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Control Plane Uptime (s)",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "faultlab_api_uptime_seconds", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP Request Rate",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "rate(faultlab_api_http_requests_total[1m])", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Stored Assurance Runs (SQLite)",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "faultlab_intake_runs_stored", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "type": "logs",
+      "title": "FaultLab Structured JSON Logs (Loki)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "datasource": { "type": "loki", "uid": "Loki" },
+      "targets": [{ "expr": "{job=\"faultlab-api\"}", "refId": "A" }]
+    }
+  ]
+}

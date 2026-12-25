@@ -16,18 +16,20 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import type { ReadinessResponse, StreamTick } from './contracts';
-import { MonochromeAreaChart } from './components/Charts';
 import { IntakeScreen, type Locale } from './screens/IntakeScreen';
+import { ObservabilityFaultsScreen } from './screens/ObservabilityFaultsScreen';
+import { ReportScreen } from './screens/ReportScreen';
+import { RunReplayScreen } from './screens/RunReplayScreen';
+import { ScaleLabScreen } from './screens/ScaleLabScreen';
+import { SecurityMigrationDevicesScreen } from './screens/SecurityMigrationDevicesScreen';
+import { VpsDeployScreen } from './screens/VpsDeployScreen';
 
 interface ScreenDef {
   id: string;
   number: number;
   title_en: string;
   title_ar: string;
-  scope_en: string;
-  scope_ar: string;
   icon: ComponentType<{ className?: string }>;
-  built: boolean;
 }
 
 const SCREENS: readonly ScreenDef[] = [
@@ -36,77 +38,49 @@ const SCREENS: readonly ScreenDef[] = [
     number: 1,
     title_en: 'GitHub Intake & Assurance',
     title_ar: 'استلام المستودع والفحص',
-    scope_en:
-      'Repository intake, stack discovery, Docker/CI validation, and isolated runner dispatch.',
-    scope_ar:
-      'استلام المستودع، اكتشاف التقنيات، التحقق من Docker و CI، وإرسال المهام للـ Runner المعزول.',
     icon: FolderGit2,
-    built: true,
   },
   {
     id: 'scale_lab',
     number: 2,
     title_en: 'Scale Lab',
     title_ar: 'مختبر التوسّع',
-    scope_en:
-      'Load and failure testing with resource consumption accounting (CPU, RAM, latency, cost).',
-    scope_ar: 'اختبارات الحمل والأعطال مع قياس استهلاك الموارد (المعالج، الذاكرة، التأخير، التكلفة).',
     icon: FlaskConical,
-    built: false,
   },
   {
     id: 'run_replay',
     number: 3,
     title_en: 'Run Replay',
     title_ar: 'إعادة تشغيل المسار',
-    scope_en: 'Step-by-step synchronized timeline replay across pipeline stages, logs, and metrics.',
-    scope_ar: 'إعادة عرض زمني متزامن عبر مراحل خط الفحص والسجلات والمقاييس.',
     icon: Play,
-    built: false,
   },
   {
     id: 'observability',
     number: 4,
-    title_en: 'Observability & SVG Charts',
-    title_ar: 'المراقبة والرسوم البيانية',
-    scope_en: 'Live SSE telemetry stream, SVG resource sparklines, and Prometheus/log correlation.',
-    scope_ar: 'بث قياسات SSE اللحظي، رسوم SVG للموارد، وربط Prometheus والسجلات.',
+    title_en: 'Observability & Faults',
+    title_ar: 'المراقبة وحقن الأعطال',
     icon: Activity,
-    built: false,
   },
   {
     id: 'vps_sizing',
     number: 5,
-    title_en: 'Minimal-Cost VPS Sizing',
-    title_ar: 'تحجيم الخوادم بأقل تكلفة',
-    scope_en:
-      'Lowest-cost hosting and VPS/cloud sizing backed by measured QA resource metrics.',
-    scope_ar: 'اختيار أقل تكلفة استضافة وخوادم VPS/سحابة بناءً على قياسات اختبارات الجودة الفعلية.',
+    title_en: 'Minimal-Cost VPS & Deploy',
+    title_ar: 'تحجيم VPS والنشر',
     icon: Coins,
-    built: false,
   },
   {
     id: 'security_migration',
     number: 6,
-    title_en: 'Security & Migration',
-    title_ar: 'الأمن والترحيل',
-    scope_en:
-      'Checkov, Ansible, FortiGate config analysis, AI/MCP security, and migration readiness.',
-    scope_ar: 'فحص Checkov و Ansible، تحليل FortiGate، أمن AI/MCP، وجاهزية الترحيل.',
+    title_en: 'Security, Migration & Devices',
+    title_ar: 'الأمن والترحيل والأجهزة',
     icon: ShieldAlert,
-    built: false,
   },
   {
     id: 'assurance_report',
     number: 7,
     title_en: 'Assurance Report (EN/AR)',
     title_ar: 'تقرير الضمان (عربي/إنجليزي)',
-    scope_en:
-      'Evidence-based bilingual PDF/Web report: severity, measured evidence, fix, cost, and retest state.',
-    scope_ar:
-      'تقرير ثنائي اللغة مبني على الأدلة: الخطورة، الدليل المقاس، الحل، التكلفة، وحالة إعادة الاختبار.',
     icon: FileCheck2,
-    built: false,
   },
 ];
 
@@ -114,6 +88,7 @@ export function App() {
   const [locale, setLocale] = useState<Locale>('en');
   const [mode, setMode] = useState<'guided' | 'expert'>('guided');
   const [activeScreenIdx, setActiveScreenIdx] = useState(0);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [apiStatus, setApiStatus] = useState('connecting');
   const [lastTick, setLastTick] = useState<StreamTick | null>(null);
   const [cpuHistory, setCpuHistory] = useState<number[]>([12.0, 13.5, 15.0, 13.5, 16.5]);
@@ -177,7 +152,6 @@ export function App() {
         {/* Obsidian Sidebar */}
         <aside className="flex w-full shrink-0 flex-col justify-between border-b border-zinc-800/80 bg-[#0d0d0f] px-3.5 py-4 md:w-64 md:border-b-0 md:border-e">
           <div className="space-y-4">
-            {/* Brand */}
             <div className="flex items-center justify-between px-2 pt-1">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-100 text-[#09090b]">
@@ -186,11 +160,10 @@ export function App() {
                 <span className="text-sm font-semibold tracking-tight text-white">FaultLab</span>
               </div>
               <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">
-                OSS
+                v1.0
               </span>
             </div>
 
-            {/* Workspace Switcher */}
             <div className="flex items-center justify-between rounded-lg border border-zinc-800/80 bg-[#121215] px-2.5 py-2">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
@@ -212,10 +185,9 @@ export function App() {
               <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
             </div>
 
-            {/* 7-Screen Navigation */}
             <div className="space-y-0.5 pt-1">
               <p className="px-2 pb-1 text-[11px] font-medium text-zinc-500">
-                {isAr ? 'منصة الضمان' : 'Platform'}
+                {isAr ? 'منصة الضمان (7/7 حي)' : 'Platform (7/7 Live)'}
               </p>
               {SCREENS.map((screen, idx) => {
                 const active = activeScreenIdx === idx;
@@ -238,18 +210,12 @@ export function App() {
                       />
                       <span className="truncate">{isAr ? screen.title_ar : screen.title_en}</span>
                     </span>
-                    {!screen.built && (
-                      <span className="shrink-0 font-mono text-[9px] text-zinc-500">
-                        {isAr ? 'مخطط' : 'PLANNED'}
-                      </span>
-                    )}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Bottom Sidebar Stack */}
           <div className="space-y-3 pt-4">
             <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-3">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
@@ -308,7 +274,6 @@ export function App() {
 
         {/* Main Content Surface */}
         <div className="flex min-w-0 flex-1 flex-col bg-[#0a0a0c]">
-          {/* Top Utility Header */}
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 px-6 py-4">
             <div className="flex items-center gap-2.5">
               <span className="text-base font-semibold tracking-tight text-white">
@@ -319,7 +284,7 @@ export function App() {
             <div className="flex flex-wrap items-center gap-2">
               <div className="hidden items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#121215] px-3 py-1.5 text-xs text-zinc-400 lg:flex">
                 <Calendar className="h-3.5 w-3.5 text-zinc-500" />
-                <bdi dir="ltr">Zero Rewrite • Minimal Cost</bdi>
+                <bdi dir="ltr">SQLite • Zero Mock Data • Minimal Cost</bdi>
               </div>
 
               <span
@@ -362,42 +327,32 @@ export function App() {
             </div>
           </header>
 
-          {/* Active Screen */}
-          {activeScreenIdx === 0 ? (
-            <IntakeScreen locale={locale} lastTick={lastTick} cpuHistory={cpuHistory} />
-          ) : (
-            <div className="p-7 space-y-6 max-w-4xl">
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-6 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-zinc-400">
-                    SCREEN 0{currentScreen.number} / 07 · PLANNED PLACEHOLDER
-                  </span>
-                  <span className="rounded border border-zinc-800 bg-[#09090b] px-2.5 py-0.5 font-mono text-xs text-zinc-300">
-                    COST: $0.00 (NO PAID STEPS)
-                  </span>
-                </div>
-                <h1
-                  data-testid="active-screen-title"
-                  className="text-xl font-semibold tracking-tight text-white"
-                >
-                  {isAr ? currentScreen.title_ar : currentScreen.title_en}
-                </h1>
-                <p className="text-sm leading-relaxed text-zinc-400">
-                  {isAr ? currentScreen.scope_ar : currentScreen.scope_en}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-zinc-800/80 bg-[#111114] p-6">
-                <MonochromeAreaChart
-                  points={cpuHistory}
-                  activeLabel={lastTick ? `SSE #${lastTick.seq}` : 'Live'}
-                  tooltipTitle={isAr ? 'بث المراقبة' : 'Live Telemetry'}
-                  tooltipMetric="CPU"
-                  tooltipValue={lastTick ? `${lastTick.cpu_pct.toFixed(1)}%` : '12.0%'}
-                />
-              </div>
-            </div>
+          {activeScreenIdx === 0 && (
+            <IntakeScreen
+              locale={locale}
+              lastTick={lastTick}
+              cpuHistory={cpuHistory}
+              onRunCompleted={(run) => setActiveRunId(run.id)}
+              onOpenReport={(runId) => {
+                setActiveRunId(runId);
+                setActiveScreenIdx(6);
+              }}
+            />
           )}
+          {activeScreenIdx === 1 && <ScaleLabScreen locale={locale} />}
+          {activeScreenIdx === 2 && (
+            <RunReplayScreen locale={locale} activeRunId={activeRunId} />
+          )}
+          {activeScreenIdx === 3 && (
+            <ObservabilityFaultsScreen
+              locale={locale}
+              lastTick={lastTick}
+              cpuHistory={cpuHistory}
+            />
+          )}
+          {activeScreenIdx === 4 && <VpsDeployScreen locale={locale} />}
+          {activeScreenIdx === 5 && <SecurityMigrationDevicesScreen locale={locale} />}
+          {activeScreenIdx === 6 && <ReportScreen locale={locale} activeRunId={activeRunId} />}
         </div>
       </div>
     </div>

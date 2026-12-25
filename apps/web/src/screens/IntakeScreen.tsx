@@ -52,13 +52,24 @@ interface IntakeScreenProps {
   locale: Locale;
   lastTick: StreamTick | null;
   cpuHistory: number[];
+  onRunCompleted?: (run: IntakeRunRecord) => void;
+  onOpenReport?: (runId: string) => void;
 }
 
-export function IntakeScreen({ locale, lastTick, cpuHistory }: IntakeScreenProps) {
+export function IntakeScreen({
+  locale,
+  lastTick,
+  cpuHistory,
+  onRunCompleted,
+  onOpenReport,
+}: IntakeScreenProps) {
   const [repoUrl, setRepoUrl] = useState('https://github.com/mohammedALshamli/Faultlab');
   const [branch, setBranch] = useState('main');
+  const [commitSha, setCommitSha] = useState('');
+  const [cloneRepo, setCloneRepo] = useState(false);
   const [dockerfile, setDockerfile] = useState(VULNERABLE_DOCKERFILE_SAMPLE);
   const [ciWorkflow, setCiWorkflow] = useState('');
+  const [terraform, setTerraform] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeRun, setActiveRun] = useState<IntakeRunRecord | null>(null);
@@ -73,8 +84,12 @@ export function IntakeScreen({ locale, lastTick, cpuHistory }: IntakeScreenProps
     const payload: IntakeRequest = {
       repo_url: repoUrl,
       branch,
+      commit_sha: commitSha.trim() || null,
+      clone_repo: cloneRepo,
       dockerfile_content: dockerfile,
       ci_workflow_content: ciWorkflow,
+      terraform_content: terraform.trim() || null,
+      run_security: true,
       locale,
     };
 
@@ -90,6 +105,7 @@ export function IntakeScreen({ locale, lastTick, cpuHistory }: IntakeScreenProps
       } else {
         const record = (await resp.json()) as IntakeRunRecord;
         setActiveRun(record);
+        onRunCompleted?.(record);
       }
     } catch (err) {
       setErrorMsg(`Network error: ${String(err)}`);
@@ -263,7 +279,7 @@ export function IntakeScreen({ locale, lastTick, cpuHistory }: IntakeScreenProps
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3 text-xs">
+          <div className="grid gap-3 md:grid-cols-4 text-xs">
             <label className="md:col-span-2 space-y-1.5">
               <span className="text-zinc-400">
                 {isAr ? 'رابط مستودع GitHub' : 'GitHub Repository URL'}
@@ -288,14 +304,44 @@ export function IntakeScreen({ locale, lastTick, cpuHistory }: IntakeScreenProps
                 onChange={(e) => setBranch(e.target.value)}
               />
             </label>
+            <label className="space-y-1.5">
+              <span className="text-zinc-400">
+                {isAr ? 'بصمة Commit (اختياري)' : 'Pinned Commit SHA'}
+              </span>
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="HEAD"
+                data-testid="intake-commit-sha"
+                className="w-full rounded-lg border border-zinc-800 bg-[#121215] px-3 py-2 font-mono text-xs text-zinc-100 outline-none focus:border-zinc-600"
+                value={commitSha}
+                onChange={(e) => setCommitSha(e.target.value)}
+              />
+            </label>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cloneRepo}
+                onChange={(e) => setCloneRepo(e.target.checked)}
+                className="rounded border-zinc-700 bg-[#121215]"
+              />
+              <span>
+                {isAr
+                  ? 'استنساخ فعلي من Git (Clone Pinned Commit)'
+                  : 'Clone live Git repository at pinned commit'}
+              </span>
+            </label>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3 text-xs">
             <label className="space-y-1.5">
               <span className="text-zinc-400">
                 {isAr
                   ? 'ملف Dockerfile (للتحقق الفعلي وفحص التكلفة)'
-                  : 'Dockerfile (for real validation & cost check)'}
+                  : 'Dockerfile (validation & cost check)'}
               </span>
               <textarea
                 rows={5}
@@ -319,6 +365,20 @@ export function IntakeScreen({ locale, lastTick, cpuHistory }: IntakeScreenProps
                 className="w-full rounded-lg border border-zinc-800 bg-[#121215] px-3 py-2 font-mono text-xs text-zinc-100 outline-none focus:border-zinc-600"
                 value={ciWorkflow}
                 onChange={(e) => setCiWorkflow(e.target.value)}
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-zinc-400">
+                {isAr ? 'ملف Terraform HCL (Checkov IaC)' : 'Terraform HCL (Checkov IaC)'}
+              </span>
+              <textarea
+                rows={5}
+                dir="ltr"
+                placeholder='resource "aws_security_group" ...'
+                data-testid="intake-terraform"
+                className="w-full rounded-lg border border-zinc-800 bg-[#121215] px-3 py-2 font-mono text-xs text-zinc-100 outline-none focus:border-zinc-600"
+                value={terraform}
+                onChange={(e) => setTerraform(e.target.value)}
               />
             </label>
           </div>
@@ -365,9 +425,21 @@ export function IntakeScreen({ locale, lastTick, cpuHistory }: IntakeScreenProps
               <h3 className="text-sm font-semibold text-white">
                 {isAr ? 'نتائج الأدلة المقاسة' : 'Evidence-Based Assurance Findings'}
               </h3>
-              <span className="font-mono text-xs text-zinc-500">
-                <bdi dir="ltr">{activeRun.stack.lowest_cost_tier}</bdi>
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs text-zinc-500">
+                  <bdi dir="ltr">{activeRun.stack.lowest_cost_tier}</bdi>
+                </span>
+                {onOpenReport && (
+                  <button
+                    type="button"
+                    data-testid="open-report-btn"
+                    onClick={() => onOpenReport(activeRun.id)}
+                    className="rounded-lg border border-zinc-700 bg-[#16161a] px-2.5 py-1 text-xs font-medium text-zinc-200 hover:border-zinc-500 cursor-pointer"
+                  >
+                    {isAr ? 'فتح تقرير PDF' : 'Open Assurance Report'}
+                  </button>
+                )}
+              </div>
             </div>
 
             {activeRun.findings.length === 0 ? (

@@ -34,7 +34,7 @@ def test_execute_all_four_engine_scaffolds() -> None:
         assert response.status_code == 200
         body = response.json()
         assert body["engine"] == engine.value
-        assert body["status"] == "scaffold_ok"
+        assert body["status"] == "completed"
         assert body["resource_usage"]["estimated_cost_usd"] == 0.0
 
 

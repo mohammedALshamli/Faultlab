@@ -9,6 +9,11 @@ export type EvidenceKind = 'MEASURED' | 'STATIC_ANALYSIS' | 'PREDICTED';
 
 export type RetestState = 'NOT_RETESTED' | 'PASSED_RETEST' | 'STILL_FAILING';
 
+export type DesignVerdict =
+  | 'READY_FOR_LOW_COST_DEPLOY'
+  | 'CONDITIONAL_WITH_FIXES'
+  | 'BLOCKED_CRITICAL_RISK';
+
 export interface ResourceUsage {
   cpu_ms: number;
   ram_peak_mb: number;
@@ -16,10 +21,6 @@ export interface ResourceUsage {
   estimated_cost_usd: number;
 }
 
-/**
- * Core evidence-based finding contract (never bare pass/fail).
- * Every finding carries severity, measured evidence, fix, cost, and retest state.
- */
 export interface Finding {
   id: string;
   domain: string;
@@ -53,6 +54,8 @@ export interface StreamTick {
   ram_mb: number;
   status: string;
   timestamp: string;
+  active_run_id?: string | null;
+  stage?: string | null;
 }
 
 export interface ScreenSummary {
@@ -95,18 +98,99 @@ export interface ProblemDetails {
   detail: string;
 }
 
+export interface SbomComponent {
+  name: string;
+  version: string;
+  purl: string;
+  ecosystem: string;
+  license?: string | null;
+}
+
+export interface SbomSummary {
+  bom_format: string;
+  spec_version: string;
+  serial_number: string;
+  generated_at: string;
+  component_count: number;
+  components: SbomComponent[];
+}
+
+export interface TestCaseMeasurement {
+  node_id: string;
+  outcome: string;
+  duration_ms: number;
+  cpu_ms: number;
+  ram_peak_mb: number;
+  attempts: number;
+  rerun_outcomes: string[];
+  error_excerpt?: string | null;
+}
+
+export interface QaExecutionResult {
+  isolation_mode: string;
+  total_tests: number;
+  passed: number;
+  failed: number;
+  flaky_count: number;
+  per_test: TestCaseMeasurement[];
+  findings: Finding[];
+  resource_usage: ResourceUsage;
+}
+
+export interface DockerBuildMetrics {
+  executed_live: boolean;
+  image_tag?: string | null;
+  image_size_mb?: number | null;
+  build_duration_ms?: number | null;
+  health_check_ok?: boolean | null;
+  health_status_code?: number | null;
+  health_latency_ms?: number | null;
+  container_cpu_pct?: number | null;
+  container_ram_mb?: number | null;
+  reason?: string | null;
+}
+
+export interface TimelineEvent {
+  seq: number;
+  timestamp: string;
+  stage: string;
+  node_id: string;
+  from_actor: string;
+  to_actor: string;
+  action: string;
+  status: string;
+  evidence_kind: EvidenceKind;
+  detail: string;
+  latency_ms: number;
+  payload_json: string;
+}
+
 export interface IntakeRequest {
   repo_url: string;
   branch: string;
+  commit_sha?: string | null;
+  clone_repo?: boolean;
   dockerfile_content?: string | null;
   ci_workflow_content?: string | null;
+  terraform_content?: string | null;
+  extra_files?: Record<string, string>;
+  run_security?: boolean;
+  run_qa?: boolean;
+  run_docker_build?: boolean;
   locale?: string;
 }
 
 export interface StackProfile {
   languages: string[];
+  frameworks: string[];
+  databases: string[];
   has_dockerfile: boolean;
+  has_docker_compose: boolean;
   has_ci: boolean;
+  has_terraform: boolean;
+  commit_sha?: string | null;
+  source_mode: string;
+  detected_files: string[];
   lowest_cost_tier: string;
   estimated_monthly_usd: number;
 }
@@ -115,16 +199,25 @@ export interface IntakeAnalysisResult {
   stack: StackProfile;
   findings: Finding[];
   resource_usage: ResourceUsage;
+  sbom?: SbomSummary | null;
+  qa_result?: QaExecutionResult | null;
+  docker_metrics?: DockerBuildMetrics | null;
+  timeline: TimelineEvent[];
 }
 
 export interface IntakeRunRecord {
   id: string;
   repo_url: string;
   branch: string;
+  commit_sha?: string | null;
   status: string;
   stack: StackProfile;
   findings: Finding[];
   resource_usage: ResourceUsage;
+  sbom?: SbomSummary | null;
+  qa_result?: QaExecutionResult | null;
+  docker_metrics?: DockerBuildMetrics | null;
+  timeline: TimelineEvent[];
   created_at: string;
 }
 
@@ -132,6 +225,8 @@ export interface RetestFindingRequest {
   finding_id: string;
   dockerfile_content?: string | null;
   ci_workflow_content?: string | null;
+  terraform_content?: string | null;
+  extra_files?: Record<string, string>;
 }
 
 export interface RetestFindingResponse {
@@ -139,4 +234,27 @@ export interface RetestFindingResponse {
   retest_state: RetestState;
   measured_evidence: string;
   resource_usage: ResourceUsage;
+}
+
+export interface AssuranceReport {
+  run_id: string;
+  repo_url: string;
+  branch: string;
+  commit_sha?: string | null;
+  locale: string;
+  generated_at: string;
+  design_verdict: DesignVerdict;
+  verdict_summary_en: string;
+  verdict_summary_ar: string;
+  measured_findings: Finding[];
+  predicted_findings: Finding[];
+  stack: StackProfile;
+  sbom?: SbomSummary | null;
+  qa_result?: QaExecutionResult | null;
+  docker_metrics?: DockerBuildMetrics | null;
+  resource_usage: ResourceUsage;
+  monthly_cost_usd: number;
+  monthly_cost_lyd: number;
+  exchange_rate_lyd_per_usd: number;
+  pdf_renderer: string;
 }
