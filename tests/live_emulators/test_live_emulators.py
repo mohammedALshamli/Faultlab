@@ -44,13 +44,15 @@ def test_live_official_aws_emulator_s3_dynamodb_lambda_and_report() -> None:
     assert run.security_evidence_allowed is False
     # Verify S3 + DynamoDB + Lambda deployment checks ran against live official aws/aws-emulator
     by_op = {(c.service, c.operation): c for c in run.checks}
-    assert by_op[("s3", "CreateBucket")].status == "passed"
-    assert by_op[("s3", "PutObject")].status == "passed"
-    assert by_op[("s3", "GetObject")].status == "passed"
-    assert by_op[("dynamodb", "CreateTable")].status == "passed"
-    assert by_op[("dynamodb", "PutItem")].status == "passed"
-    assert by_op[("dynamodb", "GetItem")].status == "passed"
-    assert ("lambda", "CreateFunction") in by_op
+    details = {f"{c.service}.{c.operation}": f"{c.status} ({c.detail})" for c in run.checks}
+    assert by_op[("s3", "CreateBucket")].status == "passed", details
+    assert by_op[("s3", "PutObject")].status == "passed", details
+    assert by_op[("s3", "GetObject")].status == "passed", details
+    assert by_op[("dynamodb", "CreateTable")].status == "passed", details
+    assert by_op[("dynamodb", "PutItem")].status == "passed", details
+    assert by_op[("dynamodb", "GetItem")].status == "passed", details
+    assert by_op[("lambda", "CreateFunction")].status == "passed", details
+    assert by_op[("lambda", "GetFunction")].status == "passed", details
 
     # Verify official fidelity scores appear in real WeasyPrint Assurance Report PDF
     record = IntakeRunRecord(

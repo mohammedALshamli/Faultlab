@@ -179,16 +179,19 @@ jobs:
 
       - name: Build official aws/aws-emulator (--telemetry off) & start Floci family
         run: |
+          mkdir -p deploy/emulators/.aws-emulator-home
+          chmod 777 deploy/emulators/.aws-emulator-home
           docker compose -f deploy/emulators/docker-compose.emulators.yml build aws-emulator
           docker compose -f deploy/emulators/docker-compose.emulators.yml up -d aws-emulator floci floci-az floci-gcp
           for i in $(seq 1 40); do
             READY=1
+            [ -f deploy/emulators/.aws-emulator-home/9297/emulator_credentials ] || READY=0
             curl -ksS https://127.0.0.1:9297/ >/dev/null 2>&1 || READY=0
             curl -sS http://127.0.0.1:4566/ >/dev/null 2>&1 || READY=0
             curl -sS http://127.0.0.1:4577/ >/dev/null 2>&1 || READY=0
             curl -sS http://127.0.0.1:4588/ >/dev/null 2>&1 || READY=0
             if [ "$READY" -eq 1 ]; then
-              echo "All 4 live emulators responding!"
+              echo "All 4 live emulators responding & ephemeral EMULATORAK creds ready!"
               break
             fi
             sleep 2
@@ -198,6 +201,7 @@ jobs:
       - name: Run live AWS (S3+Lambda+DynamoDB), Azure & GCP emulator integration tests
         env:
           FAULTLAB_AWS_EMULATOR_URL: https://127.0.0.1:9297
+          AWS_SHARED_CREDENTIALS_FILE: ${{ github.workspace }}/deploy/emulators/.aws-emulator-home/9297/emulator_credentials
           FAULTLAB_FLOCI_AWS_URL: http://127.0.0.1:4566
           FAULTLAB_FLOCI_AZ_URL: http://127.0.0.1:4577
           FAULTLAB_FLOCI_GCP_URL: http://127.0.0.1:4588

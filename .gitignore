@@ -2,6 +2,7 @@ target/
 apps/web/dist/
 apps/web/node_modules/
 /data/
+deploy/emulators/.aws-emulator-home/
 .venv/
 __pycache__/
 *.pyc

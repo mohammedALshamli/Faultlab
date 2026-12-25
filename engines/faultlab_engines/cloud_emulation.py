@@ -11,10 +11,12 @@ Rules enforced in code:
 from __future__ import annotations
 
 import base64
+import configparser
 import hashlib
 import hmac
 import io
 import json
+import os
 import ssl
 import time
 import urllib.error
@@ -192,14 +194,46 @@ def get_aws_service_fidelity(services: list[str]) -> list[ServiceFidelityScore]:
     return results
 
 
+def _load_local_emulator_creds(endpoint_url: str) -> tuple[str, str]:
+    """Reads ephemeral local-only keys minted by aws-emulator (prefix EMULATORAK)."""
+    parsed = urllib.parse.urlparse(endpoint_url)
+    port = parsed.port or 9297
+    candidates: list[Path] = []
+    if explicit := os.environ.get("AWS_SHARED_CREDENTIALS_FILE"):
+        candidates.append(Path(explicit))
+    emu_home = _REPO_ROOT / "deploy" / "emulators" / ".aws-emulator-home"
+    candidates.extend(
+        [
+            emu_home / str(port) / "emulator_credentials",
+            Path.home() / ".aws" / "emulator" / str(port) / "emulator_credentials",
+        ]
+    )
+    for path in candidates:
+        if not path.is_file():
+            continue
+        parser = configparser.ConfigParser()
+        try:
+            parser.read(path, encoding="utf-8")
+        except Exception:
+            continue
+        for section in parser.sections():
+            ak = parser.get(section, "aws_access_key_id", fallback="").strip()
+            sk = parser.get(section, "aws_secret_access_key", fallback="").strip()
+            if ak and sk:
+                return ak, sk
+    return "test", "test"
+
+
 def _sigv4_headers(
     method: str,
     url: str,
     service: str,
     body: bytes,
     extra_headers: dict[str, str] | None = None,
+    creds: tuple[str, str] | None = None,
 ) -> dict[str, str]:
-    """Builds AWS SigV4 headers using dummy local-only test credentials (no real AWS creds)."""
+    """Builds AWS SigV4 headers using local-only ephemeral emulator keys (no real AWS creds)."""
+    access_key, secret_key = creds if creds else _load_local_emulator_creds(url)
     parsed = urllib.parse.urlparse(url)
     host = parsed.netloc
     path = parsed.path or "/"
@@ -237,7 +271,7 @@ def _sigv4_headers(
     def _sign(key: bytes, msg: str) -> bytes:
         return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
 
-    k_date = _sign(b"AWS4test", date_stamp)
+    k_date = _sign(f"AWS4{secret_key}".encode(), date_stamp)
     k_region = _sign(k_date, region)
     k_service = _sign(k_region, service)
     k_signing = _sign(k_service, "aws4_request")
@@ -247,7 +281,8 @@ def _sigv4_headers(
     out["X-Amz-Date"] = amz_date
     out["X-Amz-Content-Sha256"] = payload_hash
     out["Authorization"] = (
-        f"AWS4-HMAC-SHA256 Credential=test/{scope}, SignedHeaders={signed_headers}, Signature={sig}"
+        f"AWS4-HMAC-SHA256 Credential={access_key}/{scope}, "
+        f"SignedHeaders={signed_headers}, Signature={sig}"
     )
     return out
 
@@ -494,7 +529,46 @@ def _run_aws_sample_app(
             )
         )
 
-        # 3. Lambda: CreateFunction (real ZIP) -> GetFunction -> Invoke
+        # 3. Lambda: ensure local execution role exists in IAM, then CreateFunction -> GetFunction
+        trust_policy = json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {"Service": "lambda.amazonaws.com"},
+                        "Action": "sts:AssumeRole",
+                    }
+                ],
+            }
+        )
+        iam_form = urllib.parse.urlencode(
+            {
+                "Action": "CreateRole",
+                "Version": "2010-05-08",
+                "RoleName": "faultlab-local-lambda-role",
+                "AssumeRolePolicyDocument": trust_policy,
+            }
+        ).encode("utf-8")
+        st_iam, body_iam, _, _ = _http_call(
+            "POST",
+            f"{base}/",
+            body=iam_form,
+            headers=_sigv4_headers(
+                "POST",
+                f"{base}/",
+                "iam",
+                iam_form,
+                {"Content-Type": "application/x-www-form-urlencoded"},
+            ),
+            timeout=timeout,
+        )
+        role_arn = "arn:aws:iam::000000000000:role/faultlab-local-lambda-role"
+        if st_iam == 200 and b"<Arn>" in body_iam:
+            text_iam = body_iam.decode("utf-8", "replace")
+            if "<Arn>" in text_iam and "</Arn>" in text_iam:
+                role_arn = text_iam.split("<Arn>", 1)[1].split("</Arn>", 1)[0].strip()
+
         fn_name = f"faultlab-order-fn-{uuid.uuid4().hex[:6]}"
         zip_b64 = base64.b64encode(_package_sample_lambda_zip()).decode("ascii")
         fn_url = f"{base}/2015-03-31/functions"
@@ -502,7 +576,7 @@ def _run_aws_sample_app(
             {
                 "FunctionName": fn_name,
                 "Runtime": "python3.12",
-                "Role": "arn:aws:iam::000000000000:role/faultlab-local-lambda-role",
+                "Role": role_arn,
                 "Handler": "lambda_handler.handler",
                 "Code": {"ZipFile": zip_b64},
             }

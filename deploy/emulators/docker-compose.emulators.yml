@@ -13,6 +13,8 @@ services:
     environment:
       EMULATOR_BIND_ADDRESS: "0.0.0.0"
       EMULATOR_TELEMETRY: "off"
+    volumes:
+      - ./.aws-emulator-home:/home/emulator/.aws/emulator
     ports:
       - "127.0.0.1:9297:9297"
     mem_limit: 2g
