@@ -1,4 +1,4 @@
-name: FaultLab CI — Lint, Typecheck, QA & Build
+name: FaultLab CI — Rust, Leptos/WASM, Python Engines & Playwright E2E
 
 on:
   push:
@@ -7,29 +7,125 @@ on:
     branches: [main, dev]
 
 jobs:
-  verify:
+  rust-and-wasm:
+    name: Rust fmt, Clippy (-D warnings), Test & Leptos/WASM Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: "22"
-          cache: "npm"
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Install workspace dependencies
-        run: npm ci
+      - name: Format check (cargo fmt --check)
+        run: cargo fmt --all -- --check
 
-      - name: Build shared contracts
-        run: npm run build --workspace=@faultlab/contracts
+      - name: Clippy native workspace (-D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Typecheck all packages
-        run: npm run typecheck && npm run typecheck --workspace=@faultlab/runner
+      - name: Clippy Leptos WASM target (-D warnings)
+        run: cargo clippy -p faultlab-web --target wasm32-unknown-unknown -- -D warnings
 
-      - name: Run Backend API tests (Mocha/Chai + Supertest)
-        run: npm run test --workspace=@faultlab/api
+      - name: Rust unit & API integration tests
+        run: cargo test --workspace
 
-      - name: Run Frontend UI & RTL tests (Jest + React Testing Library)
-        run: npm run test --workspace=@faultlab/web
+      - name: Install Trunk
+        run: |
+          curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v0.22.3/trunk-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C /usr/local/bin
+          trunk --version
 
-      - name: Production build (contracts, api, web, runner)
-        run: npm run build && npm run build --workspace=@faultlab/runner
+      - name: Build Leptos/WASM + TailwindCSS (apps/web)
+        working-directory: apps/web
+        run: trunk build --release
+
+      - name: Build Rust API binary for E2E
+        run: cargo build --bin faultlab-api
+
+      - name: Upload built artifacts for Playwright E2E
+        uses: actions/upload-artifact@v4
+        with:
+          name: faultlab-e2e-artifacts
+          path: |
+            target/debug/faultlab-api
+            apps/web/dist/
+
+  python-engines:
+    name: Python Lint (ruff), Typecheck (mypy) & Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install WeasyPrint system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b \
+            libgdk-pixbuf-2.0-0 libffi8 shared-mime-info fonts-noto-core
+
+      - name: Install Python engines and dev dependencies
+        run: pip install -e "engines[dev]"
+
+      - name: Ruff lint
+        run: ruff check --config engines/pyproject.toml engines tests/e2e
+
+      - name: Mypy strict typecheck
+        run: mypy --config-file engines/pyproject.toml engines/faultlab_engines
+
+      - name: Pytest engine tests
+        run: pytest engines/tests
+
+  playwright-e2e:
+    name: Playwright End-to-End Tests (Leptos WASM + Rust API)
+    runs-on: ubuntu-latest
+    needs: [rust-and-wasm, python-engines]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download built Rust API & Leptos WASM dist
+        uses: actions/download-artifact@v4
+        with:
+          name: faultlab-e2e-artifacts
+
+      - name: Install Playwright & Chromium
+        run: |
+          pip install pytest pytest-playwright playwright
+          playwright install --with-deps chromium
+
+      - name: Run Playwright E2E against live Rust API + Leptos WASM
+        run: |
+          chmod +x target/debug/faultlab-api
+          ./target/debug/faultlab-api &
+          API_PID=$!
+          trap "kill $API_PID || true" EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4000/health/live && break
+            sleep 0.5
+          done
+          pytest tests/e2e -v
+
+  docker-images:
+    name: Build Docker Images & Report Sizes
+    runs-on: ubuntu-latest
+    needs: [rust-and-wasm, python-engines]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all 4 Docker images
+        run: |
+          docker build -f apps/api/Dockerfile -t faultlab-api:ci .
+          docker build -f apps/runner/Dockerfile -t faultlab-runner:ci .
+          docker build -f engines/Dockerfile -t faultlab-engines:ci .
+          docker build -f apps/web/Dockerfile -t faultlab-web:ci .
+      - name: Report exact Docker image sizes
+        run: |
+          echo "## Docker Image Sizes" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          docker images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" | grep -E "REPOSITORY|faultlab-" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

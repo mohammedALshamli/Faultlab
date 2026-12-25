@@ -1,17 +1,20 @@
-# Hardened Multi-Stage Non-Root React SPA Image
-FROM node:22-alpine AS builder
+# Multi-Stage Leptos (Rust/WASM) + Standalone TailwindCSS -> Unprivileged Nginx
+FROM rust:1-bookworm AS builder
+ARG TRUNK_VERSION=0.22.3
+RUN rustup target add wasm32-unknown-unknown \
+    && curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz" \
+       | tar -xz -C /usr/local/bin
 WORKDIR /app
-COPY package*.json tsconfig.base.json ./
-COPY packages/contracts/package.json ./packages/contracts/
-COPY apps/web/package.json ./apps/web/
-RUN npm ci --workspace=@faultlab/contracts --workspace=@faultlab/web
-COPY packages/contracts ./packages/contracts
+COPY Cargo.toml Cargo.lock* ./
+COPY crates ./crates
+COPY apps/api ./apps/api
+COPY apps/runner ./apps/runner
 COPY apps/web ./apps/web
-RUN npm run build --workspace=@faultlab/contracts && npm run build --workspace=@faultlab/web
+WORKDIR /app/apps/web
+RUN trunk build --release
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
-USER 101
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder --chown=101:101 /app/apps/web/dist /usr/share/nginx/html
+COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
