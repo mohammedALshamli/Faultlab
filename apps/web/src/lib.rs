@@ -1,5 +1,8 @@
+pub mod screens;
+
 use faultlab_contracts::{ReadinessResponse, StreamTick};
 use leptos::prelude::*;
+use screens::intake::IntakeScreen;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 
@@ -273,28 +276,34 @@ pub fn App() -> impl IntoView {
                 </aside>
 
                 <main class="flex-1 p-5 sm:p-8 space-y-6 max-w-4xl">
-                    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-mono text-xs text-zinc-400">
-                                {move || format!("SCREEN 0{} / 07 · SCAFFOLD VERIFIED", current_screen().number)}
-                            </span>
-                            <span class="px-2 py-0.5 rounded border border-zinc-700 bg-zinc-950 font-mono text-xs text-zinc-300">
-                                "COST: $0.00 (NO PAID STEPS)"
-                            </span>
-                        </div>
-                        <h1 data-testid="active-screen-title" class="text-xl font-bold text-zinc-100">
-                            {move || match locale.get() {
-                                Locale::En => current_screen().title_en,
-                                Locale::Ar => current_screen().title_ar,
-                            }}
-                        </h1>
-                        <p class="text-sm text-zinc-400 leading-relaxed">
-                            {move || match locale.get() {
-                                Locale::En => current_screen().scope_en,
-                                Locale::Ar => current_screen().scope_ar,
-                            }}
-                        </p>
-                    </div>
+                    {move || if active_screen.get() == 0 {
+                        view! { <IntakeScreen locale=locale /> }.into_any()
+                    } else {
+                        view! {
+                            <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="font-mono text-xs text-zinc-400">
+                                        {move || format!("SCREEN 0{} / 07 · SCAFFOLD VERIFIED", current_screen().number)}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded border border-zinc-700 bg-zinc-950 font-mono text-xs text-zinc-300">
+                                        "COST: $0.00 (NO PAID STEPS)"
+                                    </span>
+                                </div>
+                                <h1 data-testid="active-screen-title" class="text-xl font-bold text-zinc-100">
+                                    {move || match locale.get() {
+                                        Locale::En => current_screen().title_en,
+                                        Locale::Ar => current_screen().title_ar,
+                                    }}
+                                </h1>
+                                <p class="text-sm text-zinc-400 leading-relaxed">
+                                    {move || match locale.get() {
+                                        Locale::En => current_screen().scope_en,
+                                        Locale::Ar => current_screen().scope_ar,
+                                    }}
+                                </p>
+                            </div>
+                        }.into_any()
+                    }}
 
                     // Live SVG Telemetry Sparkline + Evidence Contract Summary
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

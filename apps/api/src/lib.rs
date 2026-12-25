@@ -1,21 +1,24 @@
 use axum::{
-    extract::{MatchedPath, Request, State},
+    extract::{MatchedPath, Path, Request, State},
     http::{header, HeaderValue, Method, StatusCode},
     middleware::{self, Next},
     response::{
         sse::{Event, KeepAlive, Sse},
         IntoResponse, Response,
     },
-    routing::get,
+    routing::{get, post},
     Json, Router,
 };
 use chrono::{SecondsFormat, Utc};
-use faultlab_contracts::{HealthResponse, ReadinessResponse, ScreenSummary, StreamTick};
+use faultlab_contracts::{
+    HealthResponse, IntakeAnalysisResult, IntakeRequest, IntakeRunRecord, ProblemDetails,
+    ReadinessResponse, RetestFindingRequest, RetestFindingResponse, ScreenSummary, StreamTick,
+};
 use futures_core::Stream;
 use std::convert::Infallible;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
-    Arc,
+    Arc, RwLock,
 };
 use std::time::{Duration, Instant};
 use tokio_stream::{wrappers::IntervalStream, StreamExt};
@@ -28,11 +31,33 @@ use tower_http::{
 pub struct AppState {
     started_at: Instant,
     requests_total: Arc<AtomicU64>,
+    run_counter: Arc<AtomicU64>,
     engines_service_url: String,
+    http_client: reqwest::Client,
+    intake_runs: Arc<RwLock<Vec<IntakeRunRecord>>>,
 }
 
 fn now_iso() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
+}
+
+fn problem_response(status: StatusCode, title: &str, detail: String) -> Response {
+    let body = ProblemDetails {
+        problem_type: format!("https://faultlab.dev/problems/{}", status.as_u16()),
+        title: title.to_string(),
+        status: status.as_u16(),
+        detail,
+    };
+    let json = serde_json::to_string(&body).unwrap_or_else(|_| "{}".to_string());
+    (
+        status,
+        [(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/problem+json"),
+        )],
+        json,
+    )
+        .into_response()
 }
 
 async fn count_requests(State(state): State<AppState>, req: Request, next: Next) -> Response {
@@ -46,13 +71,22 @@ async fn count_requests(State(state): State<AppState>, req: Request, next: Next)
 }
 
 pub fn create_app() -> Router {
-    let engines_service_url =
+    let engines_url =
         std::env::var("ENGINES_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
+    create_app_with_engines_url(engines_url)
+}
 
+pub fn create_app_with_engines_url(engines_service_url: String) -> Router {
     let state = AppState {
         started_at: Instant::now(),
         requests_total: Arc::new(AtomicU64::new(0)),
+        run_counter: Arc::new(AtomicU64::new(0)),
         engines_service_url,
+        http_client: reqwest::Client::builder()
+            .timeout(Duration::from_secs(15))
+            .build()
+            .expect("build HTTP client"),
+        intake_runs: Arc::new(RwLock::new(Vec::new())),
     };
 
     let cors = CorsLayer::new()
@@ -66,6 +100,14 @@ pub fn create_app() -> Router {
         .route("/metrics", get(metrics))
         .route("/api/v1/screens", get(list_screens))
         .route("/api/v1/stream", get(stream_telemetry))
+        .route(
+            "/api/v1/intake/runs",
+            get(list_intake_runs).post(create_intake_run),
+        )
+        .route(
+            "/api/v1/intake/runs/{run_id}/retest/{finding_id}",
+            post(retest_intake_finding),
+        )
         .layer(middleware::from_fn_with_state(
             state.clone(),
             count_requests,
@@ -122,7 +164,7 @@ async fn list_screens() -> Json<Vec<ScreenSummary>> {
             index: 1,
             title_en: "GitHub Intake & Assurance".into(),
             title_ar: "استلام المستودع والفحص".into(),
-            status: "scaffold".into(),
+            status: "active".into(),
         },
         ScreenSummary {
             id: "scale_lab".into(),
@@ -167,6 +209,161 @@ async fn list_screens() -> Json<Vec<ScreenSummary>> {
             status: "scaffold".into(),
         },
     ])
+}
+
+async fn list_intake_runs(State(state): State<AppState>) -> Json<Vec<IntakeRunRecord>> {
+    let runs = state.intake_runs.read().expect("read intake runs").clone();
+    Json(runs)
+}
+
+async fn create_intake_run(
+    State(state): State<AppState>,
+    Json(req): Json<IntakeRequest>,
+) -> Response {
+    let repo = req.repo_url.trim();
+    if !(repo.starts_with("https://") || repo.starts_with("http://")) || repo.len() < 12 {
+        return problem_response(
+            StatusCode::BAD_REQUEST,
+            "Invalid repository URL",
+            "repo_url must be a valid http:// or https:// URL.".into(),
+        );
+    }
+    if req.branch.trim().is_empty() {
+        return problem_response(
+            StatusCode::BAD_REQUEST,
+            "Invalid branch name",
+            "branch must not be empty.".into(),
+        );
+    }
+
+    let endpoint = format!(
+        "{}/v1/analysis/intake",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    let upstream = match state.http_client.post(&endpoint).json(&req).send().await {
+        Ok(resp) if resp.status().is_success() => resp,
+        Ok(resp) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Analysis engine returned error",
+                format!(
+                    "Python engines service responded with HTTP {}",
+                    resp.status()
+                ),
+            );
+        }
+        Err(err) => {
+            return problem_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Analysis engine unavailable",
+                format!("Could not reach Python engines service at {endpoint}: {err}"),
+            );
+        }
+    };
+
+    let analysis: IntakeAnalysisResult = match upstream.json().await {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Invalid engine response",
+                format!("Failed to decode analysis payload: {err}"),
+            );
+        }
+    };
+
+    let seq = state.run_counter.fetch_add(1, Ordering::Relaxed) + 1;
+    let record = IntakeRunRecord {
+        id: format!("run_{seq:04}"),
+        repo_url: repo.to_string(),
+        branch: req.branch.trim().to_string(),
+        status: "completed".into(),
+        stack: analysis.stack,
+        findings: analysis.findings,
+        resource_usage: analysis.resource_usage,
+        created_at: now_iso(),
+    };
+
+    state
+        .intake_runs
+        .write()
+        .expect("write intake runs")
+        .insert(0, record.clone());
+
+    (StatusCode::CREATED, Json(record)).into_response()
+}
+
+async fn retest_intake_finding(
+    State(state): State<AppState>,
+    Path((run_id, finding_id)): Path<(String, String)>,
+    Json(mut req): Json<RetestFindingRequest>,
+) -> Response {
+    let exists = state
+        .intake_runs
+        .read()
+        .expect("read intake runs")
+        .iter()
+        .any(|r| r.id == run_id && r.findings.iter().any(|f| f.id == finding_id));
+
+    if !exists {
+        return problem_response(
+            StatusCode::NOT_FOUND,
+            "Run or finding not found",
+            format!("No finding '{finding_id}' found inside run '{run_id}'."),
+        );
+    }
+
+    req.finding_id = finding_id.clone();
+    let endpoint = format!(
+        "{}/v1/analysis/retest",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    let upstream = match state.http_client.post(&endpoint).json(&req).send().await {
+        Ok(resp) if resp.status().is_success() => resp,
+        Ok(resp) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Retest engine error",
+                format!(
+                    "Python engines service responded with HTTP {}",
+                    resp.status()
+                ),
+            );
+        }
+        Err(err) => {
+            return problem_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Retest engine unavailable",
+                format!("Could not reach Python engines service at {endpoint}: {err}"),
+            );
+        }
+    };
+
+    let retest: RetestFindingResponse = match upstream.json().await {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Invalid retest response",
+                format!("Failed to decode retest payload: {err}"),
+            );
+        }
+    };
+
+    let mut runs = state.intake_runs.write().expect("write intake runs");
+    if let Some(run) = runs.iter_mut().find(|r| r.id == run_id) {
+        if let Some(finding) = run.findings.iter_mut().find(|f| f.id == finding_id) {
+            finding.retest_state = retest.retest_state;
+            finding.measured_evidence = retest.measured_evidence;
+        }
+        return (StatusCode::OK, Json(run.clone())).into_response();
+    }
+
+    problem_response(
+        StatusCode::NOT_FOUND,
+        "Run not found",
+        format!("Run '{run_id}' disappeared."),
+    )
 }
 
 async fn stream_telemetry() -> Sse<impl Stream<Item = Result<Event, Infallible>>> {

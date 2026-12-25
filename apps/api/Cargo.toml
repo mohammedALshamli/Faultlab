@@ -8,6 +8,7 @@ axum.workspace = true
 chrono.workspace = true
 faultlab-contracts.workspace = true
 futures-core.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

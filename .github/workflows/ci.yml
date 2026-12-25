@@ -94,19 +94,21 @@ jobs:
         with:
           name: faultlab-e2e-artifacts
 
-      - name: Install Playwright & Chromium
+      - name: Install Python engines, Playwright & Chromium
         run: |
-          pip install pytest pytest-playwright playwright
+          pip install -e "engines[dev]"
           playwright install --with-deps chromium
 
-      - name: Run Playwright E2E against live Rust API + Leptos WASM
+      - name: Run Playwright E2E against live Python Engines + Rust API + Leptos WASM
         run: |
+          uvicorn faultlab_engines.app:app --host 127.0.0.1 --port 8000 &
+          ENG_PID=$!
           chmod +x target/debug/faultlab-api
-          ./target/debug/faultlab-api &
+          ENGINES_URL=http://127.0.0.1:8000 ./target/debug/faultlab-api &
           API_PID=$!
-          trap "kill $API_PID || true" EXIT
+          trap "kill $API_PID $ENG_PID || true" EXIT
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:4000/health/live && break
+            curl -fsS http://127.0.0.1:8000/health && curl -fsS http://127.0.0.1:4000/health/live && break
             sleep 0.5
           done
           pytest tests/e2e -v

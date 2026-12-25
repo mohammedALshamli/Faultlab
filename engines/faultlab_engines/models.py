@@ -62,3 +62,38 @@ class EngineJobResponse(BaseModel):
     status: str
     findings: list[Finding]
     resource_usage: ResourceUsage
+
+
+class IntakeRequest(BaseModel):
+    repo_url: str
+    branch: str = "main"
+    dockerfile_content: str | None = None
+    ci_workflow_content: str | None = None
+    locale: str = "en"
+
+
+class StackProfile(BaseModel):
+    languages: list[str]
+    has_dockerfile: bool
+    has_ci: bool
+    lowest_cost_tier: str
+    estimated_monthly_usd: float = Field(ge=0.0)
+
+
+class IntakeAnalysisResult(BaseModel):
+    stack: StackProfile
+    findings: list[Finding]
+    resource_usage: ResourceUsage
+
+
+class RetestFindingRequest(BaseModel):
+    finding_id: str
+    dockerfile_content: str | None = None
+    ci_workflow_content: str | None = None
+
+
+class RetestFindingResponse(BaseModel):
+    finding_id: str
+    retest_state: RetestState
+    measured_evidence: str
+    resource_usage: ResourceUsage

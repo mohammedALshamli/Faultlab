@@ -3,13 +3,17 @@ from datetime import UTC, datetime
 
 from fastapi import FastAPI
 
-from faultlab_engines.analysis import run_analysis_scaffold
+from faultlab_engines.analysis import analyze_intake, retest_finding, run_analysis_scaffold
 from faultlab_engines.models import (
     EngineJobRequest,
     EngineJobResponse,
     EngineKind,
     Finding,
+    IntakeAnalysisResult,
+    IntakeRequest,
     ResourceUsage,
+    RetestFindingRequest,
+    RetestFindingResponse,
 )
 from faultlab_engines.qa import run_qa_scaffold
 from faultlab_engines.reports import run_reports_scaffold
@@ -58,3 +62,13 @@ def execute_job(req: EngineJobRequest) -> EngineJobResponse:
             estimated_cost_usd=0.0,
         ),
     )
+
+
+@app.post("/v1/analysis/intake", response_model=IntakeAnalysisResult)
+def run_intake_analysis(req: IntakeRequest) -> IntakeAnalysisResult:
+    return analyze_intake(req)
+
+
+@app.post("/v1/analysis/retest", response_model=RetestFindingResponse)
+def run_finding_retest(req: RetestFindingRequest) -> RetestFindingResponse:
+    return retest_finding(req)

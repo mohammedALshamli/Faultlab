@@ -128,6 +128,67 @@ pub struct ProblemDetails {
     pub detail: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IntakeRequest {
+    pub repo_url: String,
+    pub branch: String,
+    #[serde(default)]
+    pub dockerfile_content: Option<String>,
+    #[serde(default)]
+    pub ci_workflow_content: Option<String>,
+    #[serde(default = "default_locale")]
+    pub locale: String,
+}
+
+fn default_locale() -> String {
+    "en".to_string()
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StackProfile {
+    pub languages: Vec<String>,
+    pub has_dockerfile: bool,
+    pub has_ci: bool,
+    pub lowest_cost_tier: String,
+    pub estimated_monthly_usd: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct IntakeAnalysisResult {
+    pub stack: StackProfile,
+    pub findings: Vec<Finding>,
+    pub resource_usage: ResourceUsage,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct IntakeRunRecord {
+    pub id: String,
+    pub repo_url: String,
+    pub branch: String,
+    pub status: String,
+    pub stack: StackProfile,
+    pub findings: Vec<Finding>,
+    pub resource_usage: ResourceUsage,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RetestFindingRequest {
+    pub finding_id: String,
+    #[serde(default)]
+    pub dockerfile_content: Option<String>,
+    #[serde(default)]
+    pub ci_workflow_content: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RetestFindingResponse {
+    pub finding_id: String,
+    pub retest_state: RetestState,
+    pub measured_evidence: String,
+    pub resource_usage: ResourceUsage,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
