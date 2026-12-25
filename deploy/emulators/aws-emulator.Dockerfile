@@ -5,7 +5,7 @@ FROM public.ecr.aws/amazonlinux/amazonlinux:2023-minimal
 RUN curl -fsSL "https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/latest/aws-emulator-$(uname -m).rpm" \
     -o /tmp/aws-emulator.rpm \
  && rpm -i /tmp/aws-emulator.rpm && rm -f /tmp/aws-emulator.rpm \
- && mkdir -p /home/emulator/.aws/emulator && chown -R 1000:1000 /home/emulator
+ && mkdir -p /home/emulator/.aws/emulator && chmod -R 777 /home/emulator
 
 USER 1000
 ENV HOME=/home/emulator \

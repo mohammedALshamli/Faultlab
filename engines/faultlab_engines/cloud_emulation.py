@@ -209,11 +209,13 @@ def _load_local_emulator_creds(endpoint_url: str) -> tuple[str, str]:
         ]
     )
     for path in candidates:
-        if not path.is_file():
-            continue
-        parser = configparser.ConfigParser()
         try:
+            if not path.is_file():
+                continue
+            parser = configparser.ConfigParser()
             parser.read(path, encoding="utf-8")
+        except OSError:
+            continue
         except Exception:
             continue
         for section in parser.sections():

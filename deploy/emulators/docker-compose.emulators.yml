@@ -9,6 +9,7 @@ services:
     build:
       context: .
       dockerfile: aws-emulator.Dockerfile
+    user: "${EMULATOR_UID:-1000}:${EMULATOR_GID:-1000}"
     command: ["-p", "9297", "--telemetry", "off"]
     environment:
       EMULATOR_BIND_ADDRESS: "0.0.0.0"
