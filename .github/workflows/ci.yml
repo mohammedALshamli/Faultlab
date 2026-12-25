@@ -1,4 +1,4 @@
-name: FaultLab CI — Rust, Leptos/WASM, Python Engines & Playwright E2E
+name: FaultLab CI — Rust, Python Engines, React/TS Web & Playwright E2E
 
 on:
   push:
@@ -7,49 +7,65 @@ on:
     branches: [main, dev]
 
 jobs:
-  rust-and-wasm:
-    name: Rust fmt, Clippy (-D warnings), Test & Leptos/WASM Build
+  rust-ci:
+    name: Rust fmt, Clippy (-D warnings) & Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
 
       - name: Format check (cargo fmt --check)
         run: cargo fmt --all -- --check
 
-      - name: Clippy native workspace (-D warnings)
+      - name: Clippy workspace (-D warnings)
         run: cargo clippy --workspace --all-targets -- -D warnings
-
-      - name: Clippy Leptos WASM target (-D warnings)
-        run: cargo clippy -p faultlab-web --target wasm32-unknown-unknown -- -D warnings
 
       - name: Rust unit & API integration tests
         run: cargo test --workspace
 
-      - name: Install Trunk
-        run: |
-          curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v0.22.3/trunk-x86_64-unknown-linux-gnu.tar.gz" \
-            | tar -xz -C /usr/local/bin
-          trunk --version
-
-      - name: Build Leptos/WASM + TailwindCSS (apps/web)
-        working-directory: apps/web
-        run: trunk build --release
-
       - name: Build Rust API binary for E2E
         run: cargo build --bin faultlab-api
 
-      - name: Upload built artifacts for Playwright E2E
+      - name: Upload Rust API binary for Playwright E2E
         uses: actions/upload-artifact@v4
         with:
-          name: faultlab-e2e-artifacts
-          path: |
-            target/debug/faultlab-api
-            apps/web/dist/
+          name: faultlab-api-bin
+          path: target/debug/faultlab-api
+
+  web-react:
+    name: React/TS Web (npm ci, tsc strict, eslint, vite build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies (npm ci)
+        run: npm ci
+
+      - name: TypeScript strict typecheck (tsc --noEmit)
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Production Vite build
+        run: npm run build
+
+      - name: Upload Vite dist for Playwright E2E
+        uses: actions/upload-artifact@v4
+        with:
+          name: faultlab-web-dist
+          path: apps/web/dist/
 
   python-engines:
     name: Python Lint (ruff), Typecheck (mypy) & Pytest
@@ -80,26 +96,33 @@ jobs:
         run: pytest engines/tests
 
   playwright-e2e:
-    name: Playwright End-to-End Tests (Leptos WASM + Rust API)
+    name: Playwright End-to-End Tests (React Web + Rust API + Python Engines)
     runs-on: ubuntu-latest
-    needs: [rust-and-wasm, python-engines]
+    needs: [rust-ci, web-react, python-engines]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Download built Rust API & Leptos WASM dist
+      - name: Download built Rust API binary
         uses: actions/download-artifact@v4
         with:
-          name: faultlab-e2e-artifacts
+          name: faultlab-api-bin
+          path: target/debug
+
+      - name: Download built React Vite dist
+        uses: actions/download-artifact@v4
+        with:
+          name: faultlab-web-dist
+          path: apps/web/dist
 
       - name: Install Python engines, Playwright & Chromium
         run: |
           pip install -e "engines[dev]"
           playwright install --with-deps chromium
 
-      - name: Run Playwright E2E against live Python Engines + Rust API + Leptos WASM
+      - name: Run Playwright E2E against live Python Engines + Rust API + React Web
         run: |
           uvicorn faultlab_engines.app:app --host 127.0.0.1 --port 8000 &
           ENG_PID=$!
@@ -116,7 +139,7 @@ jobs:
   docker-images:
     name: Build Docker Images & Report Sizes
     runs-on: ubuntu-latest
-    needs: [rust-and-wasm, python-engines]
+    needs: [rust-ci, web-react, python-engines]
     steps:
       - uses: actions/checkout@v4
       - name: Build all 4 Docker images

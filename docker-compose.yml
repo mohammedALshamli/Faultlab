@@ -1,4 +1,4 @@
-# FaultLab Minimal-Cost Segmented Stack (Rust API + Rust Runner + Python Engines + Leptos WASM Web)
+# FaultLab Minimal-Cost Segmented Stack (Rust API + Rust Runner + Python Engines + React/Vite Web)
 
 services:
   api:
