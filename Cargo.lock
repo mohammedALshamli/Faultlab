@@ -203,6 +203,7 @@ dependencies = [
  "axum",
  "chrono",
  "faultlab-contracts",
+ "faultlab-runner",
  "futures-core",
  "http-body-util",
  "reqwest",

@@ -163,6 +163,16 @@ class TimelineEvent(BaseModel):
     payload_json: str = ""
 
 
+class ReportScreenshot(BaseModel):
+    id: str
+    label_en: str
+    label_ar: str
+    viewport: str
+    media_type: str = "image/png"
+    data_uri: str
+    captured_at: str
+
+
 class IntakeRequest(BaseModel):
     repo_url: str
     branch: str = "main"
@@ -172,6 +182,8 @@ class IntakeRequest(BaseModel):
     ci_workflow_content: str | None = None
     terraform_content: str | None = None
     extra_files: dict[str, str] = Field(default_factory=dict)
+    zip_filename: str | None = None
+    zip_base64: str | None = None
     run_security: bool = True
     run_qa: bool = False
     run_docker_build: bool = False
@@ -265,6 +277,7 @@ class IntakeRunRecord(BaseModel):
     qa_result: QaExecutionResult | None = None
     docker_metrics: DockerBuildMetrics | None = None
     emulation_runs: list[CloudEmulationRun] = Field(default_factory=list)
+    screenshots: list[ReportScreenshot] = Field(default_factory=list)
     timeline: list[TimelineEvent] = Field(default_factory=list)
     created_at: str
 
@@ -322,6 +335,7 @@ class AssuranceReport(BaseModel):
     predicted_findings: list[Finding]
     simulated_findings: list[Finding] = Field(default_factory=list)
     emulation_runs: list[CloudEmulationRun] = Field(default_factory=list)
+    screenshots: list[ReportScreenshot] = Field(default_factory=list)
     stack: StackProfile
     sbom: SbomSummary | None = None
     qa_result: QaExecutionResult | None = None

@@ -225,3 +225,40 @@ def test_day2_all_remaining_screens_live_end_to_end(page: Page, web_base_url: st
     )
 
     assert page_errors == [], f"Unexpected browser page errors: {page_errors}"
+
+
+def test_guided_vs_expert_mode_and_zip_upload_intake(
+    page: Page, web_base_url: str, tmp_path: Path
+) -> None:
+    import zipfile
+
+    page_errors: list[str] = []
+    page.on("pageerror", lambda err: page_errors.append(str(err)))
+
+    page.goto(web_base_url, wait_until="networkidle")
+
+    # Item 10: Verify Guided Mode default vs Expert Mode switching over shared foundation
+    expect(page.get_by_test_id("guided-experience")).to_be_visible(timeout=10000)
+    expect(page.get_by_test_id("intake-terraform")).to_be_hidden()
+
+    page.get_by_test_id("mode-toggle").click()
+    expect(page.get_by_test_id("expert-experience")).to_be_visible(timeout=10000)
+    expect(page.get_by_test_id("intake-terraform")).to_be_visible()
+
+    # Item 11: Real ZIP upload through UI -> Rust API /api/v1/intake/zip -> SQLite -> Python Engine
+    zip_file = tmp_path / "sample-vibe-app.zip"
+    with zipfile.ZipFile(zip_file, "w") as zf:
+        zf.writestr("Dockerfile", 'FROM node:latest\nWORKDIR /app\nCMD ["node", "app.js"]\n')
+        zf.writestr("package.json", '{"name":"vibe-zip","dependencies":{"lodash":"4.17.15"}}')
+
+    page.get_by_test_id("zip-upload-input").set_input_files(str(zip_file))
+    expect(page.get_by_test_id("intake-results")).to_be_visible(timeout=10000)
+    expect(page.get_by_test_id("finding-card-FL-DOCKER-ROOT-USER")).to_be_visible()
+
+    # Item 16: Live Rust Runner Capabilities contract endpoint
+    caps_resp = page.request.get(f"{web_base_url}/api/v1/runner/capabilities")
+    assert caps_resp.status == 200
+    caps_json = caps_resp.json()
+    assert len(caps_json["supported_targets"]) == 4
+
+    assert page_errors == [], f"Unexpected browser page errors: {page_errors}"

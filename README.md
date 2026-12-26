@@ -46,6 +46,33 @@ See [LICENSE](LICENSE) (Apache-2.0) and [CONTRIBUTING.md](CONTRIBUTING.md).
 | 15 | **Visual Fault Injection** | **Built & Verified** | Declarative fault catalog where one definition produces (1) runnable execution command + Toxiproxy rule, (2) `PREDICTED` topology propagation map, and (3) bilingual EN/AR explanation + Prometheus alert expression. |
 | 16 | **Repurposed Device Server (QR Pairing)** | **Built & Verified** | Pure-Python ISO/IEC 18004 scannable inline SVG QR pairing backed by SQLite, real host hardware probe, SMART/battery-as-UPS assessment, role recommendation, and Linux/Docker/80%-battery auto-config bundle. |
 
+### Notebook & Concept Doc Gap-Closure Modules (Items 1–17)
+| # | Capability | Status | Verified Behavior & Honest Scope |
+|---|---|---|---|
+| 1 | **UI/UX "Not Look AI" Recommender** | **Built & Verified** | Playwright Chromium screenshots + computed CSS/DOM token audit flagging generic AI gradients/emojis/buzzwords, accessibility, and RTL issues with severity, screenshot evidence, and specific fixes (`target_rewritten=False`). |
+| 2 | **Database Query Testing (SQLite + PostgreSQL)** | **Built & Verified** | Live SQLite `EXPLAIN QUERY PLAN` + timing measurements + PostgreSQL `EXPLAIN (ANALYZE, FORMAT JSON)` analyzer detecting full scans, missing indexes, slow queries, and N+1 bursts with automatic isolated index retest (`PASSED_RETEST`). |
+| 3 | **Read-Only Target Documentation Generator** | **Built & Verified** | Generates EN/AR `README`, `ARCHITECTURE` (Mermaid), `API_REFERENCE`, and `RUNBOOK` purely as artifacts (`target_modified=False`; never overwrites target repo). |
+| 4 | **Dev Branch Workflow & Promotion Gate** | **Built & Verified** | Compares `dev` vs `main` Assurance Runs (new regressions, resolved issues, USD/LYD cost delta, Design Verdict) and outputs `APPROVE_PROMOTION` / `HOLD_FOR_FIXES` / `BLOCK_PROMOTION`. |
+| 5 | **Kubernetes Testing (k3d/kind + Helm/Manifests)** | **Built & Verified** | Audits manifests/Helm for CPU/RAM limits, liveness/readiness probes, non-root `securityContext`, wildcard RBAC, and `NetworkPolicy`, detects local `k3d`/`kind`/`kubectl`/`helm`, and separates `STATIC_ANALYSIS` from `PREDICTED` sizing. |
+| 6 | **Custom Minimal-Cost VPS Config Generator** | **Built & Verified** | Generates complete Compose, Caddy/Nginx reverse proxy, UFW/Windows Firewall, systemd/Task Scheduler, and SHA-256 backup cron bundles for Linux, Windows, and local servers. |
+| 7 | **AWS & Multi-Cloud Local Simulation** | **Built & Verified** | Vendored official `aws/aws-emulator` (`--telemetry off`) + Floci AWS/Azure/GCP/OCI + Azurite + Firebase Emulator Suite; `SIMULATED` labels, fidelity scores & unsupported APIs; live container CI green at `$0.00`. |
+| 8 | **Real Playwright Screenshots in Report & README** | **Built & Verified** | Real Chromium PNG screenshots embedded directly in EN/AR WeasyPrint Assurance Report PDFs and live FaultLab screenshots below. |
+| 9 | **Explicit Project Estimation (Team, Server, Money)** | **Built & Verified** | Explicit `PREDICTED` sections with assumptions & ranges: team headcount/roles, staging vs production server specs, and QA run cost (`$0.00`) vs production monthly/annual cost in USD & LYD. |
+| 10 | **Guided Mode + Expert Mode** | **Built & Verified** | Two distinct UI experiences (`Guided` streamlined vibe-coder flow vs `Expert` raw Terraform/commit-pin/JSON inspector) over one shared Rust API + Python engine foundation. |
+| 11 | **ZIP Upload Intake** | **Built & Verified** | Secure `.zip` intake alongside GitHub (`/api/v1/intake/zip` + React file picker) with zip-slip traversal protection, 25 MB/500-file caps, and SQLite persistence (`source_mode=zip_upload`). |
+| 12 | **Terraform + Ansible Deployment Engine** | **Built & Verified** | Plan review, policy checks, state-vs-desired drift detection, EN/AR rollback notes, and SQLite-enforced explicit approval gate (HTTP 403 → HTTP 200 dry-run; zero remote cloud execution). |
+| 13 | **Alibaba Cloud Adapter (`alicloud`, ACK)** | **Built & Verified** | Common provider interface (`AWS`/`Azure`/`GCP`/`OCI`/`Alibaba Cloud`) generating `aliyun/alicloud` ACK HCL with all local emulation & parity gaps surfaced transparently (`GAP-ALICLOUD-01..03`). |
+| 14 | **Benchmark Workload Library** | **Built & Verified** | Real manifests in `benchmarks/online-boutique/` & `benchmarks/opentelemetry-demo/` with smoke, k6 load, and fault-injection failure profiles. |
+| 15 | **Linux Hardening (CIS + Falco + Vault)** | **Built & Verified** | CIS `sshd_config`/`sysctl.conf` scoring, Falco runtime syscall alert analysis + minimal rule generation, and Vault policy/TTL/dynamic rotation/audit checks. |
+| 16 | **Runner Capability Contracts (Windows, ARM64, Bare Metal)** | **Built & Verified** | Rust `RunnerCapabilities` & `evaluate_target_capability` declaring labels for `linux/amd64`, `linux/arm64`, `windows/amd64`, and `bare_metal` with explicit structured `UnsupportedTargetReport`s while execution stays Linux-first. |
+| 17 | **Mutation Testing & Docker Swarm Multi-Node** | **Built & Verified** | Real AST mutant generator running live `pytest` per mutant to measure Mutation Score + Docker Swarm `docker-stack.yml` quorum/encrypted-overlay/rollback/limits validator. |
+
+## Live Playwright Screenshots (Captured from Built React Dashboard)
+
+| Intake & Assurance (EN · LTR) | Intake & Assurance (AR · RTL) | Scale Lab |
+|---|---|---|
+| ![FaultLab Intake EN](docs/screenshots/intake-en.png) | ![FaultLab Intake AR RTL](docs/screenshots/intake-ar-rtl.png) | ![FaultLab Scale Lab](docs/screenshots/scale-lab.png) |
+
 ## أدوات مفتوحة منسوخة
 
 يضم مستودع FaultLab نسخاً كاملة من الكود المصدري لسبع أدوات محاكاة سحابية محلية مفتوحة المصدر داخل المجلد [`vendor/`](vendor/README.md) (مع حفظ جميع ملفات التراخيص الأصلية وإشعارات الحقوق في مكانها، وتوثيق كل أداة في [`NOTICE`](NOTICE) و[`vendor/README.md`](vendor/README.md) و[`vendor/VERSIONS.json`](vendor/VERSIONS.json)).

@@ -20,6 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY engines/pyproject.toml ./
 COPY engines/faultlab_engines ./faultlab_engines
+COPY benchmarks ./benchmarks
 RUN pip install --no-cache-dir .
 
 USER engines

@@ -104,6 +104,7 @@ def build_assurance_report(
         predicted_findings=predicted,
         simulated_findings=simulated,
         emulation_runs=run.emulation_runs,
+        screenshots=run.screenshots,
         stack=run.stack,
         sbom=run.sbom,
         qa_result=run.qa_result,
@@ -277,6 +278,80 @@ def render_report_html(report: AssuranceReport) -> str:
             + "".join(emu_blocks)
         )
 
+    screenshots_section = ""
+    if report.screenshots:
+        shot_cards = "".join(
+            '<div style="border:1px solid #d1d5db;border-radius:6px;padding:8px;margin:8px 0;'
+            'page-break-inside:avoid;">'
+            f'<div class="label"><bdi dir="ltr">{html.escape(s.id)} · {html.escape(s.viewport)}</'
+            "bdi></div>"
+            f'<div style="font-weight:700;margin:3px 0 6px 0;">'
+            f"{html.escape(s.label_ar if is_ar else s.label_en)}</div>"
+            f'<img src="{html.escape(s.data_uri)}" alt="{html.escape(s.label_en)}" '
+            'style="max-width:100%;border:1px solid #e5e7eb;border-radius:4px;" />'
+            "</div>"
+            for s in report.screenshots
+        )
+        shot_heading = (
+            "القسم 4: لقطات شاشة إثبات الواجهة (Playwright)"
+            if is_ar
+            else "Section 4: Visual UI/UX Evidence Screenshots (Playwright)"
+        )
+        screenshots_section = (
+            f'<h2>{shot_heading} <span class="tag-measured">MEASURED CAPTURE</span></h2>'
+            + shot_cards
+        )
+
+    from faultlab_engines.estimation import ProjectEstimationRequest, build_project_estimation
+
+    est = build_project_estimation(
+        ProjectEstimationRequest(
+            service_count=max(1, len(report.stack.languages)),
+            has_database=bool(report.stack.databases),
+            exchange_rate_lyd_per_usd=report.exchange_rate_lyd_per_usd,
+        )
+    )
+    est_heading = (
+        "القسم 5: تقديرات الفريق والخوادم والتكلفة (تشغيل مقابل إنتاج — USD/LYD)"
+        if is_ar
+        else "Section 5: Explicit Project Estimations (Team, Server Capacity, Run vs Prod USD/LYD)"
+    )
+    estimation_section = (
+        f'<h2>{est_heading} <span class="tag-predicted">PREDICTED (ASSUMPTIONS EXPLICIT)</span></'
+        "h2>"
+        "<table><thead><tr>"
+        f"<th>{'البعد التقديري' if is_ar else 'Dimension'}</th>"
+        f"<th>{'النطاق / المواصفات' if is_ar else 'Estimated Range / Specs'}</th>"
+        f"<th>{'الافتراضات' if is_ar else 'Assumptions'}</th>"
+        "</tr></thead><tbody>"
+        "<tr>"
+        f"<td><strong>{'حجم الفريق' if is_ar else 'Team Size'}</strong></td>"
+        f'<td><bdi dir="ltr">{est.team.total_min}-{est.team.total_max} people '
+        f"(likely {est.team.total_likely}, {est.team.estimated_delivery_weeks_range})</bdi></td>"
+        f"<td>{html.escape('; '.join(est.team.assumptions[:2]))}</td>"
+        "</tr>"
+        "<tr>"
+        f"<td><strong>{'سعة الخادم الإنتاجي' if is_ar else 'Production Server Specs'}</strong></td>"
+        f'<td><bdi dir="ltr">{est.production_server.vcpu} vCPU / {est.production_server.ram_gb} '
+        "GB RAM / "
+        f"{est.production_server.nvme_ssd_gb} GB NVMe · "
+        f"{est.production_server.recommended_topology}</bdi></td>"
+        f'<td><bdi dir="ltr">Staging: {est.staging_server.vcpu} vCPU / '
+        f"{est.staging_server.ram_gb} GB RAM</bdi></td>"
+        "</tr>"
+        "<tr>"
+        f"<td><strong>{'تكلفة التشغيل مقابل الإنتاج' if is_ar else 'Money: Test Run vs Prod'}"
+        "</strong></td>"
+        f'<td><bdi dir="ltr">Local Run: ${est.money.qa_test_run_local_usd:.2f} (0.00 LYD) · '
+        f"Prod Budget: ${est.money.prod_budget_monthly_usd:.2f}/mo "
+        f"({est.money.prod_budget_monthly_lyd:.2f} LYD) · "
+        f"Prod Rec: ${est.money.prod_recommended_monthly_usd:.2f}/mo "
+        f"({est.money.prod_recommended_monthly_lyd:.2f} LYD)</bdi></td>"
+        f"<td>{html.escape(est.money.assumptions[0])}</td>"
+        "</tr>"
+        "</tbody></table>"
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="{lang}" dir="{direction}">
 <head>
@@ -420,6 +495,8 @@ def render_report_html(report: AssuranceReport) -> str:
 
   {qa_section}
   {emulation_section}
+  {screenshots_section}
+  {estimation_section}
 </body>
 </html>"""
 

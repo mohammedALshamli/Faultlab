@@ -100,6 +100,25 @@ async fn spawn_mock_python_engine() -> String {
             }),
         )
         .route(
+            "/v1/iac/plan-review",
+            post(|| async {
+                Json(serde_json::json!({
+                    "environment": "staging",
+                    "tools_detected": {"terraform": false, "tofu": false, "ansible-playbook": false},
+                    "terraform_resources_detected": ["alicloud_cs_managed_kubernetes.ack"],
+                    "ansible_tasks_detected": 1,
+                    "policy_passed": true,
+                    "drift_detected": false,
+                    "drift_items": [],
+                    "estimated_monthly_usd": 8.0,
+                    "rollback_notes_en": ["Snapshot state"],
+                    "rollback_notes_ar": ["احفظ الحالة"],
+                    "findings": [],
+                    "resource_usage": {"cpu_ms": 1, "ram_peak_mb": 2.0, "duration_ms": 2, "estimated_cost_usd": 0.0}
+                }))
+            }),
+        )
+        .route(
             "/v1/devices/pair/qr",
             post(|Json(body): Json<serde_json::Value>| async move {
                 Json(serde_json::json!({
@@ -449,4 +468,101 @@ async fn dokploy_approval_gate_and_qr_device_pairing_enforce_persistence_and_saf
         serde_json::from_slice(&list_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
     assert_eq!(devices.as_array().unwrap().len(), 1);
     assert_eq!(devices[0]["status"], "paired");
+}
+
+#[tokio::test]
+async fn runner_capabilities_and_iac_approval_gate_contracts_work() {
+    let mock_url = spawn_mock_python_engine().await;
+    let app = create_app_with_engines_url(mock_url);
+
+    // Item 16: Runner capabilities contract (Windows, ARM64, bare_metal labels + unsupported reports)
+    let caps_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/runner/capabilities")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(caps_res.status(), StatusCode::OK);
+    let caps: serde_json::Value =
+        serde_json::from_slice(&caps_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let labels = caps["supported_targets"].as_array().unwrap();
+    assert_eq!(labels.len(), 4);
+
+    let eval_win = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/runner/capabilities/evaluate")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"target_label":"windows/amd64"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(eval_win.status(), StatusCode::OK);
+    let win_json: serde_json::Value =
+        serde_json::from_slice(&eval_win.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(win_json["supported"], false);
+    assert_eq!(
+        win_json["unsupported_report"]["reason_code"],
+        "UNSUPPORTED_OS_LINUX_FIRST"
+    );
+
+    // Item 12: Terraform + Ansible explicit approval gate (HTTP 403 -> HTTP 200 dry-run)
+    let plan_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/iac/plan-review")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"environment":"staging"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(plan_res.status(), StatusCode::CREATED);
+    let plan_json: serde_json::Value =
+        serde_json::from_slice(&plan_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let token = plan_json["approval_token"].as_str().unwrap();
+
+    let blocked = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/iac/approve-execute")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(
+                    r#"{{"approval_token":"{token}","explicit_user_approval":false,"confirmed_monthly_usd":8.0}}"#
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(blocked.status(), StatusCode::FORBIDDEN);
+
+    let ok = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/iac/approve-execute")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(
+                    r#"{{"approval_token":"{token}","explicit_user_approval":true,"confirmed_monthly_usd":8.0}}"#
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ok.status(), StatusCode::OK);
+    let ok_json: serde_json::Value =
+        serde_json::from_slice(&ok.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(ok_json["approved"], true);
+    assert_eq!(ok_json["paid_step_executed"], false);
 }

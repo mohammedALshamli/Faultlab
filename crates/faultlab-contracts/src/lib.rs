@@ -99,12 +99,49 @@ pub struct ScreenSummary {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RunnerTargetCapability {
+    pub target_label: String,
+    pub os: String,
+    pub arch: String,
+    pub environment: String,
+    pub execution_mode: String,
+    pub supported: bool,
+    pub isolation_tier: String,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnsupportedTargetReport {
+    pub target_label: String,
+    pub reason_code: String,
+    pub detail: String,
+    pub recommended_fallback: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RunnerCapabilities {
     pub os: String,
     pub arch: String,
     pub isolation_tier: String,
     pub allow_emulation: bool,
     pub max_memory_mb: u32,
+    #[serde(default)]
+    pub labels: Vec<String>,
+    #[serde(default)]
+    pub supported_targets: Vec<RunnerTargetCapability>,
+    #[serde(default)]
+    pub unsupported_targets: Vec<UnsupportedTargetReport>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportScreenshot {
+    pub id: String,
+    pub label_en: String,
+    pub label_ar: String,
+    pub viewport: String,
+    pub media_type: String,
+    pub data_uri: String,
+    pub captured_at: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -158,6 +195,10 @@ pub struct IntakeRequest {
     pub terraform_content: Option<String>,
     #[serde(default)]
     pub extra_files: HashMap<String, String>,
+    #[serde(default)]
+    pub zip_filename: Option<String>,
+    #[serde(default)]
+    pub zip_base64: Option<String>,
     #[serde(default = "default_true")]
     pub run_security: bool,
     #[serde(default)]
@@ -374,6 +415,8 @@ pub struct IntakeRunRecord {
     #[serde(default)]
     pub emulation_runs: Vec<CloudEmulationRun>,
     #[serde(default)]
+    pub screenshots: Vec<ReportScreenshot>,
+    #[serde(default)]
     pub timeline: Vec<TimelineEvent>,
     pub created_at: String,
 }
@@ -417,6 +460,8 @@ pub struct AssuranceReport {
     pub simulated_findings: Vec<Finding>,
     #[serde(default)]
     pub emulation_runs: Vec<CloudEmulationRun>,
+    #[serde(default)]
+    pub screenshots: Vec<ReportScreenshot>,
     pub stack: StackProfile,
     #[serde(default)]
     pub sbom: Option<SbomSummary>,

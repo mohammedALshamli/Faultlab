@@ -50,6 +50,7 @@ function retestBadgeClass(state: RetestState): string {
 
 interface IntakeScreenProps {
   locale: Locale;
+  mode?: 'guided' | 'expert';
   lastTick: StreamTick | null;
   cpuHistory: number[];
   onRunCompleted?: (run: IntakeRunRecord) => void;
@@ -58,6 +59,7 @@ interface IntakeScreenProps {
 
 export function IntakeScreen({
   locale,
+  mode = 'guided',
   lastTick,
   cpuHistory,
   onRunCompleted,
@@ -70,11 +72,51 @@ export function IntakeScreen({
   const [dockerfile, setDockerfile] = useState(VULNERABLE_DOCKERFILE_SAMPLE);
   const [ciWorkflow, setCiWorkflow] = useState('');
   const [terraform, setTerraform] = useState('');
+  const [zipFilename, setZipFilename] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeRun, setActiveRun] = useState<IntakeRunRecord | null>(null);
 
   const isAr = locale === 'ar';
+  const isExpert = mode === 'expert';
+
+  const handleZipUpload = async (file: File | null) => {
+    if (!file || submitting) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    setZipFilename(file.name);
+    try {
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]!);
+      }
+      const zipBase64 = btoa(binary);
+      const resp = await fetch('/api/v1/intake/zip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: file.name,
+          zip_base64: zipBase64,
+          branch: 'zip-upload',
+          locale,
+          run_security: true,
+        }),
+      });
+      if (!resp.ok) {
+        setErrorMsg(`HTTP ${resp.status}: ${await resp.text()}`);
+      } else {
+        const record = (await resp.json()) as IntakeRunRecord;
+        setActiveRun(record);
+        onRunCompleted?.(record);
+      }
+    } catch (err) {
+      setErrorMsg(`ZIP upload error: ${String(err)}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleRunIntake = async () => {
     if (submitting) return;
@@ -320,23 +362,45 @@ export function IntakeScreen({
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={cloneRepo}
-                onChange={(e) => setCloneRepo(e.target.checked)}
-                className="rounded border-zinc-700 bg-[#121215]"
-              />
-              <span>
-                {isAr
-                  ? 'استنساخ فعلي من Git (Clone Pinned Commit)'
-                  : 'Clone live Git repository at pinned commit'}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-zinc-800/80 bg-[#121215] px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-zinc-400">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <span className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-zinc-500">
+                  {isAr ? 'رفع ملف ZIP للمشروع' : 'Upload Project ZIP'}
+                </span>
+                <input
+                  type="file"
+                  accept=".zip,application/zip"
+                  data-testid="zip-upload-input"
+                  className="hidden"
+                  onChange={(e) => void handleZipUpload(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <span className="font-mono text-[11px] text-zinc-500">
+                <bdi dir="ltr">
+                  {zipFilename ? `ZIP: ${zipFilename}` : 'GitHub URL or Local .zip (zip-slip guarded)'}
+                </bdi>
               </span>
-            </label>
+            </div>
+
+            {isExpert && (
+              <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cloneRepo}
+                  onChange={(e) => setCloneRepo(e.target.checked)}
+                  className="rounded border-zinc-700 bg-[#121215]"
+                />
+                <span>
+                  {isAr
+                    ? 'استنساخ فعلي من Git (Clone Pinned Commit)'
+                    : 'Clone live Git repository at pinned commit'}
+                </span>
+              </label>
+            )}
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3 text-xs">
+          <div className={`grid gap-3 text-xs ${isExpert ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
             <label className="space-y-1.5">
               <span className="text-zinc-400">
                 {isAr
@@ -367,20 +431,22 @@ export function IntakeScreen({
                 onChange={(e) => setCiWorkflow(e.target.value)}
               />
             </label>
-            <label className="space-y-1.5">
-              <span className="text-zinc-400">
-                {isAr ? 'ملف Terraform HCL (Checkov IaC)' : 'Terraform HCL (Checkov IaC)'}
-              </span>
-              <textarea
-                rows={5}
-                dir="ltr"
-                placeholder='resource "aws_security_group" ...'
-                data-testid="intake-terraform"
-                className="w-full rounded-lg border border-zinc-800 bg-[#121215] px-3 py-2 font-mono text-xs text-zinc-100 outline-none focus:border-zinc-600"
-                value={terraform}
-                onChange={(e) => setTerraform(e.target.value)}
-              />
-            </label>
+            {isExpert && (
+              <label className="space-y-1.5">
+                <span className="text-zinc-400">
+                  {isAr ? 'ملف Terraform HCL (Checkov IaC)' : 'Terraform HCL (Checkov IaC)'}
+                </span>
+                <textarea
+                  rows={5}
+                  dir="ltr"
+                  placeholder='resource "aws_security_group" ...'
+                  data-testid="intake-terraform"
+                  className="w-full rounded-lg border border-zinc-800 bg-[#121215] px-3 py-2 font-mono text-xs text-zinc-100 outline-none focus:border-zinc-600"
+                  value={terraform}
+                  onChange={(e) => setTerraform(e.target.value)}
+                />
+              </label>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

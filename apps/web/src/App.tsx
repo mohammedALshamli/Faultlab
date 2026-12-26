@@ -300,6 +300,7 @@ export function App() {
 
               <button
                 type="button"
+                data-testid="mode-toggle"
                 onClick={() => setMode((m) => (m === 'guided' ? 'expert' : 'guided'))}
                 className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-[#121215] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900 cursor-pointer"
               >
@@ -327,9 +328,32 @@ export function App() {
             </div>
           </header>
 
+          <div
+            data-testid={mode === 'guided' ? 'guided-experience' : 'expert-experience'}
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/60 bg-[#0d0d10] px-6 py-2 text-[11px] text-zinc-400"
+          >
+            {mode === 'guided' ? (
+              <span>
+                {isAr
+                  ? 'الوضع الموجّه (Guided Mode): خطوات مبسطة وآمنة للمبتدئين ومطوري Vibe Coding مع إخفاء الإعدادات الخام المتقدمة.'
+                  : 'Guided Mode: Streamlined step-by-step assurance defaults for vibe coders — switch to Expert for raw IaC, commit pins & capability contracts.'}
+              </span>
+            ) : (
+              <span>
+                {isAr
+                  ? 'وضع الخبير (Expert Mode): تحكم كامل في Terraform/HCL، بصمة Commit، مصفوفة قدرات Runner، وتصدير JSON الخام.'
+                  : 'Expert Mode: Full raw Terraform HCL, pinned commit SHAs, Rust runner capability matrix, and raw JSON evidence views over the same engine.'}
+              </span>
+            )}
+            <span className="font-mono text-[10px] text-zinc-500">
+              <bdi dir="ltr">MODE: {mode.toUpperCase()} · SHARED FOUNDATION</bdi>
+            </span>
+          </div>
+
           {activeScreenIdx === 0 && (
             <IntakeScreen
               locale={locale}
+              mode={mode}
               lastTick={lastTick}
               cpuHistory={cpuHistory}
               onRunCompleted={(run) => setActiveRunId(run.id)}
@@ -354,7 +378,9 @@ export function App() {
           {activeScreenIdx === 5 && (
             <SecurityMigrationDevicesScreen locale={locale} activeRunId={activeRunId} />
           )}
-          {activeScreenIdx === 6 && <ReportScreen locale={locale} activeRunId={activeRunId} />}
+          {activeScreenIdx === 6 && (
+            <ReportScreen locale={locale} mode={mode} activeRunId={activeRunId} />
+          )}
         </div>
       </div>
     </div>

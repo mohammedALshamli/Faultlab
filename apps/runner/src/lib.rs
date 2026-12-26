@@ -1,4 +1,7 @@
-use faultlab_contracts::{EngineJobRequest, EngineKind, RunnerCapabilities};
+use faultlab_contracts::{
+    EngineJobRequest, EngineKind, RunnerCapabilities, RunnerTargetCapability,
+    UnsupportedTargetReport,
+};
 use serde::{Deserialize, Serialize};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -43,13 +46,148 @@ pub struct ExecutionReport {
 }
 
 pub fn detect_capabilities() -> RunnerCapabilities {
+    let host_os = std::env::consts::OS.to_string();
+    let host_arch = std::env::consts::ARCH.to_string();
+    let is_linux = host_os == "linux";
+    let is_arm64 = host_arch == "aarch64";
+
+    let labels = vec![
+        format!("os:{host_os}"),
+        format!("arch:{host_arch}"),
+        "execution:linux-first".to_string(),
+        "isolation:rootless_container".to_string(),
+        "targets:linux/amd64,linux/arm64,windows/amd64,bare_metal".to_string(),
+    ];
+
+    let supported_targets = vec![
+        RunnerTargetCapability {
+            target_label: "linux/amd64".to_string(),
+            os: "linux".to_string(),
+            arch: "x86_64".to_string(),
+            environment: "container".to_string(),
+            execution_mode: if is_linux && !is_arm64 {
+                "native_rootless_container".to_string()
+            } else {
+                "linux_docker_engine_required".to_string()
+            },
+            supported: true,
+            isolation_tier: "rootless_container".to_string(),
+            notes: "Primary FaultLab execution target (cgroups v2, --read-only, --cap-drop=ALL)."
+                .to_string(),
+        },
+        RunnerTargetCapability {
+            target_label: "linux/arm64".to_string(),
+            os: "linux".to_string(),
+            arch: "aarch64".to_string(),
+            environment: "container".to_string(),
+            execution_mode: if is_linux && is_arm64 {
+                "native_rootless_container".to_string()
+            } else {
+                "contract_only_requires_arm64_runner".to_string()
+            },
+            supported: is_linux && is_arm64,
+            isolation_tier: "rootless_container".to_string(),
+            notes: "Requires native ARM64 Linux runner or explicit binfmt/QEMU opt-in; never silently emulated."
+                .to_string(),
+        },
+        RunnerTargetCapability {
+            target_label: "windows/amd64".to_string(),
+            os: "windows".to_string(),
+            arch: "x86_64".to_string(),
+            environment: "windows_container".to_string(),
+            execution_mode: "unsupported_linux_first_policy".to_string(),
+            supported: false,
+            isolation_tier: "hyperv_or_wsl2_required".to_string(),
+            notes: "FaultLab untrusted container execution is Linux-first; Windows targets report unsupported cleanly instead of weakening isolation."
+                .to_string(),
+        },
+        RunnerTargetCapability {
+            target_label: "bare_metal".to_string(),
+            os: host_os.clone(),
+            arch: host_arch.clone(),
+            environment: "bare_metal".to_string(),
+            execution_mode: "capability_contract_requires_explicit_opt_in".to_string(),
+            supported: false,
+            isolation_tier: "hardware_node_no_container_sandbox".to_string(),
+            notes: "Bare-metal execution requires dedicated hardware label (`bare-metal-verified`) and explicit isolation waiver."
+                .to_string(),
+        },
+    ];
+
+    let mut unsupported_targets = vec![
+        UnsupportedTargetReport {
+            target_label: "windows/amd64".to_string(),
+            reason_code: "UNSUPPORTED_OS_LINUX_FIRST".to_string(),
+            detail: "Untrusted container isolation (--cap-drop=ALL, --read-only, cgroups) is enforced on Linux runners first; native Windows container sandboxing is not enabled."
+                .to_string(),
+            recommended_fallback: "Execute target checks inside a Linux container (WSL2/Docker Linux) or dispatch to a labeled `linux/amd64` runner."
+                .to_string(),
+        },
+        UnsupportedTargetReport {
+            target_label: "bare_metal".to_string(),
+            reason_code: "BARE_METAL_ISOLATION_GUARD".to_string(),
+            detail: "Running untrusted target code directly on bare metal violates FaultLab's zero-trust sandbox contract unless paired via Repurposed Device Server with explicit opt-in."
+                .to_string(),
+            recommended_fallback: "Run inside hardened rootless container (`linux/amd64`) or provision a dedicated isolated bare-metal runner labeled `bare-metal-verified`."
+                .to_string(),
+        },
+    ];
+
+    if !(is_linux && is_arm64) {
+        unsupported_targets.push(UnsupportedTargetReport {
+            target_label: "linux/arm64".to_string(),
+            reason_code: "UNSUPPORTED_ARCH_NO_EMULATION".to_string(),
+            detail: format!(
+                "Host is {host_os}/{host_arch} with allow_emulation=false; ARM64 workloads are not silently emulated under QEMU because CPU/RAM measurements would be distorted."
+            ),
+            recommended_fallback:
+                "Route job to a native `linux/arm64` runner (e.g., Ampere/Graviton/Raspberry Pi 5) for accurate resource metering."
+                    .to_string(),
+        });
+    }
+
     RunnerCapabilities {
-        os: std::env::consts::OS.to_string(),
-        arch: std::env::consts::ARCH.to_string(),
+        os: host_os,
+        arch: host_arch,
         isolation_tier: "rootless_container".to_string(),
         allow_emulation: false,
         max_memory_mb: 256,
+        labels,
+        supported_targets,
+        unsupported_targets,
     }
+}
+
+/// Evaluates whether a requested target capability label (`linux/amd64`, `linux/arm64`,
+/// `windows/amd64`, `bare_metal`) is supported by this runner, returning an explicit
+/// `UnsupportedTargetReport` when unsupported instead of failing opaquely.
+pub fn evaluate_target_capability(
+    caps: &RunnerCapabilities,
+    target_label: &str,
+) -> Result<RunnerTargetCapability, UnsupportedTargetReport> {
+    let normalized = target_label.trim().to_lowercase();
+    if let Some(found) = caps
+        .supported_targets
+        .iter()
+        .find(|t| t.target_label == normalized && t.supported)
+    {
+        return Ok(found.clone());
+    }
+    if let Some(report) = caps
+        .unsupported_targets
+        .iter()
+        .find(|u| u.target_label == normalized)
+    {
+        return Err(report.clone());
+    }
+    Err(UnsupportedTargetReport {
+        target_label: normalized,
+        reason_code: "UNKNOWN_TARGET_LABEL".to_string(),
+        detail: "Requested runner target label is not declared in FaultLab's capability contract."
+            .to_string(),
+        recommended_fallback: "Use one of: linux/amd64, linux/arm64, windows/amd64, bare_metal."
+            .to_string(),
+    })
 }
 
 /// Builds a hardened, minimal-resource container command for untrusted workloads.
@@ -227,5 +365,33 @@ mod tests {
         assert_eq!(caps.isolation_tier, "rootless_container");
         assert!(!caps.allow_emulation);
         assert_eq!(caps.max_memory_mb, 256);
+        assert!(caps.labels.iter().any(|l| l == "execution:linux-first"));
+        let target_names: Vec<&str> = caps
+            .supported_targets
+            .iter()
+            .map(|t| t.target_label.as_str())
+            .collect();
+        assert!(target_names.contains(&"linux/amd64"));
+        assert!(target_names.contains(&"linux/arm64"));
+        assert!(target_names.contains(&"windows/amd64"));
+        assert!(target_names.contains(&"bare_metal"));
+    }
+
+    #[test]
+    fn evaluate_target_capability_reports_windows_arm64_and_bare_metal_explicitly() {
+        let caps = detect_capabilities();
+        assert!(evaluate_target_capability(&caps, "linux/amd64").is_ok());
+
+        let win_err = evaluate_target_capability(&caps, "windows/amd64")
+            .expect_err("windows/amd64 should report unsupported under linux-first policy");
+        assert_eq!(win_err.reason_code, "UNSUPPORTED_OS_LINUX_FIRST");
+
+        let bm_err = evaluate_target_capability(&caps, "bare_metal")
+            .expect_err("bare_metal should report isolation guard");
+        assert_eq!(bm_err.reason_code, "BARE_METAL_ISOLATION_GUARD");
+
+        let unknown_err = evaluate_target_capability(&caps, "mips/be")
+            .expect_err("unknown label must return structured report");
+        assert_eq!(unknown_err.reason_code, "UNKNOWN_TARGET_LABEL");
     }
 }

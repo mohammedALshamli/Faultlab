@@ -5,11 +5,34 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import Response
 
 from faultlab_engines.analysis import analyze_intake, retest_finding, run_analysis_scaffold
+from faultlab_engines.benchmarks import (
+    BenchmarkProfileDetail,
+    BenchmarkWorkloadSummary,
+    get_benchmark_profile,
+    list_benchmarks,
+)
+from faultlab_engines.branch_gate import (
+    BranchCompareGateRequest,
+    BranchCompareGateResult,
+    evaluate_branch_promotion_gate,
+)
 from faultlab_engines.cloud_emulation import (
     CloudEmulationRequest,
     get_aws_service_fidelity,
     get_vendor_inventory,
     run_cloud_emulation,
+)
+from faultlab_engines.cloud_providers import (
+    CloudProviderDescriptor,
+    CloudProviderPlanRequest,
+    CloudProviderPlanResult,
+    generate_cloud_provider_plan,
+    list_cloud_providers,
+)
+from faultlab_engines.db_query_testing import (
+    DbQueryTestRequest,
+    DbQueryTestResult,
+    run_db_query_tests,
 )
 from faultlab_engines.deploy_intel import (
     BackupAdvisorRequest,
@@ -25,13 +48,30 @@ from faultlab_engines.deploy_intel import (
     plan_dokploy_deploy,
     validate_firebase_notification,
 )
+from faultlab_engines.doc_generator import DocGenRequest, DocGenResult, generate_target_docs
 from faultlab_engines.docker_ci import validate_docker_and_ci
+from faultlab_engines.estimation import (
+    ProjectEstimationRequest,
+    ProjectEstimationResult,
+    build_project_estimation,
+)
 from faultlab_engines.fault_injection import (
     FaultDefinition,
     FaultInjectionResult,
     FaultInjectRequest,
     inject_fault,
     list_fault_catalog,
+)
+from faultlab_engines.iac_deploy import (
+    IacPlanReviewRequest,
+    IacPlanReviewResult,
+    review_terraform_and_ansible,
+)
+from faultlab_engines.k8s_testing import K8sTestRequest, K8sTestResult, run_k8s_tests
+from faultlab_engines.linux_hardening import (
+    LinuxHardeningRequest,
+    LinuxHardeningResult,
+    run_linux_hardening_audit,
 )
 from faultlab_engines.load_failure import (
     LoadRampRequest,
@@ -73,6 +113,14 @@ from faultlab_engines.models import (
     SecurityScanResult,
     ServiceFidelityScore,
 )
+from faultlab_engines.mutation_swarm import (
+    MutationTestRequest,
+    MutationTestResult,
+    SwarmValidateRequest,
+    SwarmValidateResult,
+    run_mutation_testing,
+    validate_docker_swarm_stack,
+)
 from faultlab_engines.qa import run_qa_scaffold, run_qa_suite
 from faultlab_engines.reports import (
     build_assurance_report,
@@ -94,6 +142,12 @@ from faultlab_engines.specialist_security import (
     SpecialistSecurityResult,
     run_specialist_security_audit,
 )
+from faultlab_engines.ui_ux_audit import UiUxAuditRequest, UiUxAuditResult, run_ui_ux_audit
+from faultlab_engines.vps_config_gen import (
+    VpsConfigBundleRequest,
+    VpsConfigBundleResult,
+    generate_vps_config_bundle,
+)
 from faultlab_engines.vps_cost import (
     CiCostGateRequest,
     CiCostGateResult,
@@ -102,6 +156,7 @@ from faultlab_engines.vps_cost import (
     calculate_vps_sizing,
     evaluate_ci_cost_gate,
 )
+from faultlab_engines.zip_intake import ZipIntakeRequest, analyze_zip_intake
 
 app = FastAPI(title="FaultLab Python Engines", version="1.0.0")
 
@@ -311,3 +366,96 @@ def execute_cloud_emulation(req: CloudEmulationRequest) -> CloudEmulationRun:
         return run_cloud_emulation(req)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# --- Gap Closure Modules (Items 1-6, 8-17) ---
+@app.post("/v1/analysis/intake-zip", response_model=IntakeAnalysisResult)
+def run_zip_intake_analysis(req: ZipIntakeRequest) -> IntakeAnalysisResult:
+    try:
+        return analyze_zip_intake(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/v1/ui-ux/audit", response_model=UiUxAuditResult)
+def execute_ui_ux_audit(req: UiUxAuditRequest) -> UiUxAuditResult:
+    try:
+        return run_ui_ux_audit(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/v1/db/query-test", response_model=DbQueryTestResult)
+def execute_db_query_test(req: DbQueryTestRequest) -> DbQueryTestResult:
+    return run_db_query_tests(req)
+
+
+@app.post("/v1/docs/generate", response_model=DocGenResult)
+def execute_docs_generate(req: DocGenRequest) -> DocGenResult:
+    return generate_target_docs(req)
+
+
+@app.post("/v1/branches/compare-gate", response_model=BranchCompareGateResult)
+def execute_branch_compare_gate(req: BranchCompareGateRequest) -> BranchCompareGateResult:
+    return evaluate_branch_promotion_gate(req)
+
+
+@app.post("/v1/k8s/test", response_model=K8sTestResult)
+def execute_k8s_test(req: K8sTestRequest) -> K8sTestResult:
+    return run_k8s_tests(req)
+
+
+@app.post("/v1/vps/config-bundle", response_model=VpsConfigBundleResult)
+def execute_vps_config_bundle(req: VpsConfigBundleRequest) -> VpsConfigBundleResult:
+    return generate_vps_config_bundle(req)
+
+
+@app.post("/v1/estimation/project", response_model=ProjectEstimationResult)
+def execute_project_estimation(req: ProjectEstimationRequest) -> ProjectEstimationResult:
+    return build_project_estimation(req)
+
+
+@app.post("/v1/iac/plan-review", response_model=IacPlanReviewResult)
+def execute_iac_plan_review(req: IacPlanReviewRequest) -> IacPlanReviewResult:
+    return review_terraform_and_ansible(req)
+
+
+@app.get("/v1/cloud/providers", response_model=list[CloudProviderDescriptor])
+def get_cloud_providers() -> list[CloudProviderDescriptor]:
+    return list_cloud_providers()
+
+
+@app.post("/v1/cloud/providers/plan", response_model=CloudProviderPlanResult)
+def execute_cloud_provider_plan(req: CloudProviderPlanRequest) -> CloudProviderPlanResult:
+    try:
+        return generate_cloud_provider_plan(req)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/v1/benchmarks", response_model=list[BenchmarkWorkloadSummary])
+def get_benchmarks() -> list[BenchmarkWorkloadSummary]:
+    return list_benchmarks()
+
+
+@app.get("/v1/benchmarks/{workload_id}/profile/{profile}", response_model=BenchmarkProfileDetail)
+def execute_benchmark_profile(workload_id: str, profile: str) -> BenchmarkProfileDetail:
+    try:
+        return get_benchmark_profile(workload_id, profile)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/v1/security/linux-hardening", response_model=LinuxHardeningResult)
+def execute_linux_hardening(req: LinuxHardeningRequest) -> LinuxHardeningResult:
+    return run_linux_hardening_audit(req)
+
+
+@app.post("/v1/qa/mutation-test", response_model=MutationTestResult)
+def execute_mutation_test(req: MutationTestRequest) -> MutationTestResult:
+    return run_mutation_testing(req)
+
+
+@app.post("/v1/deploy/swarm-validate", response_model=SwarmValidateResult)
+def execute_swarm_validate(req: SwarmValidateRequest) -> SwarmValidateResult:
+    return validate_docker_swarm_stack(req)

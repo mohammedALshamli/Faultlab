@@ -1,0 +1,55 @@
+id: opentelemetry-demo
+name: OpenTelemetry Astronomy Shop Demo
+upstream_repo: https://github.com/open-telemetry/opentelemetry-demo
+license: Apache-2.0
+languages: [Go, Rust, Python, TypeScript, Java, C++, .NET]
+services:
+  - frontend
+  - frontend-proxy
+  - cart
+  - checkout
+  - currency
+  - product-catalog
+  - recommendation
+  - shipping
+  - payment
+  - fraud-detection
+  - accounting
+  - otel-collector
+  - jaeger
+  - prometheus
+profiles:
+  smoke:
+    estimated_local_ram_mb: 1280
+    steps:
+      - "GET / on frontend-proxy -> HTTP 200"
+      - "Verify otel-collector OTLP/HTTP :4318 accepts span export"
+      - "Verify prometheus /api/v1/targets reports healthy scrape jobs"
+    fault_scenarios: []
+  load:
+    estimated_local_ram_mb: 1536
+    steps:
+      - "Sustained 20 VUs browsing products & triggering distributed OTel traces"
+      - "Verify trace export drop rate == 0% on otel-collector"
+    k6_script: |
+      import http from 'k6/http';
+      import { check, sleep } from 'k6';
+      export const options = { stages: [{ duration: '20s', target: 10 }, { duration: '40s', target: 20 }] };
+      export default function () {
+        const res = http.get(`${__ENV.TARGET_URL || 'http://127.0.0.1:8080'}/api/products`);
+        check(res, { 'products 200': (r) => r.status === 200 });
+        sleep(0.5);
+      }
+    fault_scenarios: []
+  failure:
+    estimated_local_ram_mb: 1536
+    steps:
+      - "Trigger OTel feature flag `paymentFailure` and validate trace error spans in Jaeger"
+      - "Simulate otel-collector memory pressure and verify app requests remain unaffected"
+    fault_scenarios:
+      - fault_id: upstream-503-storm
+        target: payment
+        params: { error_rate_pct: 50 }
+      - fault_id: network-partition
+        target: otel-collector
+        params: { duration_secs: 20 }

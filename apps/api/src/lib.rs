@@ -14,8 +14,8 @@ use axum::{
 use chrono::{SecondsFormat, Utc};
 use db::{ApprovalRecord, Database, PairedDeviceRecord};
 use faultlab_contracts::{
-    CloudEmulationRun, EvidenceKind, HealthResponse, IntakeAnalysisResult, IntakeRequest,
-    IntakeRunRecord, ProblemDetails, ReadinessResponse, RetestFindingRequest,
+    CloudEmulationRun, EvidenceKind, Finding, HealthResponse, IntakeAnalysisResult, IntakeRequest,
+    IntakeRunRecord, ProblemDetails, ReadinessResponse, ReportScreenshot, RetestFindingRequest,
     RetestFindingResponse, ScreenSummary, StreamTick, TimelineEvent,
 };
 use futures_core::Stream;
@@ -181,11 +181,49 @@ pub fn create_app_with_config(engines_service_url: String, db_path: String) -> R
             "/api/v1/emulators/run",
             post(run_and_attach_cloud_emulation),
         )
+        // Gap Closure Modules (Items 1-6, 8-17)
+        .route("/api/v1/runner/capabilities", get(get_runner_capabilities))
+        .route(
+            "/api/v1/runner/capabilities/evaluate",
+            post(evaluate_runner_target),
+        )
+        .route("/api/v1/intake/zip", post(create_zip_intake_run))
+        .route("/api/v1/ui-ux/audit", post(run_and_attach_ui_ux_audit))
+        .route("/api/v1/db/query-test", post(proxy_db_query_test))
+        .route("/api/v1/docs/generate", post(proxy_docs_generate))
+        .route(
+            "/api/v1/branches/compare-gate",
+            post(compare_branches_and_gate),
+        )
+        .route("/api/v1/k8s/test", post(proxy_k8s_test))
+        .route("/api/v1/vps/config-bundle", post(proxy_vps_config_bundle))
+        .route("/api/v1/estimation/project", post(proxy_project_estimation))
+        .route("/api/v1/iac/plan-review", post(create_iac_plan_review))
+        .route(
+            "/api/v1/iac/approve-execute",
+            post(execute_iac_approved_plan),
+        )
+        .route("/api/v1/cloud/providers", get(proxy_cloud_providers_list))
+        .route(
+            "/api/v1/cloud/providers/plan",
+            post(proxy_cloud_provider_plan),
+        )
+        .route("/api/v1/benchmarks", get(proxy_benchmarks_list))
+        .route(
+            "/api/v1/benchmarks/{id}/profile/{profile}",
+            get(proxy_benchmark_profile),
+        )
+        .route(
+            "/api/v1/security/linux-hardening",
+            post(proxy_linux_hardening),
+        )
+        .route("/api/v1/qa/mutation-test", post(proxy_mutation_test))
+        .route("/api/v1/deploy/swarm-validate", post(proxy_swarm_validate))
         .layer(middleware::from_fn_with_state(
             state.clone(),
             count_requests,
         ))
-        .layer(RequestBodyLimitLayer::new(4 * 1024 * 1024))
+        .layer(RequestBodyLimitLayer::new(16 * 1024 * 1024))
         .layer(cors)
         .with_state(state)
 }
@@ -437,6 +475,7 @@ async fn create_intake_run(
         qa_result: analysis.qa_result,
         docker_metrics: analysis.docker_metrics,
         emulation_runs: Vec::new(),
+        screenshots: Vec::new(),
         timeline,
         created_at: now_iso(),
     };
@@ -1288,6 +1327,498 @@ async fn run_and_attach_cloud_emulation(
     }
 
     (StatusCode::OK, Json(emu_run)).into_response()
+}
+
+// --- Gap Closure Handlers (Items 1-6, 8-17) ---
+
+async fn get_runner_capabilities() -> impl IntoResponse {
+    Json(faultlab_runner::detect_capabilities())
+}
+
+#[derive(Deserialize)]
+struct EvaluateTargetRequest {
+    target_label: String,
+}
+
+async fn evaluate_runner_target(Json(req): Json<EvaluateTargetRequest>) -> Response {
+    let caps = faultlab_runner::detect_capabilities();
+    match faultlab_runner::evaluate_target_capability(&caps, &req.target_label) {
+        Ok(cap) => (
+            StatusCode::OK,
+            Json(serde_json::json!({
+                "supported": true,
+                "capability": cap,
+            })),
+        )
+            .into_response(),
+        Err(report) => (
+            StatusCode::OK,
+            Json(serde_json::json!({
+                "supported": false,
+                "unsupported_report": report,
+            })),
+        )
+            .into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct ZipIntakeRequest {
+    filename: String,
+    zip_base64: String,
+    #[serde(default = "default_branch_zip")]
+    branch: String,
+    #[serde(default = "default_en")]
+    locale: String,
+    #[serde(default = "default_true_flag")]
+    run_security: bool,
+}
+
+fn default_branch_zip() -> String {
+    "zip-upload".to_string()
+}
+
+fn default_true_flag() -> bool {
+    true
+}
+
+async fn create_zip_intake_run(
+    State(state): State<AppState>,
+    Json(req): Json<ZipIntakeRequest>,
+) -> Response {
+    if req.filename.trim().is_empty() || req.zip_base64.trim().is_empty() {
+        return problem_response(
+            StatusCode::BAD_REQUEST,
+            "Invalid ZIP upload payload",
+            "Both filename and non-empty zip_base64 are required.".into(),
+        );
+    }
+    let seq = state.run_counter.fetch_add(1, Ordering::Relaxed) + 1;
+    let run_id = format!("run_{seq:04}");
+    emit_stage_tick(&state, &run_id, "zip_intake_dispatched", "running");
+
+    let endpoint = format!(
+        "{}/v1/analysis/intake-zip",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    let body = serde_json::json!({
+        "filename": req.filename,
+        "zip_base64": req.zip_base64,
+        "branch": req.branch,
+        "locale": req.locale,
+        "run_security": req.run_security,
+    });
+    let upstream = match state.http_client.post(&endpoint).json(&body).send().await {
+        Ok(resp) if resp.status().is_success() => resp,
+        Ok(resp) => {
+            let status = resp.status();
+            let err_body = resp.text().await.unwrap_or_default();
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "ZIP intake analysis failed",
+                format!("Engine responded with HTTP {status}: {err_body}"),
+            );
+        }
+        Err(err) => {
+            return problem_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Analysis engine unavailable",
+                format!("Could not reach Python engines service at {endpoint}: {err}"),
+            );
+        }
+    };
+
+    let analysis: IntakeAnalysisResult = match upstream.json().await {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Invalid ZIP analysis payload",
+                format!("Failed to decode analysis payload: {err}"),
+            );
+        }
+    };
+
+    let record = IntakeRunRecord {
+        id: run_id.clone(),
+        repo_url: format!("zip://{}", req.filename.trim()),
+        branch: req.branch,
+        commit_sha: analysis.stack.commit_sha.clone(),
+        status: "completed".into(),
+        stack: analysis.stack,
+        findings: analysis.findings,
+        resource_usage: analysis.resource_usage,
+        sbom: analysis.sbom,
+        qa_result: analysis.qa_result,
+        docker_metrics: analysis.docker_metrics,
+        emulation_runs: Vec::new(),
+        screenshots: Vec::new(),
+        timeline: analysis.timeline,
+        created_at: now_iso(),
+    };
+
+    if let Err(err) = state.db.save_intake_run(&record) {
+        return problem_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to persist ZIP run",
+            err,
+        );
+    }
+
+    emit_stage_tick(&state, &run_id, "zip_intake_completed", "healthy");
+    (StatusCode::CREATED, Json(record)).into_response()
+}
+
+async fn run_and_attach_ui_ux_audit(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let attach_run_id = payload
+        .get("attach_to_run_id")
+        .and_then(|v| v.as_str())
+        .map(String::from);
+
+    let ep = format!(
+        "{}/v1/ui-ux/audit",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    let upstream = match state.http_client.post(&ep).json(&payload).send().await {
+        Ok(resp) if resp.status().is_success() => resp,
+        Ok(resp) => {
+            let err_txt = resp.text().await.unwrap_or_default();
+            return problem_response(StatusCode::BAD_GATEWAY, "UI/UX audit engine error", err_txt);
+        }
+        Err(err) => {
+            return problem_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "UI/UX audit engine unavailable",
+                err.to_string(),
+            );
+        }
+    };
+
+    let audit_val: serde_json::Value = match upstream.json().await {
+        Ok(v) => v,
+        Err(err) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Invalid UI/UX audit response",
+                err.to_string(),
+            );
+        }
+    };
+
+    if let Some(run_id) = attach_run_id {
+        if let Ok(Some(mut stored)) = state.db.get_intake_run(&run_id) {
+            if let Some(shots_val) = audit_val.get("screenshots") {
+                if let Ok(shots) =
+                    serde_json::from_value::<Vec<ReportScreenshot>>(shots_val.clone())
+                {
+                    stored.screenshots.extend(shots);
+                }
+            }
+            if let Some(f_val) = audit_val.get("findings") {
+                if let Ok(findings) = serde_json::from_value::<Vec<Finding>>(f_val.clone()) {
+                    stored.findings.extend(findings);
+                }
+            }
+            let _ = state.db.save_intake_run(&stored);
+        }
+    }
+
+    (StatusCode::OK, Json(audit_val)).into_response()
+}
+
+async fn proxy_db_query_test(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/db/query-test",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn proxy_docs_generate(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/docs/generate",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn compare_branches_and_gate(
+    State(state): State<AppState>,
+    Json(mut payload): Json<serde_json::Value>,
+) -> Response {
+    if let Some(obj) = payload.as_object_mut() {
+        if let Some(dev_id) = obj
+            .get("dev_run_id")
+            .and_then(|v| v.as_str())
+            .map(String::from)
+        {
+            if let Ok(Some(dev_run)) = state.db.get_intake_run(&dev_id) {
+                if let Ok(val) = serde_json::to_value(dev_run) {
+                    obj.insert("dev_run".into(), val);
+                }
+            }
+        }
+        if let Some(main_id) = obj
+            .get("main_run_id")
+            .and_then(|v| v.as_str())
+            .map(String::from)
+        {
+            if let Ok(Some(main_run)) = state.db.get_intake_run(&main_id) {
+                if let Ok(val) = serde_json::to_value(main_run) {
+                    obj.insert("main_run".into(), val);
+                }
+            }
+        }
+    }
+    let ep = format!(
+        "{}/v1/branches/compare-gate",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn proxy_k8s_test(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/k8s/test",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn proxy_vps_config_bundle(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/vps/config-bundle",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn proxy_project_estimation(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/estimation/project",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn create_iac_plan_review(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/iac/plan-review",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    let upstream = match state.http_client.post(&ep).json(&payload).send().await {
+        Ok(resp) if resp.status().is_success() => resp,
+        Ok(resp) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "IaC review engine error",
+                format!("Engine returned HTTP {}", resp.status()),
+            );
+        }
+        Err(err) => {
+            return problem_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "IaC review engine unavailable",
+                err.to_string(),
+            );
+        }
+    };
+    let mut plan: serde_json::Value = match upstream.json().await {
+        Ok(v) => v,
+        Err(err) => {
+            return problem_response(
+                StatusCode::BAD_GATEWAY,
+                "Invalid IaC review payload",
+                err.to_string(),
+            );
+        }
+    };
+
+    let seq = state.requests_total.load(Ordering::Relaxed) + 1;
+    let token = format!("iac_{}_{seq}", Utc::now().timestamp_millis());
+    let est_usd = plan
+        .get("estimated_monthly_usd")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0);
+    let target = plan
+        .get("environment")
+        .and_then(|v| v.as_str())
+        .unwrap_or("staging")
+        .to_string();
+
+    let rec = ApprovalRecord {
+        token: token.clone(),
+        target,
+        estimated_monthly_usd: est_usd,
+        approved: false,
+        plan_json: plan.to_string(),
+        created_at: now_iso(),
+    };
+    if let Err(err) = state.db.save_approval(&rec) {
+        return problem_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed storing IaC approval token",
+            err,
+        );
+    }
+
+    if let Some(obj) = plan.as_object_mut() {
+        obj.insert("approval_token".into(), serde_json::Value::String(token));
+        obj.insert(
+            "gate_status".into(),
+            serde_json::Value::String("awaiting_explicit_approval".into()),
+        );
+    }
+    (StatusCode::CREATED, Json(plan)).into_response()
+}
+
+async fn execute_iac_approved_plan(
+    State(state): State<AppState>,
+    Json(req): Json<DokployExecuteRequest>,
+) -> Response {
+    let mut record = match state.db.get_approval(&req.approval_token) {
+        Ok(Some(r)) => r,
+        Ok(None) => {
+            return problem_response(
+                StatusCode::NOT_FOUND,
+                "Unknown IaC approval token",
+                "Run /api/v1/iac/plan-review first to obtain a valid approval token.".into(),
+            );
+        }
+        Err(err) => {
+            return problem_response(StatusCode::INTERNAL_SERVER_ERROR, "DB error", err);
+        }
+    };
+
+    if !req.explicit_user_approval {
+        return problem_response(
+            StatusCode::FORBIDDEN,
+            "Explicit IaC approval required",
+            format!(
+                "Blocked before terraform apply / ansible-playbook: planned cost ${:.2}/mo. Set explicit_user_approval=true after reviewing policy & drift findings.",
+                record.estimated_monthly_usd
+            ),
+        );
+    }
+    if req.confirmed_monthly_usd + 0.001 < record.estimated_monthly_usd {
+        return problem_response(
+            StatusCode::CONFLICT,
+            "IaC cost confirmation mismatch",
+            format!(
+                "Confirmed ${:.2}/mo is below planned ${:.2}/mo.",
+                req.confirmed_monthly_usd, record.estimated_monthly_usd
+            ),
+        );
+    }
+
+    record.approved = true;
+    let _ = state.db.save_approval(&record);
+    (
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "approval_token": record.token,
+            "environment": record.target,
+            "approved": true,
+            "estimated_monthly_usd": record.estimated_monthly_usd,
+            "status": "approved_dry_run_only",
+            "cloud_resources_provisioned": false,
+            "paid_step_executed": false,
+            "detail": "Explicit Terraform/Ansible approval persisted in SQLite. Zero remote cloud deployment executed ($0.00)."
+        })),
+    )
+        .into_response()
+}
+
+async fn proxy_cloud_providers_list(State(state): State<AppState>) -> Response {
+    let ep = format!(
+        "{}/v1/cloud/providers",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_get(&state, &ep).await
+}
+
+async fn proxy_cloud_provider_plan(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/cloud/providers/plan",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn proxy_benchmarks_list(State(state): State<AppState>) -> Response {
+    let ep = format!(
+        "{}/v1/benchmarks",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_get(&state, &ep).await
+}
+
+async fn proxy_benchmark_profile(
+    State(state): State<AppState>,
+    Path((id, profile)): Path<(String, String)>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/benchmarks/{id}/profile/{profile}",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_get(&state, &ep).await
+}
+
+async fn proxy_linux_hardening(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/security/linux-hardening",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn proxy_mutation_test(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/qa/mutation-test",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
+}
+
+async fn proxy_swarm_validate(
+    State(state): State<AppState>,
+    Json(payload): Json<serde_json::Value>,
+) -> Response {
+    let ep = format!(
+        "{}/v1/deploy/swarm-validate",
+        state.engines_service_url.trim_end_matches('/')
+    );
+    proxy_json_post(&state, &ep, &payload).await
 }
 
 async fn stream_telemetry(

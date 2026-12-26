@@ -23,10 +23,11 @@ function verdictBadgeClass(verdict: DesignVerdict): string {
 
 interface ReportScreenProps {
   locale: Locale;
+  mode?: 'guided' | 'expert';
   activeRunId: string | null;
 }
 
-export function ReportScreen({ locale, activeRunId }: ReportScreenProps) {
+export function ReportScreen({ locale, mode = 'guided', activeRunId }: ReportScreenProps) {
   const [runs, setRuns] = useState<IntakeRunRecord[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string>(activeRunId ?? '');
   const [report, setReport] = useState<AssuranceReport | null>(null);
@@ -400,6 +401,53 @@ export function ReportScreen({ locale, activeRunId }: ReportScreenProps) {
                 </div>
               ))}
             </section>
+          )}
+
+          {/* Visual Playwright Screenshots Section (Item 8) */}
+          {report.screenshots && report.screenshots.length > 0 && (
+            <section
+              data-testid="report-screenshots"
+              className="rounded-xl border border-zinc-800/80 bg-[#111114] p-5 space-y-3"
+            >
+              <h2 className="text-sm font-semibold text-white">
+                {isAr
+                  ? 'لقطات الشاشة المقاسة (Playwright)'
+                  : 'Measured UI/UX Screenshots (Playwright)'}
+              </h2>
+              <div className="grid gap-4 md:grid-cols-2">
+                {report.screenshots.map((shot) => (
+                  <figure
+                    key={shot.id}
+                    className="rounded-lg border border-zinc-800 bg-[#0d0d0f] p-3 space-y-2"
+                  >
+                    <figcaption className="flex items-center justify-between text-xs text-zinc-300">
+                      <span>{isAr ? shot.label_ar : shot.label_en}</span>
+                      <span className="font-mono text-[10px] text-zinc-500">{shot.viewport}</span>
+                    </figcaption>
+                    <img
+                      src={shot.data_uri}
+                      alt={shot.label_en}
+                      className="w-full rounded border border-zinc-800"
+                    />
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Expert Mode Raw JSON Evidence Inspector */}
+          {mode === 'expert' && (
+            <details
+              data-testid="expert-raw-json"
+              className="rounded-xl border border-zinc-800/80 bg-[#111114] p-4"
+            >
+              <summary className="cursor-pointer font-mono text-xs text-zinc-300">
+                {isAr ? 'عرض دليل JSON الخام (وضع الخبير)' : 'Inspect Raw Assurance JSON (Expert Mode)'}
+              </summary>
+              <pre className="mt-3 max-h-64 overflow-auto rounded bg-[#09090b] p-3 font-mono text-[10px] text-zinc-400">
+                {JSON.stringify(report, null, 2)}
+              </pre>
+            </details>
           )}
 
           {/* CycloneDX SBOM Preview */}

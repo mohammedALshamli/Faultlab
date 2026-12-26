@@ -66,12 +66,43 @@ export interface ScreenSummary {
   status: string;
 }
 
+export interface RunnerTargetCapability {
+  target_label: string;
+  os: string;
+  arch: string;
+  environment: string;
+  execution_mode: string;
+  supported: boolean;
+  isolation_tier: string;
+  notes: string;
+}
+
+export interface UnsupportedTargetReport {
+  target_label: string;
+  reason_code: string;
+  detail: string;
+  recommended_fallback: string;
+}
+
 export interface RunnerCapabilities {
   os: string;
   arch: string;
   isolation_tier: string;
   allow_emulation: boolean;
   max_memory_mb: number;
+  labels?: string[];
+  supported_targets?: RunnerTargetCapability[];
+  unsupported_targets?: UnsupportedTargetReport[];
+}
+
+export interface ReportScreenshot {
+  id: string;
+  label_en: string;
+  label_ar: string;
+  viewport: string;
+  media_type: string;
+  data_uri: string;
+  captured_at: string;
 }
 
 export type EngineKind = 'qa' | 'security' | 'analysis' | 'reports';
@@ -261,6 +292,7 @@ export interface IntakeRunRecord {
   qa_result?: QaExecutionResult | null;
   docker_metrics?: DockerBuildMetrics | null;
   emulation_runs?: CloudEmulationRun[];
+  screenshots?: ReportScreenshot[];
   timeline: TimelineEvent[];
   created_at: string;
 }
@@ -294,6 +326,7 @@ export interface AssuranceReport {
   predicted_findings: Finding[];
   simulated_findings?: Finding[];
   emulation_runs?: CloudEmulationRun[];
+  screenshots?: ReportScreenshot[];
   stack: StackProfile;
   sbom?: SbomSummary | null;
   qa_result?: QaExecutionResult | null;

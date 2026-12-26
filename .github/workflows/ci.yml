@@ -115,8 +115,10 @@ jobs:
             libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b \
             libgdk-pixbuf-2.0-0 libffi8 shared-mime-info fonts-noto-core
 
-      - name: Install Python engines and dev dependencies
-        run: pip install -e "engines[dev]"
+      - name: Install Python engines, dev dependencies & Playwright Chromium
+        run: |
+          pip install -e "engines[dev]"
+          playwright install --with-deps chromium
 
       - name: Ruff lint
         run: ruff check --config engines/pyproject.toml engines tests/e2e tests/live_emulators

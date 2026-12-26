@@ -1,9 +1,30 @@
 use faultlab_runner::{
-    build_isolated_container_command, detect_capabilities, execute_bounded_command, SandboxCommand,
+    build_isolated_container_command, detect_capabilities, evaluate_target_capability,
+    execute_bounded_command, SandboxCommand,
 };
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--check-target") && args.len() >= 3 {
+        let caps = detect_capabilities();
+        match evaluate_target_capability(&caps, &args[2]) {
+            Ok(cap) => {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&cap).expect("serialize target capability")
+                );
+            }
+            Err(report) => {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).expect("serialize unsupported report")
+                );
+                std::process::exit(2);
+            }
+        }
+        return;
+    }
+
     if args.get(1).map(String::as_str) == Some("--dry-run") && args.len() >= 4 {
         let image = &args[2];
         let cmd_refs: Vec<&str> = args[3..].iter().map(String::as_str).collect();

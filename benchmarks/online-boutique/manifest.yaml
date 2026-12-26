@@ -1,0 +1,52 @@
+id: online-boutique
+name: Google Online Boutique (Microservices Demo)
+upstream_repo: https://github.com/GoogleCloudPlatform/microservices-demo
+license: Apache-2.0
+languages: [Go, Python, Node.js, C#, Java]
+services:
+  - frontend
+  - cartservice
+  - productcatalogservice
+  - currencyservice
+  - paymentservice
+  - shippingservice
+  - emailservice
+  - checkoutservice
+  - recommendationservice
+  - adservice
+  - redis-cart
+profiles:
+  smoke:
+    estimated_local_ram_mb: 768
+    steps:
+      - "GET / on frontend -> HTTP 200 and renders product catalog"
+      - "POST /cart adding product OLJCESPC7Z -> HTTP 302/200"
+      - "POST /cart/checkout -> order confirmation ID returned"
+    fault_scenarios: []
+  load:
+    estimated_local_ram_mb: 1024
+    steps:
+      - "Ramp 1 -> 25 VUs across catalog browse, add-to-cart, and checkout"
+      - "Verify p95 < 400ms and error rate < 1%"
+    k6_script: |
+      import http from 'k6/http';
+      import { check, sleep } from 'k6';
+      export const options = { stages: [{ duration: '15s', target: 10 }, { duration: '30s', target: 25 }] };
+      export default function () {
+        const res = http.get(`${__ENV.TARGET_URL || 'http://127.0.0.1:8080'}/`);
+        check(res, { 'catalog 200': (r) => r.status === 200 });
+        sleep(0.5);
+      }
+    fault_scenarios: []
+  failure:
+    estimated_local_ram_mb: 1024
+    steps:
+      - "Inject 600ms latency on redis-cart and verify cartservice graceful timeout"
+      - "SIGKILL paymentservice and measure checkoutservice circuit-breaker recovery time"
+    fault_scenarios:
+      - fault_id: db-latency-spike
+        target: redis-cart
+        params: { latency_ms: 600 }
+      - fault_id: container-oom-kill
+        target: paymentservice
+        params: { recovery_sla_secs: 15 }
